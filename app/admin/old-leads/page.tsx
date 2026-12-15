@@ -8,9 +8,11 @@ export const dynamic = "force-dynamic"
 
 const MIN_AGE_DAYS = 14 // give a fresh lead time before it counts as old
 
+const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString()
+
 export default async function OldLeadsPage() {
   const db = getSupabaseAdmin()
-  const before = new Date(Date.now() - MIN_AGE_DAYS * 86400000).toISOString()
+  const before = daysAgo(MIN_AGE_DAYS)
   const [{ data, error }, { data: joined }] = db
     ? await Promise.all([
         db.from("enquiries").select("id, name, phone, course, courses, status, created_at, recontacted_at").in("status", ["Lost", "No Answer"]).lt("created_at", before).order("created_at", { ascending: false }).limit(1000),

@@ -14,12 +14,14 @@ const PERIODS = [
   ["all", "All time"],
 ] as const
 
+const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString()
+
 export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const sp = await searchParams
   const days = PERIODS.some(([v]) => v === sp.days) ? sp.days! : "90"
   const db = getSupabaseAdmin()
   let q = db?.from("enquiries").select("sources, channel, source_page, status, referred_by")
-  if (q && days !== "all") q = q.gte("created_at", new Date(Date.now() - Number(days) * 86400000).toISOString())
+  if (q && days !== "all") q = q.gte("created_at", daysAgo(Number(days)))
   // ponytail: grouped in JS, fine for a few thousand enquiries; move to a SQL view if it grows past that
   const { data, error } = (await q?.limit(10000)) ?? { data: [], error: null }
   const r = sourceReport((data ?? []) as SourceRow[])
