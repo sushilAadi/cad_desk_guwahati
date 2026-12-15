@@ -27,9 +27,11 @@ export default async function AdminLayout({
     .select("id", { count: "exact", head: true })
     .or("internship.in.(requested,done_requested),job.eq.requested")) ?? { count: 0 }
 
+  const { count: reviewCount } = (await getSupabaseAdmin()?.from("reviews").select("id", { count: "exact", head: true }).eq("status", "pending")) ?? { count: 0 }
+
   return (
     <div className="bg-background flex min-h-screen font-[family-name:var(--font-matangi)] [&_h1:not([class*=--font-display])]:font-[family-name:var(--font-matangi)] [&_h2:not([class*=--font-display])]:font-[family-name:var(--font-matangi)] [&_h3:not([class*=--font-display])]:font-[family-name:var(--font-matangi)]">
-      <AppSidebar email={user!.email!} studentRequests={count ?? 0} />
+      <AppSidebar email={user!.email!} studentRequests={count ?? 0} reviewRequests={reviewCount ?? 0} />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
   )

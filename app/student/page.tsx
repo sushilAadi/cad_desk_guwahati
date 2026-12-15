@@ -7,7 +7,8 @@ import Link from "next/link"
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook"
 import { webp } from "@/lib/webp"
 import { ask, logout, removeSkill } from "./actions"
-import { BadgeRefresh, CancelCourse, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, SkillAdder } from "./forms"
+import { myReview } from "@/lib/reviews"
+import { BadgeRefresh, CancelCourse, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, ReviewForm, SkillAdder } from "./forms"
 
 const TRACK_IMG: Record<string, string> = {
   "Civil / Architecture": "/images/categories/civil.webp",
@@ -65,7 +66,7 @@ export default async function StudentPage() {
     )
   }
 
-  const [photo, courses, catalogue] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), catalogueP])
+  const [photo, courses, catalogue, review] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), catalogueP, myReview(me.id)])
   const slugs = courseSlugs(catalogue)
   const byId = new Map(catalogue.map((c) => [c.id, c]))
   const imgCount = new Map<string, number>()
@@ -203,6 +204,10 @@ export default async function StudentPage() {
                 <LeaveJob label="Remove me from the list" />
               </>
             )}
+          </Card>
+
+          <Card title="Your review" sub="Shown on our website after we approve it">
+            <ReviewForm mine={review ? { rating: review.rating, body: review.body, status: review.status } : null} />
           </Card>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { publicName } from "@/lib/hire"
 import {
   checkPin,
   currentStudent,
@@ -221,4 +222,24 @@ export async function cancelCourse(courseId: string) {
       .eq("id", e.id)
   }
   revalidatePath("/student")
+}
+
+/** One review per student. Saving (or editing) always sends it back to "waiting": it shows on the website only after the admin approves. */
+export async function saveReview(_prev: Msg, fd: FormData): Promise<Msg> {
+  const me = await currentStudent()
+  if (!me) return { error: "Please log in again." }
+  const rating = Number(fd.get("rating"))
+  const body = field(fd, "body", 400).replace(/\s+/g, " ")
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Choose a star rating." }
+  if (body.length < 20) return { error: "Please write at least a couple of sentences (20 letters)." }
+  const db = getSupabaseAdmin()
+  if (!db) return { error: "Could not save. Please try again." }
+  const { error } = await db.from("reviews").upsert(
+    { student_id: me.id, name: publicName(me.name), course: me.course, rating, body, status: "pending", updated_at: new Date().toISOString() },
+    { onConflict: "student_id" },
+  )
+  if (error) return { error: "Could not save. Please try again." }
+  revalidatePath("/student")
+  revalidatePath("/admin", "layout")
+  return { ok: "Thank you! We will check it and put it on the website." }
 }

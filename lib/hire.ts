@@ -18,7 +18,7 @@ export function hireTerms(q: string): string[] {
     .slice(0, 5)
 }
 
-const publicName = (full: string) => {
+export const publicName = (full: string) => {
   const [first, ...rest] = full.trim().split(/\s+/)
   const last = rest.at(-1)
   const cap = (w: string) => w[0]!.toUpperCase() + w.slice(1).toLowerCase()

@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  MessageSquareQuote,
   Settings,
   UserCheck,
   Users,
@@ -17,11 +18,12 @@ const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/students", label: "Students", icon: UserCheck },
+  { href: "/admin/reviews", label: "Reviews", icon: MessageSquareQuote },
   { href: "/admin/universities", label: "Universities", icon: GraduationCap },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 
-export function AppSidebar({ email, studentRequests = 0 }: { email: string; studentRequests?: number }) {
+export function AppSidebar({ email, studentRequests = 0, reviewRequests = 0 }: { email: string; studentRequests?: number; reviewRequests?: number }) {
   const pathname = usePathname()
 
   return (
@@ -56,11 +58,14 @@ export function AppSidebar({ email, studentRequests = 0 }: { email: string; stud
             >
               <Icon className="size-4" />
               {item.label}
-              {item.href === "/admin/students" && studentRequests > 0 && (
-                <span className="bg-primary text-primary-foreground ml-auto rounded-full px-1.5 text-xs tabular-nums" aria-label={`${studentRequests} requests waiting`}>
-                  {studentRequests}
-                </span>
-              )}
+              {(() => {
+                const n = item.href === "/admin/students" ? studentRequests : item.href === "/admin/reviews" ? reviewRequests : 0
+                return n > 0 && (
+                  <span className="bg-primary text-primary-foreground ml-auto rounded-full px-1.5 text-xs tabular-nums" aria-label={`${n} waiting`}>
+                    {n}
+                  </span>
+                )
+              })()}
             </Link>
           )
         })}

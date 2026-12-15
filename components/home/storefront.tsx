@@ -10,9 +10,10 @@ import { RibbonTwist } from "@/components/home/ribbon-twist"
 import { useResponsive } from "@/components/ui/use-responsive"
 import { AnimatePresence, motion } from "motion/react"
 import type { University } from "@/lib/universities"
+import type { Review } from "@/lib/reviews"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
 import { CAD_DESK_NETWORK, FAQ } from "@/lib/site"
-import { ArrowRight, Check, ChevronDown, Plus, Search, X, BriefcaseBusiness } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, Plus, Search, X, BriefcaseBusiness, Quote, Star } from "lucide-react"
 import { COVER_COLORS, CoverBook, sharedImages } from "@/components/home/course-cover"
 import type { PublicCourse } from "@/lib/public-courses"
 import { courseSlugs } from "@/lib/course-slug"
@@ -441,7 +442,7 @@ function StickyBar({ target, title, index, total, dark = false, size = "clamp(26
   )
 }
 
-export function Storefront({ groups, universities = [], mode = "home", internship = false, job = false }: { groups: Groups; universities?: University[]; mode?: "home" | "catalogue"; internship?: boolean; job?: boolean }) {
+export function Storefront({ groups, universities = [], reviews = [], mode = "home", internship = false, job = false }: { groups: Groups; universities?: University[]; reviews?: Review[]; mode?: "home" | "catalogue"; internship?: boolean; job?: boolean }) {
   const UNIVERSITIES = universities
   const uniStrip = useDragMarquee()
   const page = mode === "catalogue" // /courses: just the catalogue, centred
@@ -1029,6 +1030,33 @@ export function Storefront({ groups, universities = [], mode = "home", internshi
       </section>
 
       </>)}
+
+      {!page && reviews.length > 0 && (
+      <section id="reviews" aria-labelledby="h-reviews" className={`${GUTTER} border-t border-line py-16 lg:py-24`}>
+        <div>
+          <h2 id="h-reviews" className={`${DISPLAY} text-[clamp(40px,5vw,72px)] leading-[0.95] text-ink`}>In their words<span className="text-brand">.</span></h2>
+          <p className="mt-4 max-w-[560px] text-ink-2">Real students, real batches. Every review is written from the student&apos;s own profile and checked by us before it appears here.</p>
+          <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {reviews.map((r, i) => (
+              <li key={r.id} className={`relative flex flex-col rounded-2xl border p-6 transition-transform duration-300 hover:-translate-y-1 lg:p-7 ${i === 0 ? "border-[#d4e84a] bg-[#e6fa55] text-[#111]" : "border-line bg-paper-card text-ink"} ${i % 3 === 1 ? "lg:mt-8" : ""}`}>
+                <Quote aria-hidden className={`size-9 ${i === 0 ? "text-[#111]/70" : "text-brand"}`} strokeWidth={1.5} />
+                <p className="mt-4 flex-1 text-[17px] leading-relaxed">{r.body}</p>
+                <div className="mt-6 flex items-center gap-3 border-t border-current/15 pt-4">
+                  <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === 0 ? "bg-[#111] text-[#e6fa55]" : "bg-brand text-white"}`}>{r.name[0]}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{r.name}</p>
+                    {r.course && <p className={`truncate text-sm ${i === 0 ? "text-[#111]/70" : "text-ink-3"}`}>{r.course}</p>}
+                  </div>
+                  <span className="flex" role="img" aria-label={`${r.rating} out of 5 stars`}>
+                    {[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className={`size-3.5 ${n <= r.rating ? (i === 0 ? "fill-[#111] text-[#111]" : "fill-brand text-brand") : "opacity-25"}`} />)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      )}
 
       {!page && (
       <section aria-labelledby="h-faq" className={`${GUTTER} border-t border-line py-16 lg:py-24`}>
