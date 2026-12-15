@@ -4,7 +4,9 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   BookOpen,
+  GraduationCap,
   LayoutDashboard,
+  LogOut,
   MessageCircle,
   PhoneCall,
   Settings,
@@ -18,11 +20,12 @@ const navItems = [
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/conversations", label: "Conversations", icon: MessageCircle },
   { href: "/admin/courses", label: "Courses", icon: BookOpen },
+  { href: "/admin/universities", label: "Universities", icon: GraduationCap },
   { href: "/admin/callbacks", label: "Callback requests", icon: PhoneCall },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 
-export function AppSidebar() {
+export function AppSidebar({ email }: { email: string }) {
   const pathname = usePathname()
 
   return (
@@ -62,8 +65,22 @@ export function AppSidebar() {
         })}
       </nav>
 
-      <div className="text-muted-foreground px-2 pt-4 text-xs">
-        Noonmati Centre &middot; WhatsApp AI Agent
+      <div className="flex flex-col gap-2 px-2 pt-4">
+        <span className="text-muted-foreground truncate text-xs" title={email}>
+          {email}
+        </span>
+        <form action="/auth/signout" method="post">
+          <button
+            type="submit"
+            className="text-muted-foreground hover:text-sidebar-accent-foreground flex items-center gap-2 text-sm font-medium"
+          >
+            <LogOut className="size-4" />
+            Sign out
+          </button>
+        </form>
+        <span className="text-muted-foreground text-xs">
+          Noonmati Centre &middot; WhatsApp AI Agent
+        </span>
       </div>
     </aside>
   )
