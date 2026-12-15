@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { useFormStatus } from "react-dom"
 import { Camera, Eye, EyeOff, Plus } from "lucide-react"
 
-import { addSkill, firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
+import { addSkill, cancelCourse, firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const INPUT =
@@ -273,5 +273,26 @@ export function SkillAdder({ have }: { have: string[] }) {
         ))}
       </div>
     </div>
+  )
+}
+
+/** Two-step cancel: first tap turns the button red, second tap cancels. */
+export function CancelCourse({ id }: { id: string }) {
+  const [sure, setSure] = useState(false)
+  const [busy, start] = useTransition()
+  useEffect(() => {
+    if (!sure) return
+    const t = setTimeout(() => setSure(false), 4000)
+    return () => clearTimeout(t)
+  }, [sure])
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => (sure ? start(() => cancelCourse(id)) : setSure(true))}
+      className={`h-7 shrink-0 rounded-md px-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${sure ? "bg-brand text-white" : "border border-line text-ink-3 hover:text-ink"}`}
+    >
+      {busy ? "Cancelling" : sure ? "Tap again to cancel" : "Cancel"}
+    </button>
   )
 }

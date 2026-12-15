@@ -313,6 +313,8 @@ export function FrostedFolderLookbook({
     shell.style.setProperty("--ffl-ly", (38 + s.ty * 34).toFixed(1) + "%")
     shell.style.setProperty("--ffl-fl", P.flash.toFixed(3))
     cover.style.transform = "rotateY(" + (-P.angle).toFixed(2) + "deg)"
+    // small stages have no room for the opened cover beside the folder: fade it out as it swings past upright
+    cover.style.opacity = lay.compact ? Math.max(0, Math.min(1, (130 - P.angle) / 40)).toFixed(2) : "1"
     if (faceRef.current) faceRef.current.style.opacity = P.front ? "1" : "0"
     for (let i = 0; i < P.prints.length; i++) {
       const el = sheetRefs.current[i]

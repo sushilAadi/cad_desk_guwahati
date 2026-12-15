@@ -167,3 +167,22 @@ export async function addSkill(skill: string) {
   await getSupabaseAdmin()!.from("students").update({ skills: [...list, s].join(", ").slice(0, 300), updated_at: new Date().toISOString() }).eq("id", me.id)
   revalidatePath("/student")
 }
+
+/** Student cancels one requested course. Enrolled leads are never touched. A lead left with no courses is marked Lost, so admin keeps the record. */
+export async function cancelCourse(courseId: string) {
+  const me = await currentStudent()
+  if (!me) return
+  const db = getSupabaseAdmin()!
+  const { data } = await db.from("enquiries").select("id, courses, escalation_note").eq("phone", me.phone).neq("status", "Enrolled")
+  for (const e of data ?? []) {
+    const list = (e.courses ?? []) as { id: string; name: string }[]
+    if (!list.some((c) => c.id === courseId)) continue
+    const left = list.filter((c) => c.id !== courseId)
+    const note = [e.escalation_note, `Student cancelled: ${list.find((c) => c.id === courseId)!.name}`].filter(Boolean).join(" · ")
+    await db
+      .from("enquiries")
+      .update(left.length ? { courses: left, course: left[0].name, course_id: left[0].id, escalation_note: note } : { status: "Lost", escalation_note: note })
+      .eq("id", e.id)
+  }
+  revalidatePath("/student")
+}

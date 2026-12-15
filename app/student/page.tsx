@@ -7,7 +7,7 @@ import Link from "next/link"
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook"
 import { webp } from "@/lib/webp"
 import { ask, logout, removeSkill } from "./actions"
-import { DetailsForm, LoginPanel, PhotoCard, SkillAdder } from "./forms"
+import { CancelCourse, DetailsForm, LoginPanel, PhotoCard, SkillAdder } from "./forms"
 
 const TRACK_IMG: Record<string, string> = {
   "Civil / Architecture": "/images/categories/civil.webp",
@@ -66,9 +66,13 @@ export default async function StudentPage() {
   const [photo, courses, catalogue] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), getPublicCourses()])
   const slugs = courseSlugs(catalogue)
   const byId = new Map(catalogue.map((c) => [c.id, c]))
-  const sheets = courses.slice(0, 4).map((c) => {
+  const imgCount = new Map<string, number>()
+  for (const c of catalogue) if (c.image) imgCount.set(c.image, (imgCount.get(c.image) ?? 0) + 1)
+  const sheets = courses.slice(0, 3).map((c) => {
     const info = byId.get(c.id)
-    const img = info?.image || TRACK_IMG[info?.category ?? ""] || "/images/categories/civil.webp"
+    // same rule as the catalogue: only our own uploaded posters count; shared placeholders fall back to the track picture
+    const own = info?.image && info.image.includes("/course-images/") && imgCount.get(info.image) === 1 ? info.image : null
+    const img = own || TRACK_IMG[info?.category ?? ""] || "/images/categories/civil.webp"
     return {
       image: webp(img, 640),
       title: c.name,
@@ -230,65 +234,60 @@ export default async function StudentPage() {
               footer="CAD Desk Guwahati"
               sheets={sheets}
               background="transparent"
-              height="560px"
+              height="clamp(440px, 52vw, 520px)"
               openLabel="Open my courses"
               closeLabel="Close"
               className="rounded-2xl border border-line"
             />
-            <div className="space-y-3">
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {courses.slice(0, 4).map((c) => {
-              const slug = slugs.get(c.id)
-              return (
-                <li key={c.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper-card p-4">
-                  <div className="min-w-0">
-                    {slug ? (
-                      <Link href={`/courses/${slug}`} className="font-medium text-ink hover:underline">{c.name}</Link>
-                    ) : (
-                      <p className="font-medium text-ink">{c.name}</p>
-                    )}
-                    <p className="mt-0.5 text-xs text-ink-3">
-                      {c.status === "Enrolled" ? "Learning now" : "We will call you about batch and fees"}
-                    </p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line text-ink-3"}`}>
-                    {c.status}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-              {courses.length > 4 && (
-                <details className="group">
-                  <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-ink-2 hover:text-ink">
-                    <span className="group-open:hidden">Show {courses.length - 4} more</span>
-                    <span className="hidden group-open:inline">Show less</span>
-                  </summary>
-                  <div className="mt-3">
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {courses.slice(4).map((c) => {
-              const slug = slugs.get(c.id)
-              return (
-                <li key={c.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper-card p-4">
-                  <div className="min-w-0">
-                    {slug ? (
-                      <Link href={`/courses/${slug}`} className="font-medium text-ink hover:underline">{c.name}</Link>
-                    ) : (
-                      <p className="font-medium text-ink">{c.name}</p>
-                    )}
-                    <p className="mt-0.5 text-xs text-ink-3">
-                      {c.status === "Enrolled" ? "Learning now" : "We will call you about batch and fees"}
-                    </p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line text-ink-3"}`}>
-                    {c.status}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-                  </div>
-                </details>
+            <div className="min-w-0">
+              <div className="overflow-hidden rounded-2xl border border-line">
+                <table className="w-full text-sm">
+                  <thead className="bg-paper-card text-left text-xs text-ink-3">
+                    <tr>
+                      <th className="px-4 py-2.5 font-medium">Course</th>
+                      <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Track</th>
+                      <th className="px-4 py-2.5 font-medium">Status</th>
+                      <th className="px-4 py-2.5" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {courses.slice(0, 3).map((c) => {
+                      const info = byId.get(c.id)
+                      const slug = slugs.get(c.id)
+                      return (
+                        <tr key={c.id} className="border-t border-line">
+                          <td className="px-4 py-3">
+                            {slug ? <Link href={`/courses/${slug}`} className="font-medium text-ink hover:underline">{c.name}</Link> : <span className="font-medium text-ink">{c.name}</span>}
+                            {info?.duration && <span className="block text-xs text-ink-3">{info.duration} days</span>}
+                          </td>
+                          <td className="hidden px-4 py-3 text-ink-2 sm:table-cell">{info?.category ?? ""}</td>
+                          <td className="px-4 py-3">
+                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line text-ink-3"}`}>
+                              {c.status === "Enrolled" ? "Learning" : "Requested"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">{c.status === "Requested" && <CancelCourse id={c.id} />}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {courses.length > 3 && (
+                <div className="mt-4">
+                  <p className="text-xs font-medium text-ink-3">{courses.length - 3} more</p>
+                  <ul className="mt-2 divide-y divide-line">
+                    {courses.slice(3).map((c) => (
+                      <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <span className="min-w-0 truncate text-ink">
+                          {c.name}
+                          <span className={`ml-2 text-xs ${c.status === "Enrolled" ? "text-[#16a34a]" : "text-ink-3"}`}>{c.status === "Enrolled" ? "Learning" : "Requested"}</span>
+                        </span>
+                        {c.status === "Requested" && <CancelCourse id={c.id} />}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           </div>
