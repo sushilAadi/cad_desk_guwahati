@@ -128,9 +128,13 @@ export default function PrivacyPolicyPage() {
             How long we keep your data:
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li>Enquiries that never become an admission: deleted or anonymised after 2 years without contact.</li>
-            <li>Student and enrollment records: kept while you study, and then for 3 years for our records.</li>
-            <li>WhatsApp chat records: 1 year.</li>
+            <li>While you are studying or doing an internship with us, or while a fee is pending: kept.</li>
+            <li>After your course is completed: your account and records are deleted automatically 4 months later.</li>
+            <li>If you are on job referrals: kept up to 1.5 years after your course is completed, or 4 months after you leave the list, whichever comes first.</li>
+            <li>Enquiries that never become an admission: deleted 2 years after our last contact.</li>
+            <li>WhatsApp chat records: deleted after 1 year.</li>
+            <li>For tax and accounts, we keep a record of each fee paid (amount, date and course), with your name and phone number removed.</li>
+            <li>An approved review stays on our website after your account is deleted, unless you ask us to remove it.</li>
             <li>Sign-in codes expire after 24 hours; PIN links expire after 30 minutes.</li>
           </ul>
           <p className="mt-2">

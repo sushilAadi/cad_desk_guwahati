@@ -8,6 +8,7 @@ export const FLAGS = {
   internship: { label: "Internship", help: "Highlights internships in the top bar, home page and course pages" },
   job_help: { label: "Job referrals", help: "Highlights job referrals in the top bar, home page and course pages" },
   whatsapp_bot: { label: "WhatsApp auto-reply bot", help: "Your WhatsApp on the phone works normally either way. Off: the website only reads messages (for student verification) and never replies. On: the website also sends an automatic bot reply to everyone who messages 86382 70013", defaultOff: true },
+  auto_cleanup: { label: "Automatic data cleanup", help: "Every morning, deletes the people listed under 'Automatic cleanup' below once their date has passed (rules are in the Privacy Policy). Off: nothing is deleted, the list only shows who would be", defaultOff: true },
 } as const
 
 export type FlagKey = keyof typeof FLAGS

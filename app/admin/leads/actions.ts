@@ -60,7 +60,11 @@ export async function recordReminder(id: string, kind: "class" | "fee") {
 /** Admin got the whole pending fee: clear it and keep when and how much. */
 export async function markFeePaid(id: string) {
   const db = await admin()
-  const { data: lead } = await db.from("enquiries").select("fee_due").eq("id", id).single()
+  const { data: lead } = await db.from("enquiries").select("fee_due, course").eq("id", id).single()
   if (!lead?.fee_due) throw new Error("No pending fee")
-  await update(id, { fee_due: null, fee_remind_on: null, fee_paid_at: new Date().toISOString(), fee_paid_amount: lead.fee_due })
+  const paidAt = new Date().toISOString()
+  // Money record kept for tax after the student's data is deleted (no name or phone).
+  const { error } = await db.from("fee_records").insert({ source: "course_fee", course: lead.course, amount: lead.fee_due, paid_at: paidAt })
+  if (error) throw new Error(error.message)
+  await update(id, { fee_due: null, fee_remind_on: null, fee_paid_at: paidAt, fee_paid_amount: lead.fee_due })
 }

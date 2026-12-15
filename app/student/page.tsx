@@ -9,6 +9,7 @@ import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook"
 import { webp } from "@/lib/webp"
 import { ask, logout, removeSkill } from "./actions"
 import { myReview } from "@/lib/reviews"
+import { personDeleteDate } from "@/lib/cleanup"
 import { BadgeRefresh, CancelCourse, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, ReviewForm, SkillAdder } from "./forms"
 
 const TRACK_IMG: Record<string, string> = {
@@ -86,7 +87,7 @@ export default async function StudentPage() {
     )
   }
 
-  const [photo, courses, catalogue, review] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), catalogueP, myReview(me.id)])
+  const [photo, courses, catalogue, review, deleteOn] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), catalogueP, myReview(me.id), personDeleteDate(me.phone).catch(() => null)])
   const slugs = courseSlugs(catalogue)
   const byId = new Map(catalogue.map((c) => [c.id, c]))
   const imgCount = new Map<string, number>()
@@ -237,6 +238,19 @@ export default async function StudentPage() {
 
         </div>
       </div>
+
+      {deleteOn && (
+        <div className={`${CELL} border-b`}>
+          <p className="flex items-start gap-2 text-sm text-ink-2">
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.75} />
+            <span>
+              Your course is completed. To protect your privacy, your account will be deleted on{" "}
+              <strong className="font-medium text-ink">{deleteOn.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}</strong>.
+              {me.job === "yes" || me.job === "requested" ? " You are on job referrals, so your profile stays on our Hire page until then." : " Join job referrals to keep your profile on our Hire page for longer."}
+            </span>
+          </p>
+        </div>
+      )}
 
       {/* My courses */}
       <div className={`${CELL} border-b`}>
