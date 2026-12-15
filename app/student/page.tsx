@@ -4,8 +4,18 @@ import { currentStudent, myCourses, studentId, studentPhoto } from "@/lib/studen
 import { getPublicCourses } from "@/lib/public-courses"
 import { courseSlugs } from "@/lib/course-slug"
 import Link from "next/link"
+import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook"
+import { webp } from "@/lib/webp"
 import { ask, logout, removeSkill } from "./actions"
 import { DetailsForm, LoginPanel, PhotoCard, SkillAdder } from "./forms"
+
+const TRACK_IMG: Record<string, string> = {
+  "Civil / Architecture": "/images/categories/civil.webp",
+  "CS/IT": "/images/categories/cs-it.webp",
+  Mechanical: "/images/categories/mechanical.webp",
+  "Creative Arts": "/images/categories/creative-arts.webp",
+  Electrical: "/images/categories/electrical.webp",
+}
 
 const CELL = "border-line p-6 sm:p-8"
 const LABEL = "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink"
@@ -55,6 +65,17 @@ export default async function StudentPage() {
 
   const [photo, courses, catalogue] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), getPublicCourses()])
   const slugs = courseSlugs(catalogue)
+  const byId = new Map(catalogue.map((c) => [c.id, c]))
+  const sheets = courses.slice(0, 4).map((c) => {
+    const info = byId.get(c.id)
+    const img = info?.image || TRACK_IMG[info?.category ?? ""] || "/images/categories/civil.webp"
+    return {
+      image: webp(img, 640),
+      title: c.name,
+      code: c.status,
+      detail: [info?.category, info?.duration ? `${info.duration} days` : null, info?.certification ? "Certificate" : null].filter(Boolean).join(" · "),
+    }
+  })
   const enrolled = courses.filter((c) => c.status === "Enrolled").map((c) => c.name)
   const aboutVerb = enrolled.length ? "learning" : "requested"
   const aboutCourses = enrolled.length ? enrolled : courses.map((c) => c.name)
@@ -201,8 +222,22 @@ export default async function StudentPage() {
           </Link>
         </div>
         {courses.length ? (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((c) => {
+          <div className="mt-4 space-y-6">
+            <FrostedFolderLookbook
+              title="My courses"
+              subtitle={me.name}
+              line={studentId(me.code)}
+              footer="CAD Desk Guwahati"
+              sheets={sheets}
+              background="transparent"
+              height="560px"
+              openLabel="Open my courses"
+              closeLabel="Close"
+              className="rounded-2xl border border-line"
+            />
+            <div className="space-y-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {courses.slice(0, 4).map((c) => {
               const slug = slugs.get(c.id)
               return (
                 <li key={c.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper-card p-4">
@@ -223,6 +258,40 @@ export default async function StudentPage() {
               )
             })}
           </ul>
+              {courses.length > 4 && (
+                <details className="group">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-ink-2 hover:text-ink">
+                    <span className="group-open:hidden">Show {courses.length - 4} more</span>
+                    <span className="hidden group-open:inline">Show less</span>
+                  </summary>
+                  <div className="mt-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {courses.slice(4).map((c) => {
+              const slug = slugs.get(c.id)
+              return (
+                <li key={c.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper-card p-4">
+                  <div className="min-w-0">
+                    {slug ? (
+                      <Link href={`/courses/${slug}`} className="font-medium text-ink hover:underline">{c.name}</Link>
+                    ) : (
+                      <p className="font-medium text-ink">{c.name}</p>
+                    )}
+                    <p className="mt-0.5 text-xs text-ink-3">
+                      {c.status === "Enrolled" ? "Learning now" : "We will call you about batch and fees"}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line text-ink-3"}`}>
+                    {c.status}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+                  </div>
+                </details>
+              )}
+            </div>
+          </div>
         ) : (
           <p className="mt-4 text-sm text-ink-3">No courses yet. Register for a course and it will show here.</p>
         )}
