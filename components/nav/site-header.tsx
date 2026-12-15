@@ -13,6 +13,7 @@ import { CoursesMegaMenu } from "@/components/nav/courses-mega-menu"
 import { RegistrationEnquiryMenuContent } from "@/components/nav/registration-enquiry-menu-content"
 import { ContactMenuContent } from "@/components/nav/contact-menu-content"
 import { TopBar } from "@/components/nav/top-bar"
+import { StudentBadge } from "@/components/nav/student-badge"
 import { FrameToggle } from "@/components/nav/frame-toggle"
 import { ThemeToggle } from "@/components/nav/theme-toggle"
 import { MobileNavDrawer } from "@/components/nav/mobile-nav-drawer"
@@ -74,6 +75,7 @@ export function SiteHeader({ groups, totalCount, demo = false, internship = fals
 
           {/* Action Button (desktop) + Hamburger (mobile) */}
           <div className="flex items-center gap-2">
+            <StudentBadge />
             <ThemeToggle />
             <FrameToggle />
             <Link
