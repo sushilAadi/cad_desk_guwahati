@@ -171,14 +171,15 @@ export function DetailsForm({ s }: { s: Details }) {
 }
 
 /** Shrinks any picked image to a ~600px JPEG in the browser, so uploads stay small on mobile data. */
-async function toJpeg(file: File): Promise<Blob> {
+async function toPhoto(file: File): Promise<Blob> {
   const img = await createImageBitmap(file)
   const scale = Math.min(1, 600 / Math.max(img.width, img.height))
   const c = document.createElement("canvas")
   c.width = Math.round(img.width * scale)
   c.height = Math.round(img.height * scale)
   c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height)
-  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("resize"))), "image/jpeg", 0.85))
+  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("resize"))), "image/webp", 0.92))
+  // browsers that can't make WebP (older Safari) hand back PNG; the server converts it
 }
 
 export function PhotoCard({ url, initials, id }: { url: string | null; initials: string; id: string }) {
@@ -193,10 +194,10 @@ export function PhotoCard({ url, initials, id }: { url: string | null; initials:
     if (!f) return
     setErr(null)
     try {
-      const blob = await toJpeg(f)
+      const blob = await toPhoto(f)
       setPreview(URL.createObjectURL(blob))
       const fd = new FormData()
-      fd.set("photo", new File([blob], "photo.jpg", { type: "image/jpeg" }))
+      fd.set("photo", new File([blob], "photo", { type: blob.type }))
       start(() => send(fd))
     } catch {
       setErr("Could not read that photo. Try another one.")

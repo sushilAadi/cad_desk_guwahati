@@ -1,6 +1,7 @@
 import "server-only"
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
+import sharp from "sharp"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { SITE_URL } from "@/lib/site"
@@ -200,12 +201,12 @@ export async function studentWhatsAppReply(from: string, text: string, waName: s
 
 const PHOTO_BUCKET = "student-photos"
 
-/** Public URL of the student's photo, or null if none uploaded. Path is always `<id>.jpg`. */
+/** Public URL of the student's photo, or null if none uploaded. Path is `<id>.webp` (older uploads: `<id>.jpg`). */
 export async function studentPhoto(id: string): Promise<string | null> {
   const db = getSupabaseAdmin()
   if (!db) return null
-  const { data } = await db.storage.from(PHOTO_BUCKET).list("", { search: `${id}.jpg`, limit: 1 })
-  const f = data?.[0]
+  const { data } = await db.storage.from(PHOTO_BUCKET).list("", { search: id, limit: 2 })
+  const f = data?.find((x) => x.name === `${id}.webp`) ?? data?.find((x) => x.name === `${id}.jpg`)
   if (!f) return null
   const v = new Date(f.updated_at ?? Date.now()).getTime()
   return `${db.storage.from(PHOTO_BUCKET).getPublicUrl(f.name).data.publicUrl}?v=${v}`
@@ -215,11 +216,16 @@ export async function saveStudentPhoto(id: string, file: File): Promise<string |
   const db = getSupabaseAdmin()
   if (!db) return "Photo upload is not available right now"
   // bucket is created on first use; "already exists" is fine
-  await db.storage.createBucket(PHOTO_BUCKET, { public: true, fileSizeLimit: 1024 * 1024, allowedMimeTypes: ["image/jpeg"] })
-  const { error } = await db.storage
-    .from(PHOTO_BUCKET)
-    .upload(`${id}.jpg`, Buffer.from(await file.arrayBuffer()), { contentType: "image/jpeg", upsert: true })
-  return error ? "Could not save the photo. Try again." : null
+  const opts = { public: true, fileSizeLimit: 1024 * 1024, allowedMimeTypes: ["image/webp"] }
+  const made = await db.storage.createBucket(PHOTO_BUCKET, opts)
+  if (made.error) await db.storage.updateBucket(PHOTO_BUCKET, opts) // older buckets only allowed JPEG
+  let body = Buffer.from(await file.arrayBuffer())
+  // already WebP from the browser: store as is (no second compression). Otherwise convert once at high quality.
+  if (file.type !== "image/webp") body = await sharp(body).rotate().webp({ quality: 92, smartSubsample: true, effort: 6 }).toBuffer()
+  const { error } = await db.storage.from(PHOTO_BUCKET).upload(`${id}.webp`, body, { contentType: "image/webp", upsert: true })
+  if (error) return "Could not save the photo. Try again."
+  await db.storage.from(PHOTO_BUCKET).remove([`${id}.jpg`]) // old JPEG, if any
+  return null
 }
 
 export type MyCourse = { id: string; name: string; status: "Requested" | "Enrolled"; date: string }
