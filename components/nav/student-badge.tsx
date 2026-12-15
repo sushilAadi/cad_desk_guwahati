@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { UserRound, X } from "lucide-react"
+import { UserRound } from "lucide-react"
 
 import { LoginPanel } from "@/app/student/forms"
 
@@ -66,17 +66,9 @@ export function StudentBadge() {
         ref={dialog}
         aria-label="Student login"
         onClick={(e) => e.target === dialog.current && dialog.current?.close()}
-        className="m-auto w-[calc(100%-2rem)] max-w-[440px] rounded-2xl border border-line bg-paper-card p-0 text-ink backdrop:bg-black/60"
+        className="m-auto w-[calc(100%-2rem)] max-w-[520px] rounded-2xl border border-line bg-paper-card p-0 text-ink backdrop:bg-black/60"
       >
-        <div className="p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Student login</h2>
-            <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-ink-3 hover:text-ink">
-              <X className="h-5 w-5" strokeWidth={1.75} />
-            </button>
-          </div>
-          <LoginPanel bare onDone={done} />
-        </div>
+        <LoginPanel bare onDone={done} onClose={() => dialog.current?.close()} />
       </dialog>
     </>
   )

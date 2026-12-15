@@ -48,7 +48,7 @@ function tooMany(ip: string) {
   return h.n > MAX_PER_WINDOW
 }
 
-/** Indian mobile: accepts 98765 43210, +91 98765 43210, 098765 43210. Returns the 10 digits, or null. */
+/** Indian mobile: accepts 99999 00000, +91 99999 00000, 099999 00000. Returns the 10 digits, or null. */
 function indianMobile(raw: string): string | null {
   let d = raw.replace(/\D/g, "")
   if (d.length === 12 && d.startsWith("91")) d = d.slice(2)
@@ -82,7 +82,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   const errors: Record<string, string> = {}
   if (values.name.length < 2) errors.name = "Please enter the student's name."
   const mobile = indianMobile(values.phone)
-  if (!mobile) errors.phone = "Enter a 10-digit mobile number, for example 98765 43210."
+  if (!mobile) errors.phone = "Enter a 10-digit mobile number, for example 99999 00000."
   if (values.email && !EMAIL.test(values.email)) errors.email = "That email address doesn't look right."
   if (!values.courses.length) errors.course = "Choose at least one course."
   if (formData.get("consent") !== "on") errors.consent = "Please tick the box so we can contact you."

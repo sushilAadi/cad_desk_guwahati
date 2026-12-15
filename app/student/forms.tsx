@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 import { useFormStatus } from "react-dom"
-import { BriefcaseBusiness, Camera, Eye, EyeOff, Move, Plus, Star } from "lucide-react"
+import { ArrowRight, BriefcaseBusiness, Camera, Eye, EyeOff, GraduationCap, Move, Phone, Plus, Star, X } from "lucide-react"
 import { Card, type HireCard } from "@/app/hire/cards"
 
 import { addSkill, ask, cancelCourse, leaveJob, firstTime, login, saveDetails, saveReview, setPin, uploadPhoto, type Msg } from "./actions"
@@ -29,14 +29,6 @@ function Note({ msg }: { msg: Msg }) {
   return null
 }
 
-function WhatsAppButton({ text, children }: { text: string; children: React.ReactNode }) {
-  return (
-    <a href={waHref(text)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#111] transition-colors hover:bg-[#1fb955]">
-      <WhatsAppIcon className="h-4 w-4" strokeWidth={1.75} /> {children}
-    </a>
-  )
-}
-
 const PIN_PROPS = { inputMode: "numeric", pattern: "\\d{4}", maxLength: 4, autoComplete: "off", required: true } as const
 
 function PinInput({ name }: { name: string }) {
@@ -56,7 +48,87 @@ function PinInput({ name }: { name: string }) {
   )
 }
 
-export function LoginPanel({ onDone, bare = false }: { onDone?: () => void; bare?: boolean }) {
+const GREEN_BTN =
+  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#0b1a10] transition-colors hover:bg-[#1fb955] disabled:opacity-60"
+const FIELD =
+  "mt-2 flex h-14 items-center rounded-xl border border-line bg-paper transition-colors focus-within:border-[#25d366]"
+
+function LoginSubmit({ children }: { children: React.ReactNode }) {
+  const { pending } = useFormStatus()
+  return (
+    <button disabled={pending} className={GREEN_BTN}>
+      {pending ? "Please wait" : <>{children} <ArrowRight className="size-4" strokeWidth={2} /></>}
+    </button>
+  )
+}
+
+/** +91 box, divider, 10-digit number, phone icon. */
+function PhoneField({ label }: { label: string }) {
+  return (
+    <label className={LABEL}>
+      {label}
+      <span className={FIELD}>
+        <span aria-hidden className="flex h-full items-center border-r border-line px-4 text-base text-ink">+91</span>
+        <input
+          name="phone"
+          type="tel"
+          inputMode="numeric"
+          maxLength={10}
+          pattern="[6-9][0-9]{9}"
+          title="10-digit Indian mobile number starting with 6, 7, 8 or 9"
+          onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(-10) }}
+          autoComplete="tel-national"
+          placeholder="99999 00000"
+          required
+          className="h-full min-w-0 flex-1 bg-transparent px-4 text-base text-ink outline-none placeholder:text-ink-3"
+        />
+        <Phone aria-hidden className="mr-4 size-5 text-ink-3" strokeWidth={1.75} />
+      </span>
+    </label>
+  )
+}
+
+function PinField() {
+  const [show, setShow] = useState(false)
+  return (
+    <label className={LABEL}>
+      4-digit PIN
+      <span className={FIELD}>
+        <input
+          name="pin"
+          type={show ? "text" : "password"}
+          {...PIN_PROPS}
+          placeholder="••••"
+          className="h-full min-w-0 flex-1 bg-transparent px-4 text-base tracking-[0.4em] text-ink outline-none placeholder:text-ink-3"
+        />
+        <button
+          type="button"
+          onClick={() => setShow((v) => !v)}
+          aria-label={show ? "Hide PIN" : "Show PIN"}
+          className="mr-2 grid size-10 place-items-center rounded-lg text-ink-3 transition-colors hover:text-ink"
+        >
+          {show ? <EyeOff className="size-5" strokeWidth={1.75} /> : <Eye className="size-5" strokeWidth={1.75} />}
+        </button>
+      </span>
+    </label>
+  )
+}
+
+function WhatsAppWide({ text, children }: { text: string; children: React.ReactNode }) {
+  return (
+    <a href={waHref(text)} target="_blank" rel="noopener noreferrer" className={GREEN_BTN}>
+      <WhatsAppIcon className="size-4" strokeWidth={1.75} /> {children} <ArrowRight className="size-4" strokeWidth={2} />
+    </a>
+  )
+}
+
+const SUBTITLE = {
+  login: "Access your account to continue",
+  first: "Make your login on WhatsApp in a minute",
+  forgot: "Set a new PIN on WhatsApp",
+} as const
+
+export function LoginPanel({ onDone, onClose, bare = false }: { onDone?: () => void; onClose?: () => void; bare?: boolean }) {
   const [tab, setTab] = useState<"login" | "first" | "forgot">("login")
   const [msg, loginAction] = useActionState(login, null)
   useEffect(() => {
@@ -65,62 +137,99 @@ export function LoginPanel({ onDone, bare = false }: { onDone?: () => void; bare
   const [first, firstAction] = useActionState(firstTime, null)
 
   return (
-    <div className={bare ? "" : "rounded-2xl border border-line bg-paper-card p-6 sm:p-8"}>
-      <div role="tablist" className="flex gap-1 rounded-full border border-line p-1 text-sm">
-        {([["login", "Log in"], ["first", "New here"], ["forgot", "Forgot PIN"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1 whitespace-nowrap rounded-full px-2 py-2 text-ink-2 transition-colors aria-selected:bg-ink aria-selected:text-paper">
-            {l}
-          </button>
-        ))}
-      </div>
+    <div className={`relative overflow-hidden ${bare ? "" : "rounded-2xl border border-line bg-paper-card"} p-6 sm:p-8`}>
+      {/* soft green light in the bottom right corner */}
+      <div aria-hidden className="pointer-events-none absolute -right-24 -bottom-28 size-72 rounded-full bg-[#25d366]/15 blur-3xl" />
 
-      {tab === "login" && (
-        <form action={loginAction} className="mt-6 space-y-4">
-          {onDone && <input type="hidden" name="stay" value="1" />}
-          <label className={LABEL}>
-            Phone number
-            <span className="relative block"><span aria-hidden className="pointer-events-none absolute left-3.5 top-[calc(0.375rem+0.8rem)] text-base text-ink-3">+91</span><input name="phone" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="10-digit Indian mobile number starting with 6, 7, 8 or 9" onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(-10) }} autoComplete="tel-national" placeholder="98765 43210" required className={`${INPUT} pl-12`} /></span>
-          </label>
-          <label className={LABEL}>
-            4-digit PIN
-            <PinInput name="pin" />
-          </label>
-          <Note msg={msg} />
-          <Submit>Log in</Submit>
-        </form>
-      )}
-
-      {tab === "first" && (
-        <div className="mt-6 space-y-4">
-          {first?.code ? (
-            <>
-              <p className="text-sm leading-6 text-ink-2">
-                Tap the button and press Send in WhatsApp, from this same number. We reply with a link to set your PIN. Code: CDG {first.code}
-              </p>
-              <WhatsAppButton text={`Verify CDG ${first.code}`}>Verify on WhatsApp</WhatsAppButton>
-            </>
-          ) : (
-            <form action={firstAction} className="space-y-4">
-              <p className="text-sm leading-6 text-ink-2">We check your number on WhatsApp. No password to remember, just a 4-digit PIN you choose.</p>
-              <label className={LABEL}>
-                Your WhatsApp number
-                <span className="relative block"><span aria-hidden className="pointer-events-none absolute left-3.5 top-[calc(0.375rem+0.8rem)] text-base text-ink-3">+91</span><input name="phone" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="10-digit Indian mobile number starting with 6, 7, 8 or 9" onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(-10) }} autoComplete="tel-national" placeholder="98765 43210" required className={`${INPUT} pl-12`} /></span>
-              </label>
-              <Note msg={first} />
-              <Submit>Continue</Submit>
-            </form>
+      <div className="relative">
+        <div className="flex items-start gap-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-[#22c55e] to-[#15803d] text-white shadow-sm">
+            <GraduationCap className="size-7" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0 flex-1 border-l border-line pl-4">
+            <h2 className="text-2xl font-semibold leading-tight text-ink">Student login</h2>
+            <p className="mt-1 text-sm text-ink-2 sm:text-base">{SUBTITLE[tab]}</p>
+          </div>
+          {onClose && (
+            <button type="button" onClick={onClose} aria-label="Close" className="-mt-1 -mr-1 grid size-10 shrink-0 place-items-center rounded-lg text-ink-3 transition-colors hover:text-ink">
+              <X className="size-6" strokeWidth={1.75} />
+            </button>
           )}
         </div>
-      )}
 
-      {tab === "forgot" && (
-        <div className="mt-6 space-y-4">
-          <p className="text-sm leading-6 text-ink-2">
-            Send &quot;Reset my PIN&quot; to +91 86382 70013 from your registered number. We reply in a few seconds with a link to set a new PIN.
-          </p>
-          <WhatsAppButton text="Reset my PIN">Reset on WhatsApp</WhatsAppButton>
+        <div role="tablist" className="mt-7 grid grid-cols-2 gap-1 rounded-full border border-line bg-paper p-1 text-sm sm:text-base">
+          {([["login", "Log in"], ["first", "New here?"]] as const).map(([k, l]) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k || (k === "login" && tab === "forgot")}
+              onClick={() => setTab(k)}
+              className="whitespace-nowrap rounded-full px-2 py-2.5 text-ink-2 transition-colors hover:text-ink aria-selected:bg-white aria-selected:font-semibold aria-selected:text-[#111]"
+            >
+              {l}
+            </button>
+          ))}
         </div>
-      )}
+
+        {tab === "login" && (
+          <form action={loginAction} className="mt-6 space-y-5">
+            {onDone && <input type="hidden" name="stay" value="1" />}
+            <PhoneField label="Phone number" />
+            <PinField />
+            <Note msg={msg} />
+            <div className="pt-2">
+              <LoginSubmit>Log in</LoginSubmit>
+            </div>
+            <p className="text-sm leading-6 text-ink-2">
+              Forgot your PIN?{" "}
+              <button type="button" onClick={() => setTab("forgot")} className="font-medium text-ink underline underline-offset-4 transition-colors hover:text-[#25d366]">
+                Reset it on WhatsApp
+              </button>
+            </p>
+          </form>
+        )}
+
+        {tab === "first" && (
+          <div className="mt-6 space-y-5">
+            {first?.code ? (
+              <>
+                <p className="text-sm leading-6 text-ink-2">
+                  Tap the button and press Send in WhatsApp, from this same number. We reply with a link to set your PIN.
+                </p>
+                <p className="flex flex-wrap items-center gap-2 text-sm text-ink-3">
+                  Your code
+                  <span className="rounded-full border border-[#25d366]/30 bg-[#25d366]/10 px-3 py-1 font-mono font-medium tracking-wide text-[#25d366]">CDG {first.code}</span>
+                </p>
+                <WhatsAppWide text={`Verify CDG ${first.code}`}>Verify on WhatsApp</WhatsAppWide>
+              </>
+            ) : (
+              <form action={firstAction} className="space-y-5">
+                <p className="text-sm leading-6 text-ink-2">We check your number on WhatsApp. No password to remember, just a 4-digit PIN you choose.</p>
+                <PhoneField label="Your WhatsApp number" />
+                <Note msg={first} />
+                <div className="pt-2">
+                  <LoginSubmit>Continue</LoginSubmit>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+
+        {tab === "forgot" && (
+          <div className="mt-6 space-y-5">
+            <p className="text-sm leading-6 text-ink-2">
+              Send &quot;Reset my PIN&quot; to +91 86382 70013 from your registered number. We reply in a few seconds with a link to set a new PIN.
+            </p>
+            <WhatsAppWide text="Reset my PIN">Reset on WhatsApp</WhatsAppWide>
+            <p className="text-sm leading-6 text-ink-2">
+              Remember your PIN?{" "}
+              <button type="button" onClick={() => setTab("login")} className="font-medium text-ink underline underline-offset-4 transition-colors hover:text-[#25d366]">
+                Back to log in
+              </button>
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

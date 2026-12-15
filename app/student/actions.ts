@@ -60,7 +60,7 @@ export async function login(_: Msg, fd: FormData): Promise<Msg> {
 export async function firstTime(_: Msg, fd: FormData): Promise<Msg> {
   const phone = normPhone(field(fd, "phone", 20))
   const db = getSupabaseAdmin()
-  if (!phone || !db) return { error: "Enter a 10-digit mobile number, for example 98765 43210." }
+  if (!phone || !db) return { error: "Enter a 10-digit mobile number, for example 99999 00000." }
   const dayAgo = new Date(Date.now() - 86400_000).toISOString()
   const { count } = await db.from("student_verify").select("code", { count: "exact", head: true }).eq("phone", phone).gte("created_at", dayAgo)
   if ((count ?? 0) >= 5) return { error: "Too many codes for this number today. Please try tomorrow, or call +91 86382 70013." }

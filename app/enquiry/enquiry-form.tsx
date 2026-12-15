@@ -1,8 +1,9 @@
 "use client"
 
 import { useActionState, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, ChevronDown, Search, X } from "lucide-react"
+import { ArrowRight, CheckCircle2, ChevronDown, GraduationCap, Search, X } from "lucide-react"
 import { submitEnquiry, type EnquiryState } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
@@ -36,7 +37,7 @@ function mobileOk(raw: string) {
 }
 const CHECKS: Record<string, (v: string) => string | undefined> = {
   name: (v) => (v.trim().length < 2 ? "Please enter the student's name." : undefined),
-  phone: (v) => (!mobileOk(v) ? "Enter a 10-digit mobile number, for example 98765 43210." : undefined),
+  phone: (v) => (!mobileOk(v) ? "Enter a 10-digit mobile number, for example 99999 00000." : undefined),
   email: (v) => (v.trim() && !EMAIL.test(v.trim()) ? "That email address doesn't look right." : undefined),
 }
 
@@ -145,15 +146,46 @@ function EnquiryFormInner({
           </a>
         </div>
         {state.verify && (
-          <div className="mt-8 rounded-xl border border-line bg-paper-card p-5">
-            <h3 className="text-base font-semibold text-ink">Create your student login</h3>
-            <p className="mt-1 text-sm leading-6 text-ink-2">
-              Optional. Track your internship and job referrals later. Tap the button, then press Send in WhatsApp. We reply with a link to set your 4-digit PIN.
-            </p>
-            <a href={verifyHref(state.verify)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#111] transition-colors hover:bg-[#1fb955]">
-              <WhatsAppIcon className="h-4 w-4" strokeWidth={1.75} /> Verify on WhatsApp
-            </a>
-            <p className="mt-2 text-sm text-ink-3">Send it from this same number. Code: CDG {state.verify}</p>
+          <div className="relative mt-8 overflow-hidden rounded-2xl border border-[#25d366]/25 bg-paper-card p-6 sm:p-8">
+            {/* soft green light from the bottom right corner, behind the phone */}
+            <div aria-hidden className="pointer-events-none absolute -right-24 -bottom-24 size-72 rounded-full bg-[#25d366]/15 blur-3xl" />
+            <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
+              <div>
+                <div className="flex items-center gap-4">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#25d366]/15 text-[#25d366]">
+                    <GraduationCap className="size-6" strokeWidth={1.75} />
+                  </span>
+                  <h3 className="text-xl font-semibold text-ink sm:text-2xl">
+                    Create your <span className="text-[#25d366]">student login</span>
+                  </h3>
+                </div>
+                <p className="mt-4 max-w-[58ch] text-sm leading-6 text-ink-2 sm:text-base sm:leading-7">
+                  Optional. Track your internship and job referrals later. Tap the button, then press Send in WhatsApp. We reply with a link to set your 4-digit PIN.
+                </p>
+                <a
+                  href={verifyHref(state.verify)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#0b1a10] transition-colors hover:bg-[#1fb955]"
+                >
+                  <WhatsAppIcon className="h-4 w-4" strokeWidth={1.75} /> Verify on WhatsApp
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </a>
+                <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-3">
+                  Send it from this same number. Code:
+                  <span className="rounded-full border border-[#25d366]/30 bg-[#25d366]/10 px-3 py-1 font-mono text-sm font-medium tracking-wide text-[#25d366]">CDG {state.verify}</span>
+                </p>
+              </div>
+
+              {/* phone with the reply the student will get (made in Canva) */}
+              <Image
+                src="/images/student-login-phone.webp"
+                alt=""
+                width={198}
+                height={280}
+                className="mx-auto hidden h-[280px] w-auto drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)] md:block"
+              />
+            </div>
           </div>
         )}
         <p className="mt-6 text-sm text-ink-3">Need us sooner? Call {phoneDisplay}.</p>
@@ -207,7 +239,7 @@ function EnquiryFormInner({
             <label htmlFor="phone" className={LABEL}>Mobile number <span className="text-brand">*</span></label>
             <div className="relative">
               <span aria-hidden className="pointer-events-none absolute left-3.5 top-[calc(0.375rem+0.8rem)] text-base text-ink-3">+91</span>
-              <input id="phone" name="phone" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="10-digit Indian mobile number starting with 6, 7, 8 or 9" onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(-10) }} autoComplete="tel-national" placeholder="98765 43210" defaultValue={v?.phone ?? me?.phone} readOnly={!!me} aria-invalid={!!err.phone} aria-describedby={err.phone ? "phone-err" : "phone-hint"} className={`${INPUT} pl-12`} />
+              <input id="phone" name="phone" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="10-digit Indian mobile number starting with 6, 7, 8 or 9" onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(-10) }} autoComplete="tel-national" placeholder="99999 00000" defaultValue={v?.phone ?? me?.phone} readOnly={!!me} aria-invalid={!!err.phone} aria-describedby={err.phone ? "phone-err" : "phone-hint"} className={`${INPUT} pl-12`} />
             </div>
             {err.phone ? <Err id="phone-err">{err.phone}</Err> : <p id="phone-hint" className={HINT}>We will call or WhatsApp this number.</p>}
           </div>

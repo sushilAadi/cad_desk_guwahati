@@ -57,10 +57,10 @@ export default async function StudentPage() {
   if (!me) {
     return (
       <div className="px-5 py-10 md:px-[60px] lg:px-[100px]">
-        <div className="mx-auto max-w-[1440px]"><div className="max-w-[620px]">
-        <h1 className="text-3xl font-semibold text-ink">Student login</h1>
-        <p className="mt-2 mb-6 text-ink-2">For CAD Desk students: keep your details up to date and follow your internship and job referrals.</p>
+        <div className="mx-auto max-w-[1440px]"><div className="mx-auto max-w-[560px]">
+        <h1 className="sr-only">Student login</h1>
         <LoginPanel />
+        <p className="mt-4 text-sm text-ink-3">For CAD Desk students: keep your details up to date and follow your internship and job referrals.</p>
         </div></div>
       </div>
     )
