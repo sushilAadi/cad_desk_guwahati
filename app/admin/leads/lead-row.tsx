@@ -2,13 +2,14 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronLeft, ChevronRight, Phone, Search } from "lucide-react"
+import { CalendarClock, ChevronLeft, ChevronRight, Gift, Phone, PhoneCall, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
-import { istDatePlus } from "@/lib/reminders"
+import { dayLabel, istDatePlus, lastMessaged } from "@/lib/reminders"
+import { CLOSED_STATUSES, shortDay } from "@/lib/followup"
 
-import { setFee, setNote, setStatus } from "./actions"
+import { setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 export type LeadItem = {
@@ -35,6 +36,13 @@ export type LeadItem = {
   fee_reminder_count?: number
   fee_paid_at?: string | null
   fee_paid_amount?: number | null
+  follow_up_on?: string | null
+  demo_on?: string | null
+  demo_slot?: string | null
+  called_at?: string | null
+  messaged_at?: string | null
+  recontacted_at?: string | null
+  referrer?: { name: string; code: number } | null
 }
 
 // whole status box is coloured by meaning
@@ -65,7 +73,7 @@ const phoneText = (d: string) => (d.length === 12 && d.startsWith("91") ? `${d.s
 
 const field = "border-input bg-background h-9 rounded-md border px-2 text-sm"
 
-type Query = { page: number; type: string; status: string; q: string; course: string; from: string; period: string }
+type Query = { page: number; type: string; status: string; q: string; course: string; from: string; period: string; due: string }
 
 export function LeadsTable({ leads, total, counts, query, pageSize, courseOptions, fromOptions }: { leads: LeadItem[]; total: number; counts: Record<string, number>; query: Query; pageSize: number; courseOptions: string[]; fromOptions: string[] }) {
   const router = useRouter()
@@ -95,14 +103,23 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
   return (
     <div className="overflow-hidden rounded-xl border">
       <nav aria-label="Type" className="flex overflow-x-auto border-b px-3">
+        <button
+          type="button"
+          onClick={() => nav({ due: query.due ? "" : "1", type: "" })}
+          aria-current={query.due ? "page" : undefined}
+          title="Pending leads, and leads whose next-call date is today or earlier"
+          className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${query.due ? "border-rose-600 text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"}`}
+        >
+          <PhoneCall className="size-4" /> Today&apos;s calls <span className={`ml-1 rounded-full px-1.5 text-xs tabular-nums ${counts.due ? "bg-rose-600 text-white" : "text-muted-foreground"}`}>{counts.due ?? 0}</span>
+        </button>
         {([["", "All"], ["enquiry", "Enquiries"], ["demo", "Demo classes"], ["register", "Registrations"], ["internship", "Internship"], ["job", "Job referral"]] as const).map(([v, label]) => (
           <button
             key={v}
             type="button"
-            onClick={() => nav({ type: v })}
-            aria-current={query.type === v ? "page" : undefined}
+            onClick={() => nav({ type: v, due: "" })}
+            aria-current={!query.due && query.type === v ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-              query.type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
+              !query.due && query.type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
             }`}
           >
             {label} <span className="text-muted-foreground ml-1 text-xs tabular-nums">{counts[v] ?? 0}</span>
@@ -223,6 +240,16 @@ function Row({ lead }: { lead: LeadItem }) {
               <p className="text-muted-foreground text-xs">{[lead.qualification, lead.batch_time].filter(Boolean).join(" · ")}</p>
             ) : null}
             {message ? <p className="text-muted-foreground mt-1 line-clamp-2 text-xs" title={message}>&ldquo;{message}&rdquo;</p> : null}
+            {lead.demo_on ? (
+              <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-sky-100 px-1.5 py-0.5 text-xs font-medium text-sky-950 dark:bg-sky-900/40 dark:text-sky-100">
+                <CalendarClock className="size-3.5" /> Demo {shortDay(lead.demo_on)}{lead.demo_slot ? `, ${lead.demo_slot}` : ""}
+              </p>
+            ) : null}
+            {lead.referrer ? (
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-emerald-800 dark:text-emerald-200">
+                <Gift className="size-3.5" /> Referred by {lead.referrer.name} (CDG-{String(lead.referrer.code).padStart(4, "0")})
+              </p>
+            ) : null}
           </div>
         </div>
       </td>
@@ -232,10 +259,11 @@ function Row({ lead }: { lead: LeadItem }) {
         </span>
       </td>
       <td className={`${cell} whitespace-nowrap`}>
-        <a href={`tel:+${digits}`} className="inline-flex items-center gap-1.5 font-medium tabular-nums underline-offset-2 hover:underline">
+        <a href={`tel:+${digits}`} onClick={() => run(() => touchContact(lead.id, "call"))} className="inline-flex items-center gap-1.5 font-medium tabular-nums underline-offset-2 hover:underline">
           <Phone className="text-muted-foreground size-3.5" /> {phoneText(digits)}
         </a>
         {lead.email ? <p className="text-muted-foreground text-xs">{lead.email}</p> : null}
+        {lead.called_at ? <p className="text-muted-foreground text-xs">{lastMessaged(lead.called_at).replace("Messaged", "Called")}</p> : null}
       </td>
       <td className={`${cell} whitespace-nowrap`}>
         <p className="tabular-nums">{when(lead.created_at)}</p>
@@ -258,6 +286,7 @@ function Row({ lead }: { lead: LeadItem }) {
             ))}
           </select>
           {askFee ? <FeeForm lead={lead} title="Any pending fee?" done={() => setAskFee(false)} /> : null}
+          {!(CLOSED_STATUSES as readonly string[]).includes(lead.status) ? <FollowUp lead={lead} run={run} /> : null}
       </td>
       <td className={cell}>
         <textarea
@@ -275,12 +304,43 @@ function Row({ lead }: { lead: LeadItem }) {
           href={`https://wa.me/${digits}`}
           target="_blank"
           rel="noreferrer"
+          onClick={() => run(() => touchContact(lead.id, "message"))}
           className="hover:bg-muted inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm whitespace-nowrap transition-colors"
         >
           <WhatsAppIcon className="size-4" /> WhatsApp
         </a>
+        {lead.messaged_at ? <p className="text-muted-foreground mt-1 text-xs whitespace-nowrap">{lastMessaged(lead.messaged_at)}</p> : null}
       </td>
     </tr>
+  )
+}
+
+/** Next-call date under the status. Red when it is today or overdue. */
+function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>) => void }) {
+  const today = istDatePlus(0)
+  const day = lead.follow_up_on ?? ""
+  const late = !!day && day <= today
+  return (
+    <div className="mt-2 flex w-44 flex-col gap-1 text-xs">
+      <label className={`flex items-center gap-1 font-medium ${late ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground"}`}>
+        <CalendarClock className="size-3.5" /> {day ? (day < today ? `Call was due ${dayLabel(day)}` : day === today ? "Call today" : "Next call") : "No call date"}
+      </label>
+      <input
+        key={day}
+        type="date"
+        defaultValue={day}
+        onChange={(e) => run(() => setFollowUp(lead.id, e.target.value))}
+        aria-label={`Next call date for ${lead.name}`}
+        className={`${field} h-8 ${late ? "border-rose-400" : ""}`}
+      />
+      <span className="flex gap-1">
+        {[1, 3, 7].map((n) => (
+          <button key={n} type="button" onClick={() => run(() => setFollowUp(lead.id, istDatePlus(n)))} className="hover:bg-muted h-7 flex-1 rounded-md border whitespace-nowrap">
+            {n === 1 ? "Tomorrow" : `${n} days`}
+          </button>
+        ))}
+      </span>
+    </div>
   )
 }
 

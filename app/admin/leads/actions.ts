@@ -7,6 +7,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/types"
 import { getNumber } from "@/lib/flags"
 import { nextClassReminder } from "@/lib/reminders"
+import { followUpAfterStatus } from "@/lib/followup"
 
 async function admin() {
   const auth = await getSupabaseAuth()
@@ -30,7 +31,27 @@ async function update(id: string, patch: Record<string, unknown>) {
 
 export async function setStatus(id: string, status: LeadStatus) {
   if (!LEAD_STATUSES.includes(status)) throw new Error("Unknown status")
-  await update(id, { status })
+  const db = await admin()
+  const { data: lead } = await db.from("enquiries").select("follow_up_on").eq("id", id).single()
+  const next = followUpAfterStatus(status, lead?.follow_up_on ?? null)
+  await update(id, next === undefined ? { status } : { status, follow_up_on: next })
+}
+
+/** Next call date (yyyy-mm-dd), or empty to clear it. */
+export async function setFollowUp(id: string, day: string) {
+  if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("Pick a date")
+  await update(id, { follow_up_on: day || null })
+}
+
+/** Stamps the last call / WhatsApp the admin opened for this lead. */
+export async function touchContact(id: string, kind: "call" | "message") {
+  await update(id, kind === "call" ? { called_at: new Date().toISOString() } : { messaged_at: new Date().toISOString() })
+}
+
+/** Old lead got the one "new batch" message. */
+export async function markRecontacted(id: string) {
+  await update(id, { recontacted_at: new Date().toISOString() })
+  revalidatePath("/admin/old-leads")
 }
 
 export async function setNote(id: string, note: string) {

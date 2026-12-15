@@ -25,7 +25,7 @@ const navItems = [
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 
-export function AppSidebar({ email, studentRequests = 0, reviewRequests = 0, feesDue = 0 }: { email: string; studentRequests?: number; reviewRequests?: number; feesDue?: number }) {
+export function AppSidebar({ email, studentRequests = 0, reviewRequests = 0, feesDue = 0, dueCalls = 0 }: { email: string; studentRequests?: number; reviewRequests?: number; feesDue?: number; dueCalls?: number }) {
   const pathname = usePathname()
 
   return (
@@ -61,9 +61,9 @@ export function AppSidebar({ email, studentRequests = 0, reviewRequests = 0, fee
               <Icon className="size-4" />
               {item.label}
               {(() => {
-                const n = item.href === "/admin/students" ? studentRequests : item.href === "/admin/reviews" ? reviewRequests : item.href === "/admin/reminders" ? feesDue : 0
+                const n = item.href === "/admin/students" ? studentRequests : item.href === "/admin/reviews" ? reviewRequests : item.href === "/admin/reminders" ? feesDue : item.href === "/admin/leads" ? dueCalls : 0
                 return n > 0 && (
-                  <span title={item.href === "/admin/reminders" ? "Fees due now" : undefined} className={`${item.href === "/admin/reminders" ? "bg-rose-600 text-white" : "bg-primary text-primary-foreground"} ml-auto rounded-full px-1.5 text-xs tabular-nums`} aria-label={`${n} waiting`}>
+                  <span title={item.href === "/admin/reminders" ? "Fees due now" : item.href === "/admin/leads" ? "Today's calls" : undefined} className={`${item.href === "/admin/reminders" || item.href === "/admin/leads" ? "bg-rose-600 text-white" : "bg-primary text-primary-foreground"} ml-auto rounded-full px-1.5 text-xs tabular-nums`} aria-label={`${n} waiting`}>
                     {n}
                   </span>
                 )

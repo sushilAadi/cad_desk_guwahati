@@ -12,6 +12,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const query = parseLeadQuery(await searchParams)
   const [r, catalogue] = await Promise.all([queryLeads(query), getPublicCourses()])
   const stats = [
+    { label: "Today's calls", value: r.stats.due },
     { label: "Pending", value: r.stats.pending },
     { label: "Demo classes", value: r.counts.demo ?? 0 },
     { label: "Registrations", value: r.counts.register ?? 0 },
@@ -28,7 +29,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <p className="text-destructive text-sm">Couldn&apos;t load leads ({r.error})</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {stats.map((s) => (
               <div key={s.label} className="rounded-xl border px-4 py-3">
                 <dt className="text-muted-foreground text-xs">{s.label}</dt>
@@ -39,7 +40,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <LeadsTable
             leads={r.rows}
             total={r.total}
-            counts={r.counts}
+            counts={{ ...r.counts, due: r.stats.due }}
             query={query}
             pageSize={LEADS_PAGE_SIZE}
             courseOptions={[...new Set(catalogue.map((c) => c.title))].sort()}

@@ -2,17 +2,19 @@ import "server-only"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { LEAD_STATUSES } from "@/lib/types"
+import { CLOSED_STATUSES } from "@/lib/followup"
+import { istDatePlus } from "@/lib/reminders"
 import type { LeadItem } from "@/app/admin/leads/lead-row"
 
 export const LEADS_PAGE_SIZE = 25
 export const LEAD_TYPES = ["enquiry", "demo", "register", "internship", "job"] as const
 
-export type LeadQuery = { page: number; type: string; status: string; q: string; course: string; from: string; period: string }
+export type LeadQuery = { page: number; type: string; status: string; q: string; course: string; from: string; period: string; due: string }
 export type LeadsResult = {
   rows: LeadItem[]
   total: number // matching the filters
   counts: Record<string, number> // per type, unfiltered (tab numbers)
-  stats: { pending: number; enrolled: number }
+  stats: { pending: number; enrolled: number; due: number }
   fromOptions: string[]
   error: string | null
 }
@@ -31,20 +33,39 @@ export function parseLeadQuery(sp: Record<string, string | string[] | undefined>
     course: clean(one("course")),
     from: one("from").slice(0, 120),
     period: ["1", "7", "30"].includes(one("period")) ? one("period") : "",
+    due: one("due") === "1" ? "1" : "",
   }
+}
+
+/** New columns read with every lead, plus who referred them. */
+export const LEAD_EXTRA = "follow_up_on, demo_on, demo_slot, called_at, messaged_at, recontacted_at, referrer:students!referred_by(name, code)"
+
+/** "Today's calls": still open, and either never called (Pending) or the next-call date is today or earlier. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function dueCalls<T extends { not: any; or: any }>(q: T): T {
+  return q.not("status", "in", `(${CLOSED_STATUSES.map((s) => `"${s}"`).join(",")})`).or(`status.eq.New,follow_up_on.lte.${istDatePlus(0)}`)
+}
+
+/** Count for the sidebar badge. */
+export async function countDueCalls() {
+  const db = getSupabaseAdmin()
+  if (!db) return 0
+  const { count } = await dueCalls(db.from("enquiries").select("id", { count: "exact", head: true }))
+  return count ?? 0
 }
 
 /** One page of leads (25), filtered by the database. Counts are cheap head queries, run in parallel. */
 export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
   const db = getSupabaseAdmin()
-  const empty: LeadsResult = { rows: [], total: 0, counts: {}, stats: { pending: 0, enrolled: 0 }, fromOptions: [], error: null }
+  const empty: LeadsResult = { rows: [], total: 0, counts: {}, stats: { pending: 0, enrolled: 0, due: 0 }, fromOptions: [], error: null }
   if (!db) return empty
 
   let list = db
     .from("enquiries")
-    .select("id, name, phone, email, course, courses, qualification, batch_time, channel, request_type, source_page, status, admin_note, escalation_note, created_at, class_reminded_at, fee_due, fee_remind_on, fee_reminded_at", { count: "exact" })
+    .select(`id, name, phone, email, course, courses, qualification, batch_time, channel, request_type, source_page, status, admin_note, escalation_note, created_at, class_reminded_at, fee_due, fee_remind_on, fee_reminded_at, ${LEAD_EXTRA}`, { count: "exact" })
   if (f.type) list = list.eq("request_type", f.type)
   if (f.status) list = list.eq("status", f.status)
+  if (f.due) list = dueCalls(list)
   if (f.period) list = list.gte("created_at", new Date(Date.now() - Number(f.period) * 86400000).toISOString())
   if (f.from) list = f.from.startsWith("/") ? list.eq("source_page", f.from) : list.is("source_page", null).eq("channel", f.from)
   if (f.course) list = list.or(`course.eq."${f.course}",courses.cs."[{\\"name\\":\\"${f.course}\\"}]"`)
@@ -56,20 +77,21 @@ export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
 
   const base = () => db.from("enquiries").select("id", { count: "exact", head: true })
   const [page, sources, ...c] = await Promise.all([
-    list.order("created_at", { ascending: false }).range(from, from + LEADS_PAGE_SIZE - 1),
+    (f.due ? list.order("follow_up_on", { ascending: true, nullsFirst: true }) : list).order("created_at", { ascending: false }).range(from, from + LEADS_PAGE_SIZE - 1),
     db.from("enquiries").select("source_page, channel").order("created_at", { ascending: false }).limit(1000),
     base(),
     ...LEAD_TYPES.map((t) => base().eq("request_type", t)),
     base().eq("status", "New"),
     base().eq("status", "Enrolled"),
+    dueCalls(base()),
   ])
 
   const n = (i: number) => c[i]?.count ?? 0
   return {
-    rows: (page.data ?? []) as LeadItem[],
+    rows: (page.data ?? []) as unknown as LeadItem[], // referrer is one row (many-to-one); the inferred array type is wrong
     total: page.count ?? 0,
     counts: { "": n(0), ...Object.fromEntries(LEAD_TYPES.map((t, i) => [t, n(i + 1)])) },
-    stats: { pending: n(LEAD_TYPES.length + 1), enrolled: n(LEAD_TYPES.length + 2) },
+    stats: { pending: n(LEAD_TYPES.length + 1), enrolled: n(LEAD_TYPES.length + 2), due: n(LEAD_TYPES.length + 3) },
     fromOptions: [...new Set((sources.data ?? []).map((s) => s.source_page ?? s.channel))].sort(),
     // a page past the end comes back as an error from PostgREST; show an empty page, not a failure
     error: page.error && page.error.code !== "PGRST103" ? page.error.message : null,
