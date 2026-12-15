@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react"
-import { ArrowUpRight, RotateCcw, Search, X } from "lucide-react"
+import { ArrowDown, ArrowUpRight, RotateCcw, Search, X } from "lucide-react"
 
 export type HireCard = { id: string; name: string; course: string | null; skills: string[]; photo: string | null }
 
@@ -215,15 +215,19 @@ export function HangingCards({ initial, wa }: { initial: Page; wa: string }) {
       </div>
 
       {data.more && (
-        <div className="mt-12 flex justify-center">
+        <div className="mt-14 flex flex-col items-center gap-3">
           <button
             type="button"
             disabled={loading}
             onClick={() => load(q.trim(), Math.ceil(cards.length / 20), true)}
-            className="h-11 rounded-xl border border-line px-6 text-sm font-medium text-ink transition-colors hover:border-ink/40 disabled:opacity-50"
+            className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-ink pl-6 pr-2 text-sm font-medium text-paper transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60"
           >
-            {loading ? "Loading" : `Load more (${data.total - cards.length} left)`}
+            {loading ? "Loading students" : "Show more students"}
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-paper text-ink transition-transform group-hover:translate-y-0.5">
+              {loading ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink/30 border-t-ink" /> : <ArrowDown className="h-4 w-4" strokeWidth={2} />}
+            </span>
           </button>
+          <p className="text-xs text-ink-3">Showing {cards.length} of {data.total}</p>
         </div>
       )}
     </div>
