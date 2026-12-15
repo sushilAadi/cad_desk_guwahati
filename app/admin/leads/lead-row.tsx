@@ -126,6 +126,14 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
           </button>
         ))}
       </nav>
+      {query.due ? (
+        <div className="border-b bg-rose-50 px-4 py-3 text-sm dark:bg-rose-950/20">
+          <p className="font-medium">Who to call today</p>
+          <p className="text-muted-foreground">
+            New leads nobody has called yet, and leads whose next-call date is today or already passed (shown in red). After the call, change the status or pick a new date, and the lead leaves this list. Enrolled, Not interested and Wrong number never show here.
+          </p>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2 border-b p-3">
         <label className="relative min-w-56 flex-1">
           <span className="sr-only">Search</span>
