@@ -1,0 +1,7 @@
+{
+  "regions": ["bom1"],
+  "crons": [
+    { "path": "/api/keepalive?t=am", "schedule": "30 0 * * *" },
+    { "path": "/api/keepalive?t=pm", "schedule": "30 12 * * *" }
+  ]
+}
