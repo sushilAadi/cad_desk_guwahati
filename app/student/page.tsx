@@ -151,28 +151,6 @@ export default async function StudentPage() {
           <a href="#details" className={`${BTN} mt-5`}>
             Edit details <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </a>
-          <div className="mt-6 border-t border-line pt-5">
-            <span className={LABEL}>
-              <Wrench className="h-4 w-4 text-[#16a34a]" strokeWidth={1.75} /> Skills
-            </span>
-            {skills.length ? (
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {skills.map((s) => (
-                  <li key={s} className="flex items-center gap-1 rounded-full border border-line py-1 pl-3 pr-1 text-sm text-ink-2">
-                    {s}
-                    <form action={removeSkill.bind(null, s)}>
-                      <button aria-label={`Remove ${s}`} className="grid h-5 w-5 place-items-center rounded-full text-ink-3 transition-colors hover:bg-brand hover:text-white">
-                        <X className="h-3 w-3" strokeWidth={2} />
-                      </button>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-ink-3">Add the software you know. Companies look at this first.</p>
-            )}
-            <SkillAdder have={skills} />
-          </div>
         </div>
 
         <div className={`${CELL} border-b md:border-r`}>
@@ -239,30 +217,54 @@ export default async function StudentPage() {
               closeLabel="Close"
               className="rounded-2xl border border-line"
             />
-            <ul className="min-w-0 divide-y divide-line self-start rounded-2xl border border-line">
-              {courses.map((c) => {
-                const info = byId.get(c.id)
-                const slug = slugs.get(c.id)
-                return (
-                  <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                      {slug ? (
-                        <Link href={`/courses/${slug}`} className="block truncate text-sm font-medium text-ink hover:underline">{c.name}</Link>
-                      ) : (
-                        <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
-                      )}
-                      <span className="mt-1 flex items-center gap-2 text-xs text-ink-3">
-                        <span className={`rounded-full px-2 py-px font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line"}`}>
-                          {c.status === "Enrolled" ? "Learning" : "Requested"}
+            <div className="min-w-0 space-y-6 self-start">
+              <ul className="min-w-0 divide-y divide-line rounded-2xl border border-line">
+                {courses.map((c) => {
+                  const info = byId.get(c.id)
+                  const slug = slugs.get(c.id)
+                  return (
+                    <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        {slug ? (
+                          <Link href={`/courses/${slug}`} className="block truncate text-sm font-medium text-ink hover:underline">{c.name}</Link>
+                        ) : (
+                          <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                        )}
+                        <span className="mt-1 flex items-center gap-2 text-xs text-ink-3">
+                          <span className={`rounded-full px-2 py-px font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line"}`}>
+                            {c.status === "Enrolled" ? "Learning" : "Requested"}
+                          </span>
+                          {info?.duration ? `${info.duration} days` : null}
                         </span>
-                        {info?.duration ? `${info.duration} days` : null}
-                      </span>
-                    </div>
-                    {c.status === "Requested" && <CancelCourse id={c.id} />}
-                  </li>
-                )
-              })}
-            </ul>
+                      </div>
+                      {c.status === "Requested" && <CancelCourse id={c.id} />}
+                    </li>
+                  )
+                })}
+              </ul>
+            <div className="rounded-2xl border border-line p-5">
+              <span className={LABEL}>
+                <Wrench className="h-4 w-4 text-[#16a34a]" strokeWidth={1.75} /> Skills
+              </span>
+              {skills.length ? (
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {skills.map((s) => (
+                    <li key={s} className="flex items-center gap-1 rounded-full border border-line py-1 pl-3 pr-1 text-sm text-ink-2">
+                      {s}
+                      <form action={removeSkill.bind(null, s)}>
+                        <button aria-label={`Remove ${s}`} className="grid h-5 w-5 place-items-center rounded-full text-ink-3 transition-colors hover:bg-brand hover:text-white">
+                          <X className="h-3 w-3" strokeWidth={2} />
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-sm text-ink-3">Add the software you know. Companies look at this first.</p>
+              )}
+              <SkillAdder have={skills} />
+            </div>
+            </div>
           </div>
         ) : (
           <p className="mt-4 text-sm text-ink-3">No courses yet. Register for a course and it will show here.</p>
