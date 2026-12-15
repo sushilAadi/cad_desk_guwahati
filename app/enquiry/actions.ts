@@ -7,6 +7,7 @@ import { getPublicCourses } from "@/lib/public-courses"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 import { newVerifyCode } from "@/lib/student"
+import { DEMO_SLOTS, demoDayOk, demoFollowUp, shortDay } from "@/lib/followup"
 
 export type EnquiryValues = {
   type: string
@@ -19,10 +20,12 @@ export type EnquiryValues = {
   message: string
   courses: string[]
   heard: string[]
+  demo_on: string
+  demo_slot: string
 }
 
 export type EnquiryState =
-  | { ok: true; name: string; phone: string; type: string; verify?: string | null }
+  | { ok: true; name: string; phone: string; type: string; verify?: string | null; demo?: string | null }
   | { ok: false; errors: Record<string, string>; values: EnquiryValues; message?: string }
   | null
 
@@ -71,6 +74,8 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     message: text("message", 500),
     courses: formData.getAll("course").map(String).slice(0, 10),
     heard: formData.getAll("heard").map(String).filter((h) => HEARD.includes(h)),
+    demo_on: text("demo_on", 10),
+    demo_slot: DEMO_SLOTS.includes(text("demo_slot", 20)) ? text("demo_slot", 20) : "",
   }
 
   // Bots: a hidden field real people never fill, and a form that was "filled" faster than a person can.
@@ -90,6 +95,13 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   const flags = await getFlags()
   if ((values.type === "demo" && !flags.demo_class) || (values.type === "internship" && !flags.internship) || (values.type === "job" && !flags.job_help)) values.type = "enquiry"
+  const isDemo = values.type === "demo"
+  if (isDemo) {
+    if (!demoDayOk(values.demo_on)) errors.demo_on = "Pick a day for your demo class, from tomorrow up to two weeks ahead."
+    if (!values.demo_slot) errors.demo_slot = "Pick a time for your demo class."
+    if (Object.keys(errors).length) return { ok: false, errors, values }
+  }
+  const demo = isDemo ? `${shortDay(values.demo_on)}, ${values.demo_slot}` : null
 
   const ip = ((await headers()).get("x-forwarded-for") ?? "unknown").split(",")[0].trim()
   const ipHash = createHash("sha256").update(`cad-desk:${ip}`).digest("hex").slice(0, 32)
@@ -120,7 +132,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   // The same number twice in ten minutes is a double click or a retry, not a second enquiry.
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { data: recent } = await supabase.from("enquiries").select("id").eq("phone", phone).eq("channel", "Website").eq("request_type", values.type).not("sources", "cs", '{"Student login"}').gte("created_at", since).limit(1)
-  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify() }
+  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify(), demo }
 
   // Bulk booking guard, shared by every server (the in-memory one above is per instance):
   // at most 20 forms an hour from one connection, and 3 a day for one phone number.
@@ -138,6 +150,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   // enquiries has no columns for these, so they go in one readable note line for the counsellor.
   const note = [
     `Request: ${values.type === "register" ? "Registration" : values.type === "demo" ? "Free demo class" : values.type === "internship" ? "Internship" : values.type === "job" ? "Job referral" : "Enquiry"}`,
+    demo && `Demo: ${demo}`,
     values.mode && `Mode: ${values.mode}`,
     values.message && `Message: ${values.message}`,
   ]
@@ -160,6 +173,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     batch_time: values.batch || null,
     email: values.email || null,
     escalation_note: note,
+    ...(isDemo && { demo_on: values.demo_on, demo_slot: values.demo_slot, follow_up_on: demoFollowUp(values.demo_on) }), // call to confirm the day before
   }).select("id").single()
 
   if (error) {
@@ -168,5 +182,5 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   }
 
   // Lets them make a student login in one tap: send "Verify CDG 1234" on WhatsApp.
-  return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify(saved?.id ?? null) }
+  return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify(saved?.id ?? null), demo }
 }

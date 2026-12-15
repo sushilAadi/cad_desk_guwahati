@@ -3,7 +3,9 @@
 import { useActionState, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, ChevronDown, GraduationCap, Search, X } from "lucide-react"
+import { ArrowRight, CalendarClock, CheckCircle2, ChevronDown, GraduationCap, Search, X } from "lucide-react"
+import { DEMO_DAYS_AHEAD, DEMO_SLOTS } from "@/lib/followup"
+import { istDatePlus } from "@/lib/reminders"
 import { submitEnquiry, type EnquiryState } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
@@ -96,6 +98,7 @@ function EnquiryFormInner({
   const errors = state && !state.ok ? state.errors : {}
 
   const [picked, setPicked] = useState<string[]>(initialCourses)
+  const [type, setType] = useState<string>(v?.type ?? initialType)
   const [query, setQuery] = useState("")
   const [tab, setTab] = useState(() => groups.find((g) => g.courses.some((c) => initialCourses.includes(c.id)))?.category ?? groups[0]?.category ?? "")
   // set once, when the form first shows; the server rejects a form "filled" in under a few seconds
@@ -129,7 +132,7 @@ function EnquiryFormInner({
         </h2>
         <p className="mt-4 max-w-[52ch] text-base leading-7 text-ink-2">
           {state.type === "demo"
-            ? `Our team will call you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to fix a time that suits you.`
+            ? `${state.demo ? `See you on ${state.demo} at our Noonmati centre. ` : ""}Our team will call you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} the day before to confirm.`
             : state.type === "internship" || state.type === "job"
             ? `Our team will call you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to talk about the next steps.`
             : `We have your details. Our team will contact you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to talk about batches, fees and seats.`}
@@ -221,11 +224,34 @@ function EnquiryFormInner({
             ...(jobEnabled ? [{ v: "job", label: "Job referral", sub: "Companies ask us for students. We recommend ours" }] : []),
           ].map((o) => (
             <label key={o.v} className={OPTION} title={o.sub}>
-              <input type="radio" name="type" value={o.v} defaultChecked={(v?.type ?? initialType) === o.v} className={RADIO} />
+              <input type="radio" name="type" value={o.v} checked={type === o.v} onChange={() => setType(o.v)} className={RADIO} />
               <span className="whitespace-nowrap text-sm font-medium text-ink">{o.label}</span>
             </label>
           ))}
         </div>
+        {type === "demo" && demoEnabled && (
+          <div className="mt-6 rounded-xl border border-line bg-paper-raised p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-sm font-medium text-ink">
+              <CalendarClock aria-hidden className="h-4 w-4 text-brand" strokeWidth={1.75} /> When would you like to come?
+            </p>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="demo_on" className={LABEL}>Day <span className="text-brand">*</span></label>
+                <input id="demo_on" name="demo_on" type="date" min={istDatePlus(1)} max={istDatePlus(DEMO_DAYS_AHEAD)} defaultValue={v?.demo_on} onChange={() => clear("demo_on")} aria-invalid={!!err.demo_on} aria-describedby={err.demo_on ? "demo_on-err" : undefined} className={INPUT} />
+                <Err id="demo_on-err">{err.demo_on}</Err>
+              </div>
+              <div>
+                <label htmlFor="demo_slot" className={LABEL}>Time <span className="text-brand">*</span></label>
+                <select id="demo_slot" name="demo_slot" defaultValue={v?.demo_slot ?? ""} onChange={() => clear("demo_slot")} aria-invalid={!!err.demo_slot} aria-describedby={err.demo_slot ? "demo_slot-err" : undefined} className={INPUT}>
+                  <option value="" disabled>Choose a time</option>
+                  {DEMO_SLOTS.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <Err id="demo_slot-err">{err.demo_slot}</Err>
+              </div>
+            </div>
+            <p className={HINT}>At our Noonmati centre. We call you the day before to confirm.</p>
+          </div>
+        )}
       </Section>
 
       <Section n={2} title="Your details">
