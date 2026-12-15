@@ -10,7 +10,7 @@ export default async function SetPinPage({ params }: { params: Promise<{ token: 
       {ok ? (
         <>
           <p className="mt-2 mb-6 text-ink-2">Pick 4 digits you will remember. You will use them with your phone number to log in.</p>
-          <PinForm token={token} />
+          <div className="max-w-[560px]"><PinForm token={token} /></div>
         </>
       ) : (
         <p className="mt-4 text-ink-2">
