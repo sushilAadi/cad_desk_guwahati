@@ -46,7 +46,7 @@ export function TopBar({ demo = false, internship = false, job = false }: { demo
               <span className="hidden sm:inline">Book a free demo class</span>
             </Link>
           ) : null}
-          <a href={SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} hidden min-w-0 xl:inline-flex`} title={SITE_ADDRESS_SHORT}>
+          <a href={SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} hidden min-w-0 2xl:inline-flex`} title={SITE_ADDRESS_SHORT}>
             <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span className="truncate">{SITE_ADDRESS_SHORT}</span>
           </a>

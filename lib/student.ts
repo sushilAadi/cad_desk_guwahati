@@ -228,7 +228,10 @@ export async function saveStudentPhoto(id: string, file: File): Promise<string |
   return null
 }
 
-export type MyCourse = { id: string; name: string; status: "Requested" | "Enrolled"; date: string }
+// learning first, then finished, then still requested; the strongest status wins when a course is in two leads
+const RANK = { Enrolled: 0, Completed: 1, Requested: 2 } as const
+
+export type MyCourse = { id: string; name: string; status: "Requested" | "Enrolled" | "Completed"; date: string }
 
 /** Courses from this phone's website enquiries. A lead marked Enrolled in admin shows as Enrolled; Lost / Wrong number are hidden. */
 export async function myCourses(phone: string): Promise<MyCourse[]> {
@@ -243,11 +246,11 @@ export async function myCourses(phone: string): Promise<MyCourse[]> {
     .limit(50)
   const out = new Map<string, MyCourse>()
   for (const e of data ?? []) {
-    const status = e.status === "Enrolled" ? "Enrolled" : "Requested"
+    const status = e.status === "Completed" ? "Completed" : e.status === "Enrolled" ? "Enrolled" : "Requested"
     for (const c of (e.courses ?? []) as { id: string; name: string }[]) {
       const had = out.get(c.id)
-      if (!had || (status === "Enrolled" && had.status !== "Enrolled")) out.set(c.id, { id: c.id, name: c.name, status, date: e.created_at })
+      if (!had || RANK[status] < RANK[had.status]) out.set(c.id, { id: c.id, name: c.name, status, date: e.created_at })
     }
   }
-  return [...out.values()].sort((a, b) => (a.status === b.status ? 0 : a.status === "Enrolled" ? -1 : 1))
+  return [...out.values()].sort((a, b) => RANK[a.status] - RANK[b.status])
 }

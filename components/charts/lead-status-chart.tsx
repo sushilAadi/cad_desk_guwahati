@@ -23,6 +23,7 @@ const chartConfig = {
     color: "var(--chart-3)",
   },
   Enrolled: { label: "Enrolled", color: "var(--chart-4)" },
+  Completed: { label: "Completed", color: "var(--chart-1)" },
   Lost: { label: "Not interested", color: "var(--chart-5)" },
   "Wrong Number": { label: "Wrong number", color: "var(--chart-5)" },
 } satisfies ChartConfig

@@ -5,6 +5,7 @@ export type LeadStatus =
   | "Contacted"
   | "Counseling Scheduled"
   | "Enrolled"
+  | "Completed"
   | "Lost"
   | "Wrong Number"
 
@@ -17,6 +18,7 @@ export const LEAD_STATUSES: LeadStatus[] = [
   "Contacted",
   "Counseling Scheduled",
   "Enrolled",
+  "Completed",
   "Lost",
   "Wrong Number",
 ]
@@ -29,6 +31,7 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
   Contacted: "Contacted",
   "Counseling Scheduled": "Counselling scheduled",
   Enrolled: "Enrolled",
+  Completed: "Completed",
   Lost: "Not interested",
   "Wrong Number": "Wrong number",
 }

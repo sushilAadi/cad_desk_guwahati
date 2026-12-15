@@ -173,7 +173,7 @@ export async function cancelCourse(courseId: string) {
   const me = await currentStudent()
   if (!me) return
   const db = getSupabaseAdmin()!
-  const { data } = await db.from("enquiries").select("id, courses, escalation_note").eq("phone", me.phone).neq("status", "Enrolled")
+  const { data } = await db.from("enquiries").select("id, courses, escalation_note").eq("phone", me.phone).not("status", "in", "(Enrolled,Completed)")
   for (const e of data ?? []) {
     const list = (e.courses ?? []) as { id: string; name: string }[]
     if (!list.some((c) => c.id === courseId)) continue

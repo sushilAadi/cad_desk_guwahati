@@ -48,6 +48,9 @@ function Card({ title, sub, children }: { title: string; sub: string; children: 
   )
 }
 
+const STATUS_TEXT = { Enrolled: "Learning", Completed: "Completed", Requested: "Requested" } as const
+const PILL = { Enrolled: "bg-[#16a34a] text-white", Completed: "bg-[#2563eb] text-white", Requested: "border border-line" } as const
+
 export default async function StudentPage() {
   const me = await currentStudent()
 
@@ -76,13 +79,14 @@ export default async function StudentPage() {
     return {
       image: webp(img, 640),
       title: c.name,
-      code: c.status,
+      code: STATUS_TEXT[c.status],
       detail: [info?.category, info?.duration ? `${info.duration} days` : null, info?.certification ? "Certificate" : null].filter(Boolean).join(" · "),
     }
   })
   const enrolled = courses.filter((c) => c.status === "Enrolled").map((c) => c.name)
-  const aboutVerb = enrolled.length ? "learning" : "requested"
-  const aboutCourses = enrolled.length ? enrolled : courses.map((c) => c.name)
+  const completed = courses.filter((c) => c.status === "Completed").map((c) => c.name)
+  const aboutVerb = enrolled.length ? "learning" : completed.length ? "completed" : "requested"
+  const aboutCourses = enrolled.length ? enrolled : completed.length ? completed : courses.map((c) => c.name)
   const w = me.name.trim().split(/\s+/)[0]!
   const first = w[0]!.toUpperCase() + w.slice(1).toLowerCase()
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
@@ -128,7 +132,7 @@ export default async function StudentPage() {
                 {aboutCourses.slice(0, 4).map((c, i) => (
                   <span key={c}>
                     {i ? ", " : ""}
-                    <span className={`text-ink underline decoration-2 underline-offset-4 ${aboutVerb === "learning" ? "decoration-[#16a34a]" : "decoration-ink-3"}`}>{c}</span>
+                    <span className={`text-ink underline decoration-2 underline-offset-4 ${aboutVerb === "learning" ? "decoration-[#16a34a]" : aboutVerb === "completed" ? "decoration-[#2563eb]" : "decoration-ink-3"}`}>{c}</span>
                   </span>
                 ))}
                 {aboutCourses.length > 4 && (
@@ -231,8 +235,8 @@ export default async function StudentPage() {
                           <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
                         )}
                         <span className="mt-1 flex items-center gap-2 text-xs text-ink-3">
-                          <span className={`rounded-full px-2 py-px font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line"}`}>
-                            {c.status === "Enrolled" ? "Learning" : "Requested"}
+                          <span className={`rounded-full px-2 py-px font-medium ${PILL[c.status]}`}>
+                            {STATUS_TEXT[c.status]}
                           </span>
                           {info?.duration ? `${info.duration} days` : null}
                         </span>

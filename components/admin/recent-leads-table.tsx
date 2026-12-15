@@ -21,6 +21,7 @@ const statusVariant: Record<
   Contacted: "outline",
   "Counseling Scheduled": "warning",
   Enrolled: "success",
+  Completed: "success",
   Lost: "destructive",
   "Wrong Number": "destructive",
 }

@@ -33,6 +33,7 @@ const TONE: Record<LeadStatus, string> = {
   "Call Back": "bg-yellow-100 text-yellow-950 border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-100",
   Contacted: "bg-sky-100 text-sky-950 border-sky-300 dark:bg-sky-900/40 dark:text-sky-100",
   "Counseling Scheduled": "bg-violet-100 text-violet-950 border-violet-300 dark:bg-violet-900/40 dark:text-violet-100",
+  Completed: "bg-sky-100 text-sky-950 border-sky-300 dark:bg-sky-900/40 dark:text-sky-100",
   Enrolled: "bg-emerald-100 text-emerald-950 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-100",
   Lost: "bg-red-100 text-red-950 border-red-300 dark:bg-red-900/40 dark:text-red-100",
   "Wrong Number": "bg-zinc-200 text-zinc-900 border-zinc-400 dark:bg-zinc-800 dark:text-zinc-100",
