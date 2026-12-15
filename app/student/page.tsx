@@ -51,7 +51,8 @@ export default async function StudentPage() {
   }
 
   const photo = await studentPhoto(me.id)
-  const first = me.name.split(/\s+/)[0]!.toLowerCase()
+  const w = me.name.trim().split(/\s+/)[0]!
+  const first = w[0]!.toUpperCase() + w.slice(1).toLowerCase()
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 
   return (
