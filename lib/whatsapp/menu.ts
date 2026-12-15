@@ -190,7 +190,7 @@ async function sendCategoryList(to: string, intro: string, flow: BrowseFlow) {
   const supabase = getSupabaseAdmin()
   if (!supabase) return sendWhatsAppText(to, "Sorry, our course list isn't available right now.")
 
-  const { data, error } = await supabase.from("courses").select("category")
+  const { data, error } = await supabase.from("courses_v2").select("category")
   if (error || !data) return sendWhatsAppText(to, "Sorry, I couldn't load the course categories right now.")
 
   const categories = Array.from(new Set(data.map((row) => row.category ?? "Uncategorized")))
@@ -217,7 +217,7 @@ export async function sendCourseList(to: string, category: string, flow: BrowseF
   if (!supabase) return sendWhatsAppText(to, "Sorry, our course list isn't available right now.")
 
   const { data, error } = await supabase
-    .from("courses")
+    .from("courses_v2")
     .select("id,title,duration,certification")
     .ilike("category", category)
     .order("title")
@@ -274,7 +274,7 @@ async function sendCourseDetail(to: string, courseId: string, flow: BrowseFlow, 
   if (!supabase) return sendWhatsAppText(to, "Sorry, course details aren't available right now.")
 
   const { data: course, error } = await supabase
-    .from("courses")
+    .from("courses_v2")
     .select("id,title,caption,description,duration,prerequisites,certification")
     .eq("id", courseId)
     .maybeSingle()
@@ -847,7 +847,7 @@ export async function handleMenuSelection(
 
     const supabase = getSupabaseAdmin()
     const { data: course } = supabase
-      ? await supabase.from("courses").select("title").eq("id", courseId).maybeSingle()
+      ? await supabase.from("courses_v2").select("title").eq("id", courseId).maybeSingle()
       : { data: null }
 
     await addCourseToSelection(to, conversationId, mode, courseId, course?.title ?? "this course")
@@ -896,7 +896,7 @@ export async function handleMenuSelection(
       const courseId = rest.slice("course:".length)
       const supabase = getSupabaseAdmin()
       const { data: course } = supabase
-        ? await supabase.from("courses").select("title").eq("id", courseId).maybeSingle()
+        ? await supabase.from("courses_v2").select("title").eq("id", courseId).maybeSingle()
         : { data: null }
       const title = course?.title ?? "this course"
       await sendAskPrompt(to, title)

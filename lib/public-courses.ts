@@ -27,9 +27,8 @@ const FALLBACK_CATEGORIES = [
 // to the generated cover.
 const ownImage = (u: string | null | undefined) => (u && !/caddeskindia\.com/i.test(u) ? u : null)
 
-// The site reads courses_v2 (the rewritten text) and falls back to the original `courses` table if it is missing,
-// empty or fails. Set COURSES_SOURCE=legacy to force the original table.
-const COURSE_TABLES = process.env.COURSES_SOURCE === "legacy" ? ["courses"] : ["courses_v2", "courses"]
+// Every part of the site (pages, WhatsApp bot, AI answers, dashboard) reads courses_v2. The old `courses` table is no longer used.
+const COURSE_TABLES = ["courses_v2"]
 
 /** React cache(): the layout and the page both ask for the course list, but it is fetched once per request. */
 export const getPublicCourses = cache(async (): Promise<PublicCourse[]> => {

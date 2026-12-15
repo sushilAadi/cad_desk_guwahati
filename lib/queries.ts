@@ -46,6 +46,8 @@ function emptyBundle(): AdminDashboardData {
 }
 
 interface CourseRow {
+  id: string
+  title: string | null
   category: string | null
 }
 
@@ -63,15 +65,11 @@ interface EnquiryRow {
   channel: string | null
   callback_requested: boolean | null
   created_at: string
-  courses: EnquiryCourseJoin | EnquiryCourseJoin[] | null
+  course_id: string | null
 }
 
-function resolveJoinedCourse(
-  courses: EnquiryRow["courses"]
-): EnquiryCourseJoin | null {
-  if (!courses) return null
-  return Array.isArray(courses) ? (courses[0] ?? null) : courses
-}
+let courseById = new Map<string, EnquiryCourseJoin>()
+const resolveJoinedCourse = (id: string | null): EnquiryCourseJoin | null => (id ? courseById.get(id) ?? null : null)
 
 /**
  * Fetches everything the admin dashboard needs from Supabase in parallel.
@@ -87,11 +85,11 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const since30d = daysAgoIso(WINDOW_DAYS)
 
   const [coursesRes, enquiriesRes, registrationsRes] = await Promise.all([
-    supabase.from("courses").select("category"),
+    supabase.from("courses_v2").select("id,title,category"),
     supabase
       .from("enquiries")
       .select(
-        "id,name,phone,course,status,channel,callback_requested,created_at,courses(title,category)"
+        "id,name,phone,course,course_id,status,channel,callback_requested,created_at"
       )
       .gte("created_at", since30d)
       .order("created_at", { ascending: false }),
@@ -110,6 +108,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }
 
   const courseRows = (coursesRes.data ?? []) as CourseRow[]
+  courseById = new Map(courseRows.map((c) => [c.id, { title: c.title, category: c.category }]))
   const enquiryRows = (enquiriesRes.data ?? []) as EnquiryRow[]
   const registrationsCount = registrationsRes.count ?? 0
 
@@ -127,7 +126,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   // Leads by category (last 30 days, via the enquiries -> courses join)
   const leadCategoryCounts = new Map<string, number>()
   for (const row of enquiryRows) {
-    const joined = resolveJoinedCourse(row.courses)
+    const joined = resolveJoinedCourse(row.course_id)
     const key = joined?.category ?? (row.course ? row.course : "Uncategorized")
     leadCategoryCounts.set(key, (leadCategoryCounts.get(key) ?? 0) + 1)
   }
@@ -174,7 +173,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   }))
 
   const recentLeads: Lead[] = enquiryRows.slice(0, RECENT_LEADS_LIMIT).map((row) => {
-    const joined = resolveJoinedCourse(row.courses)
+    const joined = resolveJoinedCourse(row.course_id)
     return {
       id: row.id,
       name: row.name,

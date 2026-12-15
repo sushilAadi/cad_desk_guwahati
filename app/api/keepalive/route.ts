@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "supabase not configured" }, { status: 500 })
   }
 
-  const { error } = await supabase.from("courses").select("id").limit(1)
+  const { error } = await supabase.from("courses_v2").select("id").limit(1)
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
   }

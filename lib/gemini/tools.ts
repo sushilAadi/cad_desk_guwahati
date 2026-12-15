@@ -160,7 +160,7 @@ export async function executeTool(
 
   switch (name) {
     case "list_course_categories": {
-      const { data, error } = await supabase.from("courses").select("category")
+      const { data, error } = await supabase.from("courses_v2").select("category")
       if (error || !data) return { error: "Could not load categories." }
 
       const counts = new Map<string, number>()
@@ -181,7 +181,7 @@ export async function executeTool(
       const query = typeof args.query === "string" ? args.query.trim() : undefined
       const category = typeof args.category === "string" ? args.category.trim() : undefined
 
-      let q = supabase.from("courses").select(COURSE_LIST_FIELDS).limit(8)
+      let q = supabase.from("courses_v2").select(COURSE_LIST_FIELDS).limit(8)
       if (category) q = q.ilike("category", category)
       if (query) q = q.or(`title.ilike.%${query}%,caption.ilike.%${query}%`)
 
@@ -194,7 +194,7 @@ export async function executeTool(
       const courseId = typeof args.course_id === "string" ? args.course_id : undefined
       const title = typeof args.title === "string" ? args.title.trim() : undefined
 
-      let q = supabase.from("courses").select(COURSE_DETAIL_FIELDS).limit(1)
+      let q = supabase.from("courses_v2").select(COURSE_DETAIL_FIELDS).limit(1)
       if (courseId) {
         q = q.eq("id", courseId)
       } else if (title) {
