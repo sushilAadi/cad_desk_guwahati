@@ -226,7 +226,7 @@ export default async function StudentPage() {
           </Link>
         </div>
         {courses.length ? (
-          <div className="mt-4 space-y-6">
+          <div className="mt-4 grid gap-6 lg:grid-cols-[720px_minmax(0,1fr)]">
             <FrostedFolderLookbook
               title="My courses"
               subtitle={me.name}
@@ -239,57 +239,30 @@ export default async function StudentPage() {
               closeLabel="Close"
               className="rounded-2xl border border-line"
             />
-            <div className="min-w-0">
-              <div className="overflow-hidden rounded-2xl border border-line">
-                <table className="w-full text-sm">
-                  <thead className="bg-paper-card text-left text-xs text-ink-3">
-                    <tr>
-                      <th className="px-4 py-2.5 font-medium">Course</th>
-                      <th className="hidden px-4 py-2.5 font-medium sm:table-cell">Track</th>
-                      <th className="px-4 py-2.5 font-medium">Status</th>
-                      <th className="px-4 py-2.5" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {courses.slice(0, 3).map((c) => {
-                      const info = byId.get(c.id)
-                      const slug = slugs.get(c.id)
-                      return (
-                        <tr key={c.id} className="border-t border-line">
-                          <td className="px-4 py-3">
-                            {slug ? <Link href={`/courses/${slug}`} className="font-medium text-ink hover:underline">{c.name}</Link> : <span className="font-medium text-ink">{c.name}</span>}
-                            {info?.duration && <span className="block text-xs text-ink-3">{info.duration} days</span>}
-                          </td>
-                          <td className="hidden px-4 py-3 text-ink-2 sm:table-cell">{info?.category ?? ""}</td>
-                          <td className="px-4 py-3">
-                            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line text-ink-3"}`}>
-                              {c.status === "Enrolled" ? "Learning" : "Requested"}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right">{c.status === "Requested" && <CancelCourse id={c.id} />}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              {courses.length > 3 && (
-                <div className="mt-4">
-                  <p className="text-xs font-medium text-ink-3">{courses.length - 3} more</p>
-                  <ul className="mt-2 divide-y divide-line">
-                    {courses.slice(3).map((c) => (
-                      <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                        <span className="min-w-0 truncate text-ink">
-                          {c.name}
-                          <span className={`ml-2 text-xs ${c.status === "Enrolled" ? "text-[#16a34a]" : "text-ink-3"}`}>{c.status === "Enrolled" ? "Learning" : "Requested"}</span>
+            <ul className="min-w-0 divide-y divide-line self-start rounded-2xl border border-line">
+              {courses.map((c) => {
+                const info = byId.get(c.id)
+                const slug = slugs.get(c.id)
+                return (
+                  <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      {slug ? (
+                        <Link href={`/courses/${slug}`} className="block truncate text-sm font-medium text-ink hover:underline">{c.name}</Link>
+                      ) : (
+                        <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                      )}
+                      <span className="mt-1 flex items-center gap-2 text-xs text-ink-3">
+                        <span className={`rounded-full px-2 py-px font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line"}`}>
+                          {c.status === "Enrolled" ? "Learning" : "Requested"}
                         </span>
-                        {c.status === "Requested" && <CancelCourse id={c.id} />}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+                        {info?.duration ? `${info.duration} days` : null}
+                      </span>
+                    </div>
+                    {c.status === "Requested" && <CancelCourse id={c.id} />}
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         ) : (
           <p className="mt-4 text-sm text-ink-3">No courses yet. Register for a course and it will show here.</p>

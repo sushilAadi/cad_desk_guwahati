@@ -290,7 +290,7 @@ export function CancelCourse({ id }: { id: string }) {
       type="button"
       disabled={busy}
       onClick={() => (sure ? start(() => cancelCourse(id)) : setSure(true))}
-      className={`h-7 shrink-0 rounded-md px-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${sure ? "bg-brand text-white" : "border border-line text-ink-3 hover:text-ink"}`}
+      className={`h-7 shrink-0 rounded-md px-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${sure ? "bg-brand text-white" : "border border-brand text-brand hover:bg-brand hover:text-white"}`}
     >
       {busy ? "Cancelling" : sure ? "Tap again to cancel" : "Cancel"}
     </button>
