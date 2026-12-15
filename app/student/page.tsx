@@ -55,6 +55,9 @@ export default async function StudentPage() {
 
   const [photo, courses, catalogue] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), getPublicCourses()])
   const slugs = courseSlugs(catalogue)
+  const enrolled = courses.filter((c) => c.status === "Enrolled").map((c) => c.name)
+  const aboutVerb = enrolled.length ? "learning" : "requested"
+  const aboutCourses = enrolled.length ? enrolled : courses.map((c) => c.name)
   const w = me.name.trim().split(/\s+/)[0]!
   const first = w[0]!.toUpperCase() + w.slice(1).toLowerCase()
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
@@ -94,9 +97,15 @@ export default async function StudentPage() {
           <h2 className="text-3xl font-semibold tracking-tight text-ink">About me</h2>
           <p className="mt-4 text-base leading-7 text-ink-2">
             I&apos;m {me.name}
-            {me.course ? (
+            {aboutCourses.length ? (
               <>
-                , learning <span className="text-ink underline decoration-[#16a34a] decoration-2 underline-offset-4">{me.course}</span>
+                , {aboutVerb}{" "}
+                {aboutCourses.map((c, i) => (
+                  <span key={c}>
+                    {i ? ", " : ""}
+                    <span className={`text-ink underline decoration-2 underline-offset-4 ${aboutVerb === "learning" ? "decoration-[#16a34a]" : "decoration-ink-3"}`}>{c}</span>
+                  </span>
+                ))}
               </>
             ) : null}{" "}
             at CAD Desk Guwahati.
