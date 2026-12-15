@@ -1,12 +1,13 @@
 import { SiteHeader } from "@/components/nav/site-header"
 import { Storefront } from "@/components/home/storefront"
 import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
+import { getUniversities } from "@/lib/universities-server"
 import { FAQ, ORG_LD, SITE_NAME } from "@/lib/site"
 
 export const revalidate = 300
 
 export default async function Home() {
-  const courses = await getPublicCourses()
+  const [courses, universities] = await Promise.all([getPublicCourses(), getUniversities()])
   const groups = groupByCategory(courses)
 
   const provider = { "@id": ORG_LD["@id"] }
@@ -38,7 +39,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       <SiteHeader groups={groups} totalCount={courses.length} />
-      <Storefront groups={groups} />
+      <Storefront groups={groups} universities={universities} />
 
       <script
         type="application/ld+json"

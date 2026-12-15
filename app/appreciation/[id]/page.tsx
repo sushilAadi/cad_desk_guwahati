@@ -5,20 +5,20 @@ import { ArrowLeft } from "lucide-react"
 import { FrameLines, FrameStrips } from "@/components/home/frame-lines"
 import { SiteHeader } from "@/components/nav/site-header"
 import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
-import { UNIVERSITIES } from "@/lib/universities"
+import { getUniversities } from "@/lib/universities-server"
 import { SITE_NAME } from "@/lib/site"
 
 export const revalidate = 300
 
 const DISPLAY = "font-[family-name:var(--font-display)] uppercase tracking-[-0.01em]"
-const find = (id: string) => UNIVERSITIES.find((u) => u.id === id && u.letter)
+const find = async (id: string) => (await getUniversities()).find((u) => u.id === id && u.letter)
 
-export function generateStaticParams() {
-  return UNIVERSITIES.filter((u) => u.letter).map((u) => ({ id: u.id }))
+export async function generateStaticParams() {
+  return (await getUniversities()).filter((u) => u.letter).map((u) => ({ id: u.id }))
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const u = find((await params).id)
+  const u = await find((await params).id)
   if (!u) return {}
   return {
     title: `Letter of appreciation from ${u.short}`,
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function AppreciationPage({ params }: { params: Promise<{ id: string }> }) {
-  const u = find((await params).id)
+  const u = await find((await params).id)
   if (!u) notFound()
   const courses = await getPublicCourses()
   const groups = groupByCategory(courses)

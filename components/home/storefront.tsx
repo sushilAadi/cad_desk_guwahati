@@ -9,7 +9,7 @@ import { Book } from "@/components/ui/book"
 import { RibbonTwist } from "@/components/home/ribbon-twist"
 import { useResponsive } from "@/components/ui/use-responsive"
 import { AnimatePresence, motion } from "motion/react"
-import { UNIVERSITIES, type University } from "@/lib/universities"
+import type { University } from "@/lib/universities"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
 import { CAD_DESK_NETWORK, FAQ } from "@/lib/site"
 import { ArrowRight, Check, ChevronDown, MessageCircle, Plus, Search, X } from "lucide-react"
@@ -371,7 +371,8 @@ function StickyBar({ target, title, index, total, dark = false, size = "clamp(26
   )
 }
 
-export function Storefront({ groups, mode = "home" }: { groups: Groups; mode?: "home" | "catalogue" }) {
+export function Storefront({ groups, universities = [], mode = "home" }: { groups: Groups; universities?: University[]; mode?: "home" | "catalogue" }) {
+  const UNIVERSITIES = universities
   const page = mode === "catalogue" // /courses: just the catalogue, centred
 
   const all = groups.flatMap((g) => g.courses)
@@ -521,7 +522,7 @@ export function Storefront({ groups, mode = "home" }: { groups: Groups; mode?: "
                 <UniTile u={u} onPeek={setPeek} className="flex items-center gap-4 pr-12 outline-none md:pr-16">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={`/images/universities/${u.id}.webp`}
+                    src={u.logo}
                     alt={i < UNIVERSITIES.length ? `${u.short} logo` : ""}
                     draggable={false}
                     className={`block h-16 w-16 shrink-0 object-contain md:h-20 md:w-20 ${u.dark ? "rounded-full bg-[#1a2a4a] p-1.5" : "bg-white"}`}
@@ -1006,7 +1007,7 @@ export function Storefront({ groups, mode = "home" }: { groups: Groups; mode?: "
                 <div className="flex h-[240px] items-center justify-center overflow-hidden rounded-lg border border-line bg-paper-raised p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={peekUni.letter ?? `/images/universities/${peekUni.id}.webp`}
+                    src={peekUni.letter ?? peekUni.logo}
                     alt=""
                     className={peekUni.letter ? "h-full w-full object-cover object-top" : `max-h-full max-w-full object-contain ${peekUni.dark ? "h-40 w-40 rounded-full bg-[#1a2a4a] p-3" : ""}`}
                   />
