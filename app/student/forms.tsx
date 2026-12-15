@@ -251,7 +251,7 @@ export function SkillAdder({ have }: { have: string[] }) {
       <form onSubmit={(e) => { e.preventDefault(); add(text) }} className="flex gap-2">
         <input
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => setText(e.target.value.replace(/[^\p{L}\p{N} +.#&/()-]/gu, "").replace(/\s{2,}/g, " ").trimStart())}
           maxLength={40}
           placeholder="Add a skill"
           className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-sm text-ink placeholder:text-ink-3 focus:border-ink/40 focus:outline-none"

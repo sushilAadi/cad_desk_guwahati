@@ -92,7 +92,7 @@ export async function saveDetails(_: Msg, fd: FormData): Promise<Msg> {
       // a blank box keeps what was saved before, so nothing is wiped by accident
       course: field(fd, "course") || me.course,
       qualification: field(fd, "qualification") || me.qualification,
-      skills: field(fd, "skills", 300) || me.skills,
+      skills: cleanSkills(field(fd, "skills", 300)).join(", ") || me.skills,
       updated_at: new Date().toISOString(),
     })
     .eq("id", me.id)
@@ -158,11 +158,28 @@ export async function removeSkill(skill: string) {
 }
 
 /** Adds one skill tag (ignored if already there). */
+/** One skill: letters, digits, space and + . # - & / ( ) only; single spaces; must contain a letter; known names get their proper casing. */
+const KNOWN_SKILLS = ["AutoCAD", "Revit", "SketchUp", "3ds Max", "SolidWorks", "CATIA", "Fusion 360", "STAAD Pro", "ETABS", "Photoshop"]
+function cleanSkill(raw: string): string | null {
+  const s = raw.replace(/[^\p{L}\p{N} +.#&/()-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40)
+  if (!/\p{L}/u.test(s)) return null
+  return KNOWN_SKILLS.find((k) => k.toLowerCase() === s.toLowerCase()) ?? s
+}
+/** Comma/newline list -> cleaned, de-duplicated (case-insensitive), max 20. */
+function cleanSkills(raw: string): string[] {
+  const out: string[] = []
+  for (const part of raw.split(/[,\n]/)) {
+    const s = cleanSkill(part)
+    if (s && !out.some((x) => x.toLowerCase() === s.toLowerCase()) && out.length < 20) out.push(s)
+  }
+  return out
+}
+
 export async function addSkill(skill: string) {
   const me = await currentStudent()
-  const s = skill.replace(/[,\n]/g, " ").trim().slice(0, 40)
+  const s = cleanSkill(skill.replace(/[,\n]/g, " "))
   if (!me || !s) return
-  const list = (me.skills ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean)
+  const list = cleanSkills(me.skills ?? "")
   if (list.some((x) => x.toLowerCase() === s.toLowerCase()) || list.length >= 20) return
   await getSupabaseAdmin()!.from("students").update({ skills: [...list, s].join(", ").slice(0, 300), updated_at: new Date().toISOString() }).eq("id", me.id)
   revalidatePath("/student")
