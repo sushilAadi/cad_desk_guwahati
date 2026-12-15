@@ -36,9 +36,9 @@ function Status({ waiting, children }: { waiting?: boolean; children: React.Reac
 }
 
 /** One card in the right column, like the "Experiments" cards. */
-function Card({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
+function Card({ title, sub, tint, children }: { title: string; sub: string; tint?: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-paper-card p-5">
+    <div className={`rounded-2xl border p-5 ${tint ?? "border-line bg-paper-card"}`}>
       <h3 className="text-xl font-semibold text-ink">{title}</h3>
       <p className="mt-0.5 text-sm text-ink-3">{sub}</p>
       <div className="mt-4">{children}</div>
@@ -182,7 +182,7 @@ export default async function StudentPage() {
             {me.internship === "done" && <Status>Internship completed</Status>}
           </Card>
 
-          <Card title="Job referrals" sub="Companies ask us for trained students">
+          <Card title="Job referrals" sub="Companies ask us for trained students" tint="border-[#d4e84a] bg-[#e6fa55] [&_h3]:!text-[#111] [&_p]:!text-[#111]/75 [&_span]:!text-[#111]">
             {(me.job === "none" || me.job === "no") && (
               <form action={ask.bind(null, "job")}>
                 {me.job === "no" && <p className="mb-2 text-sm text-ink-3">Not approved last time. Call +91 86382 70013.</p>}

@@ -84,8 +84,20 @@ export function Card({ c, i, wa }: { c: HireCard; i: number; wa?: string }) {
               <span>{c.id}</span>
               <RotateCcw className="h-3 w-3" strokeWidth={2} />
             </div>
-            <p className="mt-3 px-1 text-base font-medium leading-tight md:text-xl">{c.name}</p>
-            <p className="px-1 text-sm text-black/55">{c.course || "CAD Desk student"}</p>
+            <div className="mt-3 flex items-center gap-2.5 px-1">
+              <span className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full ring-2 ring-white ${BG[i % 4]}`}>
+                {c.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- storage URL
+                  <img src={c.photo} alt="" className="h-full w-full object-cover" loading="lazy" />
+                ) : (
+                  <span className="text-sm font-semibold text-black/50">{initials(c.name)}</span>
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-base font-medium leading-tight md:text-lg">{c.name}</p>
+                <p className="truncate text-sm text-black/55">{c.course || "CAD Desk student"}</p>
+              </div>
+            </div>
             <p className="mt-2 px-1 text-[10px] md:mt-4 uppercase tracking-wide text-black/50">Skills</p>
             <div className="mt-1.5 flex min-h-0 flex-1 flex-wrap content-start gap-1 overflow-hidden px-1 md:gap-1.5">
               {c.skills.length ? (

@@ -172,7 +172,6 @@ export function DetailsForm({ s }: { s: Details }) {
 }
 
 /** Shrinks any picked image to a ~600px JPEG in the browser, so uploads stay small on mobile data. */
-const FRAME = 260 // editor frame, px
 const OUT = 600 // saved photo, px (square, like the card)
 
 /** Pick or re-frame the photo: drag to move, slider to zoom, Save crops a square WebP in the browser. */
@@ -182,11 +181,20 @@ function PhotoEditor({ src, onCancel, onSave }: { src: Blob; onCancel: () => voi
   const [zoom, setZoom] = useState(1)
   const [pos, setPos] = useState({ x: 0.5, y: 0.35 }) // focus point, 0..1; faces sit a bit above the middle
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [FRAME, setFrame] = useState(200) // fits the column it sits in (the profile photo cell is narrow)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setFrame(Math.min(260, Math.floor(el.clientWidth))))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   useEffect(() => {
     createImageBitmap(src).then(setImg)
     return () => URL.revokeObjectURL(url)
   }, [src, url])
-  if (!img) return <p className="py-10 text-center text-sm text-ink-3">Opening photo</p>
+  if (!img) return <div ref={box}><p className="py-10 text-center text-sm text-ink-3">Opening photo</p></div>
 
   const scale = (FRAME / Math.min(img.width, img.height)) * zoom
   const W = img.width * scale, H = img.height * scale
@@ -203,7 +211,7 @@ function PhotoEditor({ src, onCancel, onSave }: { src: Blob; onCancel: () => voi
   }
 
   return (
-    <div className="space-y-3">
+    <div ref={box} className="w-full space-y-3">
       <div
         className="relative mx-auto touch-none overflow-hidden rounded-xl bg-ink"
         style={{ width: FRAME, height: FRAME, cursor: "grab" }}
@@ -216,13 +224,13 @@ function PhotoEditor({ src, onCancel, onSave }: { src: Blob; onCancel: () => voi
         <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/30" />
       </div>
       <p className="text-center text-xs text-ink-3">Drag to move your face into the frame</p>
-      <label className="mx-auto flex max-w-[260px] items-center gap-2 text-xs text-ink-3">
+      <label className="mx-auto flex items-center gap-2 text-xs text-ink-3" style={{ maxWidth: FRAME }}>
         Zoom
         <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(+e.target.value)} className="flex-1 accent-[var(--color-brand)]" />
       </label>
-      <div className="flex justify-center gap-2">
-        <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-line px-4 text-sm text-ink-2 hover:text-ink">Cancel</button>
-        <button type="button" onClick={save} className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-paper">Save photo</button>
+      <div className="flex flex-nowrap justify-center gap-2 whitespace-nowrap">
+        <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-line px-3 text-sm text-ink-2 hover:text-ink">Cancel</button>
+        <button type="button" onClick={save} className="h-9 rounded-lg bg-ink px-3 text-sm font-medium text-paper">Save photo</button>
       </div>
     </div>
   )
@@ -254,7 +262,7 @@ export function PhotoCard({ url, card }: { url: string | null; card: HireCard })
     start(() => send(fd))
   }
 
-  const BTN = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm text-ink-2 transition-colors hover:border-ink/40 hover:text-ink disabled:opacity-40"
+  const BTN = "inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-line px-2.5 text-xs text-ink-2 transition-colors hover:border-ink/40 hover:text-ink disabled:opacity-40"
   return (
     <div className="w-full">
       {editing ? (
@@ -262,7 +270,7 @@ export function PhotoCard({ url, card }: { url: string | null; card: HireCard })
       ) : (
         <>
           <div className="mx-auto max-w-[260px]"><Card c={{ ...card, photo: shown }} i={0} /></div>
-          <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <div className="mt-6 flex flex-nowrap justify-center gap-2">
             <button type="button" disabled={busy} onClick={() => input.current?.click()} className={BTN}>
               <Camera className="h-3.5 w-3.5" strokeWidth={1.75} /> {busy ? "Saving" : shown ? "Change photo" : "Add photo"}
             </button>
