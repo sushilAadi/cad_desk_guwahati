@@ -27,33 +27,56 @@ export function ReviewList({ rows }: { rows: AdminReview[] }) {
         ))}
       </div>
 
-      {!shown.length && <p className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">Nothing here.</p>}
-
-      <ul className="grid gap-3 lg:grid-cols-2">
-        {shown.map((r) => (
-          <li key={r.id} className="flex flex-col gap-3 rounded-xl border p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="font-medium">{r.name}</p>
-                <p className="text-muted-foreground text-sm">{r.course ?? "No course"}</p>
-              </div>
-              <span className="flex" aria-label={`${r.rating} out of 5`}>
-                {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-4 ${n <= r.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"}`} />)}
-              </span>
-            </div>
-            <p className="text-sm leading-relaxed">{r.body}</p>
-            <div className="mt-auto flex flex-wrap gap-2">
-              {r.status !== "approved" && <button disabled={pending} onClick={() => run(() => setReview(r.id, "approved"))} className={`${BTN} border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}><Check className="size-4" />Approve</button>}
-              {r.status !== "hidden" && <button disabled={pending} onClick={() => run(() => setReview(r.id, "hidden"))} className={`${BTN} hover:bg-muted`}><EyeOff className="size-4" />Hide</button>}
-              {sure === r.id ? (
-                <button disabled={pending} onClick={() => run(() => deleteReview(r.id))} className={`${BTN} border-red-600 bg-red-600 text-white hover:bg-red-700`}><Trash2 className="size-4" />Tap again to delete</button>
-              ) : (
-                <button disabled={pending} onClick={() => setSure(r.id)} className={`${BTN} border-red-200 text-red-700 hover:bg-red-50`}><Trash2 className="size-4" />Delete</button>
+      <div className="overflow-hidden rounded-xl border">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[960px] border-separate border-spacing-0 text-left text-sm">
+            <caption className="sr-only">Reviews</caption>
+            <thead className="bg-muted text-muted-foreground text-xs">
+              <tr>
+                {["Student", "Rating", "Review", "Sent", "Actions"].map((h) => (
+                  <th key={h} scope="col" className={`border-r border-b px-3 py-2.5 font-medium last:border-r-0 ${h === "Review" ? "w-[420px]" : ""}`}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => {
+                const cell = "border-r border-b px-3 py-3 align-top last:border-r-0"
+                return (
+                  <tr key={r.id} className={`bg-background hover:bg-muted/40 transition-colors ${pending ? "opacity-60" : ""}`}>
+                    <td className={cell}>
+                      <p className="font-medium">{r.name}</p>
+                      <p className="text-muted-foreground text-xs">{r.course ?? "No course"}</p>
+                    </td>
+                    <td className={`${cell} whitespace-nowrap`}>
+                      <span className="flex" aria-label={`${r.rating} out of 5`}>
+                        {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`size-4 ${n <= r.rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40"}`} />)}
+                      </span>
+                    </td>
+                    <td className={`${cell} leading-relaxed`}>{r.body}</td>
+                    <td className={`${cell} whitespace-nowrap tabular-nums`}>{new Date(r.updated_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td>
+                    <td className={cell}>
+                      <div className="flex flex-wrap gap-2">
+                        {r.status !== "approved" && <button disabled={pending} onClick={() => run(() => setReview(r.id, "approved"))} className={`${BTN} border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}><Check className="size-4" />Approve</button>}
+                        {r.status !== "hidden" && <button disabled={pending} onClick={() => run(() => setReview(r.id, "hidden"))} className={`${BTN} hover:bg-muted`}><EyeOff className="size-4" />Hide</button>}
+                        {sure === r.id ? (
+                          <button disabled={pending} onClick={() => run(() => deleteReview(r.id))} className={`${BTN} border-red-600 bg-red-600 text-white hover:bg-red-700`}><Trash2 className="size-4" />Tap again to delete</button>
+                        ) : (
+                          <button disabled={pending} onClick={() => setSure(r.id)} className={`${BTN} border-red-200 text-red-700 hover:bg-red-50`}><Trash2 className="size-4" />Delete</button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+              {!shown.length && (
+                <tr>
+                  <td colSpan={5} className="text-muted-foreground p-8 text-center">Nothing here</td>
+                </tr>
               )}
-            </div>
-          </li>
-        ))}
-      </ul>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </>
   )
 }

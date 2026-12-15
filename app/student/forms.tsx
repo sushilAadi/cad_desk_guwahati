@@ -417,27 +417,61 @@ export function BadgeRefresh() {
 
 const REVIEW_STATE = { pending: "Waiting for approval. It is not on the website yet.", approved: "Live on our website.", hidden: "Not shown on the website right now." } as const
 
-/** Student writes (or edits) their one review. It goes to "waiting" until the admin approves it. */
+const Stars = ({ n }: { n: number }) => (
+  <span className="flex" role="img" aria-label={`${n} out of 5 stars`}>
+    {[1, 2, 3, 4, 5].map((i) => <Star key={i} aria-hidden className={`size-5 ${i <= n ? "fill-brand text-brand" : "text-ink-3"}`} />)}
+  </span>
+)
+
+/** Write one review, confirm it, send. After that it is read-only (no editing); the admin decides if it goes on the website. */
 export function ReviewForm({ mine }: { mine: { rating: number; body: string; status: keyof typeof REVIEW_STATE } | null }) {
   const [msg, action, pending] = useActionState(saveReview, null)
-  const [rating, setRating] = useState(mine?.rating ?? 0)
+  const [rating, setRating] = useState(0)
+  const [body, setBody] = useState("")
+  const [confirming, setConfirming] = useState(false)
+
+  if (mine) {
+    return (
+      <div className="grid gap-2">
+        <Stars n={mine.rating} />
+        <p className="text-sm leading-relaxed text-ink">{mine.body}</p>
+        <p className="text-sm text-ink-3">{REVIEW_STATE[mine.status]}</p>
+      </div>
+    )
+  }
+
+  const ready = rating > 0 && body.trim().length >= 20
   return (
     <form action={action} className="grid gap-3">
       <input type="hidden" name="rating" value={rating} />
-      <div role="radiogroup" aria-label="Your rating" className="flex gap-1">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)} className="rounded p-0.5 text-ink-3 transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-brand">
-            <Star className={`size-6 ${n <= rating ? "fill-brand text-brand" : ""}`} />
-          </button>
-        ))}
-      </div>
-      <textarea name="body" required minLength={20} maxLength={400} rows={4} defaultValue={mine?.body ?? ""} placeholder="What was it like learning at CAD Desk? What did you build or get?" className="w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-3" />
-      <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending || !rating} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-[#b42318] disabled:opacity-50">{pending ? "Saving..." : mine ? "Update review" : "Send review"}</button>
-        {mine && !msg && <span className="text-sm text-ink-3">{REVIEW_STATE[mine.status]}</span>}
-        {msg?.error && <span role="alert" className="text-sm text-brand">{msg.error}</span>}
-        {msg?.ok && <span role="status" className="text-sm text-ink-2">{msg.ok}</span>}
-      </div>
+      <textarea hidden name="body" value={body} readOnly />
+      {confirming ? (
+        <div className="grid gap-3 rounded-lg border border-line bg-paper p-3">
+          <p className="text-sm font-medium text-ink">Send this review? You cannot change it after.</p>
+          <Stars n={rating} />
+          <p className="text-sm leading-relaxed text-ink-2">{body.trim()}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button disabled={pending} className="inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-[#b42318] disabled:opacity-50">{pending ? "Sending..." : "Yes, send"}</button>
+            <button type="button" disabled={pending} onClick={() => setConfirming(false)} className="inline-flex h-9 items-center rounded-lg border border-line bg-paper-card px-3 text-sm font-medium text-ink hover:border-ink/40">Go back</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div role="radiogroup" aria-label="Your rating" className="flex gap-1">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)} className="rounded p-0.5 text-ink-3 transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-brand">
+                <Star className={`size-6 ${n <= rating ? "fill-brand text-brand" : ""}`} />
+              </button>
+            ))}
+          </div>
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={400} rows={4} placeholder="What was it like learning at CAD Desk? What did you build or get?" className="w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-3" />
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" disabled={!ready} onClick={() => setConfirming(true)} className="inline-flex h-9 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-[#b42318] disabled:opacity-50">Review and send</button>
+            <span className="text-xs text-ink-3">{body.trim().length}/400 · at least 20 letters</span>
+          </div>
+        </>
+      )}
+      {msg?.error && <p role="alert" className="text-sm text-brand">{msg.error}</p>}
     </form>
   )
 }
