@@ -1,7 +1,8 @@
 "use client"
 
-import { useMemo, useState, useTransition } from "react"
-import { Phone, Search } from "lucide-react"
+import { useEffect, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { ChevronLeft, ChevronRight, Phone, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
@@ -54,49 +55,47 @@ const phoneText = (d: string) => (d.length === 12 && d.startsWith("91") ? `${d.s
 
 const field = "border-input bg-background h-9 rounded-md border px-2 text-sm"
 
-export function LeadsTable({ leads }: { leads: LeadItem[] }) {
-  const [q, setQ] = useState("")
-  const [status, setStatusFilter] = useState("")
-  const [type, setType] = useState("")
-  const [course, setCourse] = useState("")
-  const [from, setFrom] = useState("")
-  const [period, setPeriod] = useState("")
-  const [now] = useState(() => Date.now())
+type Query = { page: number; type: string; status: string; q: string; course: string; from: string; period: string }
 
-  const courseOf = (l: LeadItem) => l.courses?.map((c) => c.name).filter((n): n is string => !!n) ?? (l.course ? [l.course] : [])
-  const courseOptions = useMemo(() => [...new Set(leads.flatMap(courseOf))].sort(), [leads])
-  const fromOptions = useMemo(() => [...new Set(leads.map((l) => l.source_page ?? l.channel))].sort(), [leads])
+export function LeadsTable({ leads, total, counts, query, pageSize, courseOptions, fromOptions }: { leads: LeadItem[]; total: number; counts: Record<string, number>; query: Query; pageSize: number; courseOptions: string[]; fromOptions: string[] }) {
+  const router = useRouter()
+  const [loading, go] = useTransition()
+  const [q, setQ] = useState(query.q)
 
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase().replace(/\s/g, "")
-    return leads.filter(
-      (l) =>
-        (!status || l.status === status) &&
-        (!type || l.request_type === type) &&
-        (!course || courseOf(l).includes(course)) &&
-        (!from || (l.source_page ?? l.channel) === from) &&
-        (!period || now - new Date(l.created_at).getTime() < Number(period) * 86400000) &&
-        (!s ||
-          l.name.toLowerCase().replace(/\s/g, "").includes(s) ||
-          l.phone.includes(s) ||
-          (l.course ?? "").toLowerCase().replace(/\s/g, "").includes(s))
-    )
-  }, [leads, q, status, type, course, from, period, now])
+  // Every filter lives in the URL; the server sends back just one page. The old rows stay on screen (dimmed) until the new ones are ready.
+  const nav = (patch: Partial<Query>) => {
+    const next: Query = { ...query, page: 1, ...patch }
+    const p = new URLSearchParams()
+    for (const [k, v] of Object.entries(next)) if (v && !(k === "page" && v === 1)) p.set(k, String(v))
+    go(() => router.replace(`/admin/leads${p.size ? `?${p}` : ""}`, { scroll: false }))
+  }
+
+  // search waits until typing pauses
+  useEffect(() => {
+    if (q.trim() === query.q) return
+    const t = setTimeout(() => nav({ q }), 300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q])
+
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const first = total ? (query.page - 1) * pageSize + 1 : 0
+  const last = Math.min(total, query.page * pageSize)
 
   return (
     <div className="overflow-hidden rounded-xl border">
-      <nav aria-label="Type" className="flex border-b px-3">
+      <nav aria-label="Type" className="flex overflow-x-auto border-b px-3">
         {([["", "All"], ["enquiry", "Enquiries"], ["demo", "Demo classes"], ["register", "Registrations"], ["internship", "Internship"], ["job", "Job referral"]] as const).map(([v, label]) => (
           <button
             key={v}
             type="button"
-            onClick={() => setType(v)}
-            aria-current={type === v ? "page" : undefined}
-            className={`-mb-px border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-              type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
+            onClick={() => nav({ type: v })}
+            aria-current={query.type === v ? "page" : undefined}
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+              query.type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
             }`}
           >
-            {label} <span className="text-muted-foreground ml-1 text-xs tabular-nums">{v ? leads.filter((l) => l.request_type === v).length : leads.length}</span>
+            {label} <span className="text-muted-foreground ml-1 text-xs tabular-nums">{counts[v] ?? 0}</span>
           </button>
         ))}
       </nav>
@@ -106,34 +105,34 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone or course" className={`${field} w-full pl-9`} />
         </label>
-        <select value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Filter by course" className={`${field} max-w-48`}>
+        <select value={query.course} onChange={(e) => nav({ course: e.target.value })} aria-label="Filter by course" className={`${field} max-w-48`}>
           <option value="">All courses</option>
           {courseOptions.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
-        <select value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Filter by where they came from" className={`${field} max-w-48`}>
+        <select value={query.from} onChange={(e) => nav({ from: e.target.value })} aria-label="Filter by where they came from" className={`${field} max-w-48`}>
           <option value="">Came from anywhere</option>
           {fromOptions.map((f) => (
             <option key={f} value={f}>{f.startsWith("/") ? f.replace("/courses/", "course: ").replace(/^\//, "") : f}</option>
           ))}
         </select>
-        <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Filter by date" className={field}>
+        <select value={query.period} onChange={(e) => nav({ period: e.target.value })} aria-label="Filter by date" className={field}>
           <option value="">Any time</option>
           <option value="1">Today</option>
           <option value="7">Last 7 days</option>
           <option value="30">Last 30 days</option>
         </select>
-        <select value={status} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter by status" className={field}>
+        <select value={query.status} onChange={(e) => nav({ status: e.target.value })} aria-label="Filter by status" className={field}>
           <option value="">All statuses</option>
           {LEAD_STATUSES.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
           ))}
         </select>
-        <span className="text-muted-foreground ml-auto text-xs tabular-nums">{shown.length} of {leads.length}</span>
+        <span className="text-muted-foreground ml-auto text-xs tabular-nums" aria-live="polite">{total ? `${first}–${last} of ${total}` : "0 leads"}</span>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className={`overflow-x-auto transition-opacity duration-150 ${loading ? "pointer-events-none opacity-50" : ""}`} aria-busy={loading}>
         <table className="w-full min-w-[1120px] border-separate border-spacing-0 text-left text-sm">
           <caption className="sr-only">Leads</caption>
           <thead className="bg-muted text-muted-foreground text-xs">
@@ -144,10 +143,10 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
             </tr>
           </thead>
           <tbody>
-            {shown.map((l) => (
+            {leads.map((l) => (
               <Row key={l.id} lead={l} />
             ))}
-            {!shown.length ? (
+            {!leads.length ? (
               <tr>
                 <td colSpan={7} className="text-muted-foreground p-8 text-center">No leads match</td>
               </tr>
@@ -155,6 +154,18 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
           </tbody>
         </table>
       </div>
+
+      {pages > 1 && (
+        <div className="flex items-center justify-between gap-3 border-t p-3 text-sm">
+          <button type="button" disabled={query.page <= 1 || loading} onClick={() => nav({ page: query.page - 1 })} className="hover:bg-muted inline-flex h-8 items-center gap-1 rounded-md border px-3 font-medium transition-colors disabled:opacity-40">
+            <ChevronLeft className="size-4" /> Previous
+          </button>
+          <span className="text-muted-foreground tabular-nums">Page {query.page} of {pages}</span>
+          <button type="button" disabled={query.page >= pages || loading} onClick={() => nav({ page: query.page + 1 })} className="hover:bg-muted inline-flex h-8 items-center gap-1 rounded-md border px-3 font-medium transition-colors disabled:opacity-40">
+            Next <ChevronRight className="size-4" />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

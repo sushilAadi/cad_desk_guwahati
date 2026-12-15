@@ -1,28 +1,21 @@
 import type { Metadata } from "next"
 
-import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { getPublicCourses } from "@/lib/public-courses"
+import { LEADS_PAGE_SIZE, parseLeadQuery, queryLeads } from "@/lib/leads"
 
-import { LeadsTable, type LeadItem } from "./lead-row"
+import { LeadsTable } from "./lead-row"
 
 export const metadata: Metadata = { title: "Leads | Admin" }
 export const dynamic = "force-dynamic"
 
-export default async function LeadsPage() {
-  const db = getSupabaseAdmin()
-  const { data, error } = db
-    ? await db
-        .from("enquiries")
-        .select("id, name, phone, email, course, courses, qualification, batch_time, channel, request_type, source_page, status, admin_note, escalation_note, created_at")
-        .order("created_at", { ascending: false })
-        .limit(500)
-    : { data: [], error: null }
-
-  const all = (data ?? []) as LeadItem[]
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = parseLeadQuery(await searchParams)
+  const [r, catalogue] = await Promise.all([queryLeads(query), getPublicCourses()])
   const stats = [
-    { label: "Pending", value: all.filter((l) => l.status === "New").length },
-    { label: "Demo classes", value: all.filter((l) => l.request_type === "demo").length },
-    { label: "Registrations", value: all.filter((l) => l.request_type === "register").length },
-    { label: "Enrolled", value: all.filter((l) => l.status === "Enrolled").length },
+    { label: "Pending", value: r.stats.pending },
+    { label: "Demo classes", value: r.counts.demo ?? 0 },
+    { label: "Registrations", value: r.counts.register ?? 0 },
+    { label: "Enrolled", value: r.stats.enrolled },
   ]
 
   return (
@@ -31,8 +24,8 @@ export default async function LeadsPage() {
         <h1 className="font-[family-name:var(--font-display)] text-3xl uppercase tracking-[-0.01em]">Leads</h1>
         <p className="text-muted-foreground text-sm">Everyone who enquired or registered, from the website and WhatsApp. Newest first.</p>
       </div>
-      {error ? (
-        <p className="text-destructive text-sm">Couldn&apos;t load leads ({error.message})</p>
+      {r.error ? (
+        <p className="text-destructive text-sm">Couldn&apos;t load leads ({r.error})</p>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -43,7 +36,15 @@ export default async function LeadsPage() {
               </div>
             ))}
           </dl>
-          <LeadsTable leads={all} />
+          <LeadsTable
+            leads={r.rows}
+            total={r.total}
+            counts={r.counts}
+            query={query}
+            pageSize={LEADS_PAGE_SIZE}
+            courseOptions={catalogue.map((c) => c.title).sort()}
+            fromOptions={r.fromOptions}
+          />
         </>
       )}
     </div>
