@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react"
 import { useFormStatus } from "react-dom"
-import { MessageCircle } from "lucide-react"
+import { Eye, EyeOff, MessageCircle } from "lucide-react"
 
 import { firstTime, login, saveDetails, setPin, type Msg } from "./actions"
 
@@ -37,6 +37,23 @@ function WhatsAppButton({ text, children }: { text: string; children: React.Reac
 
 const PIN_PROPS = { inputMode: "numeric", pattern: "\\d{4}", maxLength: 4, autoComplete: "off", required: true } as const
 
+function PinInput({ name }: { name: string }) {
+  const [show, setShow] = useState(false)
+  return (
+    <span className="relative block">
+      <input name={name} type={show ? "text" : "password"} {...PIN_PROPS} className={`${INPUT} pr-12`} />
+      <button
+        type="button"
+        onClick={() => setShow((v) => !v)}
+        aria-label={show ? "Hide PIN" : "Show PIN"}
+        className="absolute right-2 top-1/2 mt-0.75 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-ink-3 transition-colors hover:text-ink"
+      >
+        {show ? <EyeOff className="h-4 w-4" strokeWidth={1.75} /> : <Eye className="h-4 w-4" strokeWidth={1.75} />}
+      </button>
+    </span>
+  )
+}
+
 export function LoginPanel() {
   const [tab, setTab] = useState<"login" | "first" | "forgot">("login")
   const [msg, loginAction] = useActionState(login, null)
@@ -60,7 +77,7 @@ export function LoginPanel() {
           </label>
           <label className={LABEL}>
             4-digit PIN
-            <input name="pin" type="password" {...PIN_PROPS} className={INPUT} />
+            <PinInput name="pin" />
           </label>
           <Note msg={msg} />
           <Submit>Log in</Submit>
@@ -108,11 +125,11 @@ export function PinForm({ token }: { token: string }) {
     <form action={action} className="space-y-4 rounded-2xl border border-line bg-paper-card p-6 sm:p-8">
       <label className={LABEL}>
         New 4-digit PIN
-        <input name="pin" type="password" {...PIN_PROPS} className={INPUT} />
+        <PinInput name="pin" />
       </label>
       <label className={LABEL}>
         Type it again
-        <input name="pin2" type="password" {...PIN_PROPS} className={INPUT} />
+        <PinInput name="pin2" />
       </label>
       <Note msg={msg} />
       <Submit>Save PIN</Submit>
