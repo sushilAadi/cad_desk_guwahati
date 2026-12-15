@@ -488,7 +488,7 @@ export function JobJoin({ card, btn }: { card: HireCard; btn: string }) {
       <p className="text-sm">Companies will see this card on our Hire page: your photo, name, course and skills. Never your phone or email.</p>
       <div className="mx-auto max-w-[190px] pb-2"><Card c={card} i={0} /></div>
       <div className="flex flex-nowrap gap-2 whitespace-nowrap">
-        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="h-9 rounded-lg border border-black/20 px-3 text-sm">Cancel</button>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="h-9 rounded-lg border border-ink/30 px-3 text-sm text-ink transition-colors hover:border-ink/60">Cancel</button>
         <button type="button" disabled={busy} onClick={() => start(() => ask("job"))} className="h-9 rounded-lg bg-[#111] px-3 text-sm font-medium text-white disabled:opacity-50">
           {busy ? "Sending" : "Yes, send request"}
         </button>
