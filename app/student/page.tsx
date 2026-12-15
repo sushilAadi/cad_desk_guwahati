@@ -100,12 +100,23 @@ export default async function StudentPage() {
             {aboutCourses.length ? (
               <>
                 , {aboutVerb}{" "}
-                {aboutCourses.map((c, i) => (
+                {aboutCourses.slice(0, 4).map((c, i) => (
                   <span key={c}>
                     {i ? ", " : ""}
                     <span className={`text-ink underline decoration-2 underline-offset-4 ${aboutVerb === "learning" ? "decoration-[#16a34a]" : "decoration-ink-3"}`}>{c}</span>
                   </span>
                 ))}
+                {aboutCourses.length > 4 && (
+                  <>
+                    {" and "}
+                    <span tabIndex={0} className="group relative cursor-default text-ink underline decoration-dotted decoration-2 underline-offset-4 outline-none">
+                      {aboutCourses.length - 4} more
+                      <span role="tooltip" className="invisible absolute bottom-full left-0 z-20 mb-2 w-max max-w-[260px] rounded-lg border border-line bg-paper-card px-3 py-2 text-sm leading-6 text-ink-2 opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus:visible group-focus:opacity-100">
+                        {aboutCourses.slice(4).map((c) => <span key={c} className="block">{c}</span>)}
+                      </span>
+                    </span>
+                  </>
+                )}
               </>
             ) : null}{" "}
             at CAD Desk Guwahati.
