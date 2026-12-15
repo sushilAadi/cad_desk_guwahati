@@ -178,7 +178,8 @@ export async function executeTool(
     }
 
     case "search_courses": {
-      const query = typeof args.query === "string" ? args.query.trim() : undefined
+      // the query comes from a WhatsApp chat: keep only plain characters so it can't add its own filter terms
+      const query = typeof args.query === "string" ? safeSearch(args.query) : undefined
       const category = typeof args.category === "string" ? args.category.trim() : undefined
 
       let q = supabase.from("courses_v2").select(COURSE_LIST_FIELDS).limit(8)
@@ -192,7 +193,7 @@ export async function executeTool(
 
     case "get_course_details": {
       const courseId = typeof args.course_id === "string" ? args.course_id : undefined
-      const title = typeof args.title === "string" ? args.title.trim() : undefined
+      const title = typeof args.title === "string" ? safeSearch(args.title) : undefined
 
       let q = supabase.from("courses_v2").select(COURSE_DETAIL_FIELDS).limit(1)
       if (courseId) {
@@ -272,4 +273,9 @@ export async function executeTool(
     default:
       return { error: `Unknown tool: ${name}` }
   }
+}
+
+/** Letters, digits, spaces and + # & / - only (no , ( ) . % * that the database filter treats as syntax), at most 60. */
+function safeSearch(raw: string) {
+  return raw.replace(/[^\p{L}\p{N} +#&/-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60) || undefined
 }
