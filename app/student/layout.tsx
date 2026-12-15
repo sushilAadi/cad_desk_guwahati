@@ -12,7 +12,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       <header className="border-b border-line px-5 py-4 md:px-[60px]">
         <Link href="/" className="text-sm font-semibold text-ink">CAD Desk Guwahati</Link>
       </header>
-      <main className="mx-auto max-w-[1180px] px-5 py-10 md:px-8">{children}</main>
+      <main>{children}</main>
     </div>
   )
 }

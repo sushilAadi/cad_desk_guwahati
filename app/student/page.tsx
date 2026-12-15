@@ -40,7 +40,7 @@ export default async function StudentPage() {
 
   if (!me) {
     return (
-      <div className="max-w-[560px]">
+      <div className="max-w-[620px] px-5 py-10 md:px-[60px]">
         <h1 className="text-3xl font-semibold text-ink">Student login</h1>
         <p className="mt-2 mb-6 text-ink-2">For CAD Desk students: keep your details up to date and follow your internship and job referrals.</p>
         <LoginPanel />
@@ -53,7 +53,7 @@ export default async function StudentPage() {
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-line bg-paper">
+    <div className="bg-paper">
       {/* Row 1: big name + greeting | student id */}
       <div className="grid md:grid-cols-[2fr_1fr]">
         <div className={`${CELL} relative border-b md:border-r`}>
@@ -101,7 +101,7 @@ export default async function StudentPage() {
           </a>
         </div>
 
-        <div className={`${CELL} grid place-items-center border-b md:border-r`}>
+        <div className={`${CELL} border-b md:border-r`}>
           <PhotoCard url={photo} initials={initials(me.name)} id={studentId(me.code)} />
         </div>
 

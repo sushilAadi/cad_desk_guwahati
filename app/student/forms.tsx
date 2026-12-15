@@ -204,11 +204,11 @@ export function PhotoCard({ url, initials, id }: { url: string | null; initials:
   }
 
   return (
-    <div className="w-full max-w-[260px]">
+    <div className="w-full">
       <button
         type="button"
         onClick={() => input.current?.click()}
-        className="group relative grid aspect-[4/5] w-full place-items-center overflow-hidden rounded-2xl bg-ink text-paper shadow-sm"
+        className="group relative grid aspect-[4/5] w-full place-items-center overflow-hidden bg-ink text-paper shadow-sm"
         aria-label={shown ? "Change photo" : "Add photo"}
       >
         {shown ? (
