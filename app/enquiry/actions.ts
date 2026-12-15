@@ -2,13 +2,13 @@
 
 import { createHash } from "node:crypto"
 import { headers } from "next/headers"
-import { getFlags } from "@/lib/flags"
+import { getFlags, getReferral } from "@/lib/flags"
 import { getPublicCourses } from "@/lib/public-courses"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 import { newVerifyCode } from "@/lib/student"
 import { DEMO_SLOTS, demoDayOk, demoFollowUp, shortDay } from "@/lib/followup"
-import { parseReferralCode } from "@/lib/referral"
+import { JOINED_STATUSES, parseReferralCode } from "@/lib/referral"
 
 export type EnquiryValues = {
   type: string
@@ -130,14 +130,6 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   const phone = `91${mobile}` // same format the WhatsApp bot stores, so one person is one phone number everywhere
 
-  // Friend's referral code: a real, not blocked student, and not the student's own number.
-  let referredBy: string | null = null
-  if (refCode) {
-    const { data: friend } = await supabase.from("students").select("id, phone, status").eq("code", refCode).maybeSingle()
-    if (!friend || friend.status === "blocked") return { ok: false, errors: { ref: "We couldn't find that referral code. Check it with your friend, or leave it empty." }, values }
-    if (friend.phone !== phone) referredBy = friend.id
-  }
-
   // Only offer "Create your student login" when this number has no student account yet.
   const { data: hasLogin } = await supabase.from("students").select("id").eq("phone", phone).maybeSingle()
   const verify = (enquiryId: string | null = null) => (hasLogin ? Promise.resolve(null) : newVerifyCode(phone, enquiryId))
@@ -159,6 +151,23 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     return { ok: false, errors: {}, values, message: `Too many requests from this connection. Please call us on ${SITE_CONTACT_PHONE_DISPLAY}.` }
   }
   if ((byPhone.count ?? 0) >= 3) return { ok: false, errors: {}, values, message: `We already have 3 requests from this number today. Our team will call you, or call us on ${SITE_CONTACT_PHONE_DISPLAY}.` }
+
+  // Friend's referral code (only while the offer is on; the box is hidden otherwise). Every rule is checked here, not in the browser:
+  // the referrer joined a course, is not blocked, is not this number; and this number is new (no enquiry or login before),
+  // so a number can be referred only once.
+  let referredBy: string | null = null
+  if (refCode && (await getReferral()).on) {
+    const refErr = (msg: string): EnquiryState => ({ ok: false, errors: { ref: msg }, values })
+    const { data: friend } = await supabase.from("students").select("id, phone, status").eq("code", refCode).maybeSingle()
+    const { count: friendJoined } = friend
+      ? await supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", friend.phone).in("status", JOINED_STATUSES)
+      : { count: 0 }
+    if (!friend || friend.status === "blocked" || !friendJoined) return refErr("This referral code isn't active. Check it with your friend, or leave it empty.")
+    if (friend.phone === phone) return refErr("You can't use your own code. Please leave it empty.")
+    const { count: before } = await supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone)
+    if (hasLogin || before) return refErr("Referral codes are only for new students, and we already have this number. Please leave the code empty.")
+    referredBy = friend.id
+  }
 
   // enquiries has no columns for these, so they go in one readable note line for the counsellor.
   const note = [

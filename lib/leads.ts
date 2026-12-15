@@ -38,7 +38,7 @@ export function parseLeadQuery(sp: Record<string, string | string[] | undefined>
 }
 
 /** New columns read with every lead, plus who referred them. */
-export const LEAD_EXTRA = "follow_up_on, demo_on, demo_slot, called_at, messaged_at, recontacted_at, referrer:students!referred_by(name, code)"
+export const LEAD_EXTRA = "follow_up_on, demo_on, demo_slot, called_at, messaged_at, recontacted_at, referred_by, course_fee, referral_reward, reward_given_at, referrer:students!referred_by(name, code)"
 
 /** "Today's calls": still open, and either never called (Pending) or the next-call date is today or earlier. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,8 +87,15 @@ export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
   ])
 
   const n = (i: number) => c[i]?.count ?? 0
+  const rows = (page.data ?? []) as unknown as LeadItem[] // referrer is one row (many-to-one); the inferred array type is wrong
+  // rewards already given to each referrer on this page, for the "limit reached" check
+  const referrers = [...new Set(rows.map((r) => r.referred_by).filter((x): x is string => !!x))]
+  if (referrers.length) {
+    const { data: given } = await db.from("enquiries").select("referred_by").in("referred_by", referrers).not("reward_given_at", "is", null).limit(5000)
+    for (const r of rows) if (r.referred_by) r.referrer_rewards = (given ?? []).filter((g) => g.referred_by === r.referred_by).length
+  }
   return {
-    rows: (page.data ?? []) as unknown as LeadItem[], // referrer is one row (many-to-one); the inferred array type is wrong
+    rows,
     total: page.count ?? 0,
     counts: { "": n(0), ...Object.fromEntries(LEAD_TYPES.map((t, i) => [t, n(i + 1)])) },
     stats: { pending: n(LEAD_TYPES.length + 1), enrolled: n(LEAD_TYPES.length + 2), due: n(LEAD_TYPES.length + 3) },

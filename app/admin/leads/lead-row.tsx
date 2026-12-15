@@ -8,11 +8,12 @@ import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
 import { dayLabel, istDatePlus, lastMessaged } from "@/lib/reminders"
 import { CLOSED_STATUSES, shortDay } from "@/lib/followup"
+import { paidSoFar, REWARD_PAID_PERCENT, rewardState } from "@/lib/referral"
 
-export type Referral = { friend: number; reward: number } // same shape as getReferral() in lib/flags (server-only)
-const NO_REFERRAL: Referral = { friend: 0, reward: 0 }
+export type Referral = { on: boolean; friend: number; reward: number; cap: number } // same shape as getReferral() in lib/flags (server-only)
+const NO_REFERRAL: Referral = { on: false, friend: 0, reward: 0, cap: 0 }
 
-import { setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
+import { markRewardGiven, setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 export type LeadItem = {
@@ -46,6 +47,11 @@ export type LeadItem = {
   messaged_at?: string | null
   recontacted_at?: string | null
   referrer?: { name: string; code: number } | null
+  referred_by?: string | null
+  course_fee?: number | null
+  referral_reward?: number | null
+  reward_given_at?: string | null
+  referrer_rewards?: number // rewards already given to the same referrer
 }
 
 // whole status box is coloured by meaning
@@ -256,11 +262,7 @@ function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
                 <CalendarClock className="size-3.5" /> Demo {shortDay(lead.demo_on)}{lead.demo_slot ? `, ${lead.demo_slot}` : ""}
               </p>
             ) : null}
-            {lead.referrer ? (
-              <p className="mt-1 inline-flex items-center gap-1 text-xs text-emerald-800 dark:text-emerald-200">
-                <Gift className="size-3.5" /> Referred by {lead.referrer.name} (CDG-{String(lead.referrer.code).padStart(4, "0")}){referral.friend ? `, ${referral.friend}% off` : ""}
-              </p>
-            ) : null}
+            {lead.referrer ? <RewardLine lead={lead} referral={referral} openFee={() => setAskFee(true)} /> : null}
           </div>
         </div>
       </td>
@@ -287,7 +289,7 @@ function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
             onChange={(e) => {
               const s = e.target.value as LeadStatus
               run(() => setStatus(lead.id, s))
-              setAskFee(s === "Enrolled" && !lead.fee_due)
+              setAskFee(s === "Enrolled" && (!lead.fee_due || (!!lead.referrer && !lead.course_fee)))
             }}
             className={`h-8 w-44 rounded-md border px-2 text-sm font-medium ${TONE[lead.status]}`}
             aria-label={`Status for ${lead.name}`}
@@ -326,6 +328,56 @@ function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
   )
 }
 
+/** Referred lead: who referred, and whether their reward can be given yet. All rules: rewardState in lib/referral. */
+function RewardLine({ lead, referral, openFee }: { lead: LeadItem; referral: Referral; openFee: () => void }) {
+  const [sure, setSure] = useState(false)
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const who = lead.referrer!
+  const st = rewardState(lead, lead.referrer_rewards ?? 0, referral.cap)
+  const give = () =>
+    start(async () => {
+      setError(null)
+      try {
+        await markRewardGiven(lead.id)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Couldn't save")
+      }
+      setSure(false)
+    })
+  const link = "underline underline-offset-2"
+  return (
+    <div className="mt-1 flex flex-col gap-1 text-xs">
+      <p className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-200">
+        <Gift className="size-3.5" /> Referred by {who.name} (CDG-{String(who.code).padStart(4, "0")}){referral.friend ? `, ${referral.friend}% off` : ""}
+      </p>
+      <p className="text-muted-foreground">
+        {st.kind === "given" && <span className="font-medium text-emerald-700 dark:text-emerald-300">Reward of ₹{(lead.referral_reward ?? 0).toLocaleString("en-IN")} given {dayLabel(st.on)}</span>}
+        {st.kind === "not_joined" && "Reward: after the friend joins (Enrolled)"}
+        {st.kind === "no_fee" && <>Reward: <button type="button" onClick={openFee} className={link}>add the course fee</button> first</>}
+        {st.kind === "no_reward" && "No reward (0% when the fee was entered)"}
+        {st.kind === "waiting" && <>Reward ₹{(lead.referral_reward ?? 0).toLocaleString("en-IN")}: friend paid {st.paidPct}%, needs {REWARD_PAID_PERCENT}% · <button type="button" onClick={openFee} className={link}>update fee</button></>}
+        {st.kind === "limit" && `No reward: ${who.name} already got ${st.cap} rewards (limit in Settings)`}
+      </p>
+      {st.kind === "ready" ? (
+        sure ? (
+          <span className="flex flex-wrap gap-1">
+            <button type="button" disabled={pending} onClick={give} className="h-7 rounded-md bg-rose-600 px-2 font-medium text-white hover:bg-rose-700 disabled:opacity-50">
+              Yes, ₹{st.amount.toLocaleString("en-IN")} given to {who.name}
+            </button>
+            <button type="button" onClick={() => setSure(false)} className="hover:bg-muted h-7 rounded-md border px-2">Cancel</button>
+          </span>
+        ) : (
+          <button type="button" onClick={() => setSure(true)} className="h-7 self-start rounded-md border border-emerald-300 bg-emerald-50 px-2 font-medium text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-100">
+            Mark ₹{st.amount.toLocaleString("en-IN")} reward given to {who.name}
+          </button>
+        )
+      ) : null}
+      {error ? <p className="text-destructive">{error}</p> : null}
+    </div>
+  )
+}
+
 /** Next-call date under the status. Red when it is today or overdue. */
 function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>) => void }) {
   const today = istDatePlus(0)
@@ -358,21 +410,24 @@ function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>
 /** Amount + remind date. Saving 0 or empty clears the fee. */
 export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: LeadItem; title: string; done: () => void; referral?: Referral }) {
   const [amount, setAmount] = useState(lead.fee_due ? String(lead.fee_due) : "")
-  // referral: full fee before the discount, set when the admin taps "Take X% off"
-  const [base, setBase] = useState<number | null>(null)
-  const p = lead.referrer ? referral.friend : 0
-  const r = lead.referrer ? referral.reward : 0
-  const full = base ?? (Number(amount) || 0)
-  const off = Math.round((full * p) / 100)
-  const reward = Math.round((full * r) / 100)
   const [date, setDate] = useState(lead.fee_remind_on ?? istDatePlus(15))
+  // referred lead: the full course fee too, so the reward can wait until half of it is paid
+  const isRef = !!lead.referrer
+  const locked = !!lead.reward_given_at // reward given: course fee can't change any more
+  const [courseFee, setCourseFee] = useState(lead.course_fee ? String(lead.course_fee) : "")
+  const [base, setBase] = useState<number | null>(null) // fee before the friend's discount, after "Take X% off"
+  const p = referral.friend
+  const cf = Number(courseFee) || 0
+  const due = Number(amount) || 0
+  const paid = paidSoFar(cf, due)
+  const reward = Math.round((cf * referral.reward) / 100)
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const save = () =>
     start(async () => {
       setError(null)
       try {
-        await setFee(lead.id, Number(amount) || 0, date)
+        await setFee(lead.id, due, date, isRef && !locked ? cf : undefined)
         done()
       } catch (e) {
         setError(e instanceof Error ? e.message : "Couldn't save")
@@ -380,39 +435,58 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
     })
 
   return (
-    <div className="mt-2 flex w-56 flex-col gap-2 rounded-md border p-2">
+    <div className="mt-2 flex w-60 flex-col gap-2 rounded-md border p-2">
       <p className="text-xs font-medium">{title}</p>
-      <label className="flex items-center gap-1 text-sm">
-        <span className="text-muted-foreground">₹</span>
-        <input type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" aria-label="Pending fee in rupees" className={`${field} h-8 w-full`} />
-      </label>
-      {p > 0 || r > 0 ? (
+      {isRef ? (
         <div className="flex flex-col gap-1 rounded-md bg-emerald-50 p-2 text-xs text-emerald-950 dark:bg-emerald-900/30 dark:text-emerald-100">
           <p className="flex items-center gap-1 font-medium"><Gift className="size-3.5" /> Referred by {lead.referrer!.name}{p ? `: ${p}% off` : ""}</p>
-          {!p ? null : base === null ? (
-            <button type="button" disabled={!full} onClick={() => (setBase(full), setAmount(String(full - off)))} className="h-7 rounded-md border border-emerald-300 bg-white font-medium hover:bg-emerald-100 disabled:opacity-50 dark:bg-transparent">
+          <label className="flex items-center gap-1">
+            <span className="w-20 shrink-0">Course fee ₹</span>
+            <input type="number" inputMode="numeric" min={0} value={courseFee} disabled={locked} onChange={(e) => (setCourseFee(e.target.value), setBase(null))} placeholder="Full fee" aria-label="Course fee in rupees" className={`${field} h-8 w-full text-foreground`} />
+          </label>
+          {locked ? (
+            <p>Reward already given, so the course fee is locked.</p>
+          ) : !p ? null : base === null ? (
+            <button type="button" disabled={!cf} onClick={() => (setBase(cf), setCourseFee(String(cf - Math.round((cf * p) / 100))))} className="h-7 rounded-md border border-emerald-300 bg-white font-medium hover:bg-emerald-100 disabled:opacity-50 dark:bg-transparent">
               Take {p}% off
             </button>
           ) : (
             <p className="tabular-nums">
-              ₹{full.toLocaleString("en-IN")} − ₹{off.toLocaleString("en-IN")} ={" "}
-              <button type="button" onClick={() => (setAmount(String(base)), setBase(null))} className="underline underline-offset-2" title="Undo the discount">undo</button>
+              ₹{base.toLocaleString("en-IN")} − {p}% = ₹{cf.toLocaleString("en-IN")} ·{" "}
+              <button type="button" onClick={() => (setCourseFee(String(base)), setBase(null))} className="underline underline-offset-2">undo</button>
             </p>
           )}
-          <p>{!full ? "Type the full course fee first." : r ? `Reward for ${lead.referrer!.name}: ₹${reward.toLocaleString("en-IN")} (${r}%)` : `No reward for ${lead.referrer!.name} (set in Settings)`}</p>
         </div>
       ) : null}
-      <label className="flex flex-col gap-1 text-xs">
-        <span className="text-muted-foreground">Remind on</span>
-        <span className="flex gap-1">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} h-8 flex-1`} />
-          <button type="button" onClick={() => setDate(istDatePlus(15))} className="hover:bg-muted h-8 rounded-md border px-2 whitespace-nowrap">15 days</button>
-        </span>
+      <label className="flex items-center gap-1 text-sm">
+        <span className="text-muted-foreground text-xs whitespace-nowrap">{isRef ? "Still to pay ₹" : "₹"}</span>
+        <input type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={isRef ? "0 if paid in full" : "Amount"} aria-label="Pending fee in rupees" className={`${field} h-8 w-full`} />
       </label>
+      {isRef && cf ? (
+        <div className="text-xs tabular-nums">
+          <p>Paid ₹{paid.paid.toLocaleString("en-IN")} of ₹{cf.toLocaleString("en-IN")} ({paid.paidPct}%)</p>
+          <p className="text-muted-foreground">
+            {lead.reward_given_at
+              ? "Reward given"
+              : referral.reward
+              ? `Reward for ${lead.referrer!.name}: ₹${reward.toLocaleString("en-IN")} (${referral.reward}%), ${paid.paidPct >= REWARD_PAID_PERCENT ? "unlocked once you save" : `unlocks at ${REWARD_PAID_PERCENT}% paid`}`
+              : `No reward for ${lead.referrer!.name} (0% in Settings)`}
+          </p>
+        </div>
+      ) : null}
+      {due ? (
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-muted-foreground">Remind on</span>
+          <span className="flex gap-1">
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} h-8 flex-1`} />
+            <button type="button" onClick={() => setDate(istDatePlus(15))} className="hover:bg-muted h-8 rounded-md border px-2 whitespace-nowrap">15 days</button>
+          </span>
+        </label>
+      ) : null}
       {error ? <p className="text-destructive text-xs">{error}</p> : null}
       <div className="flex gap-2">
         <button type="button" disabled={pending} onClick={save} className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs font-medium disabled:opacity-50">Save</button>
-        <button type="button" disabled={pending} onClick={done} className="hover:bg-muted h-8 rounded-md border px-3 text-xs font-medium">{lead.fee_due ? "Cancel" : "No fee pending"}</button>
+        <button type="button" disabled={pending} onClick={done} className="hover:bg-muted h-8 rounded-md border px-3 text-xs font-medium">{lead.fee_due || isRef ? "Cancel" : "No fee pending"}</button>
       </div>
     </div>
   )

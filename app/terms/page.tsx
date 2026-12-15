@@ -52,14 +52,19 @@ export default function TermsOfServicePage() {
         <section>
           <h2 className="font-medium">Referring a friend</h2>
           <p className="mt-2">
-            When the referral offer is on, a student can share their student ID as a referral code.
-            If a friend enters it and joins a course, the friend gets the discount shown on the
-            form (a percentage of their course fee) and the student gets the reward shown on their
-            page (a percentage of that fee). Both are given in person at
-            our Noonmati centre after the friend has joined and paid. A code cannot be used for
-            your own number. We can change or end the offer at any time; rewards already earned
-            are still given.
+            When the referral offer is on, a student who has joined a course with us can share
+            their student ID as a referral code. These rules apply:
           </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>The code is only for new students: a phone number that has never enquired with us or had a student login before. It cannot be used for your own number.</li>
+            <li>The new student gets the discount shown on the enquiry form, a percentage of their course fee, taken off when they join.</li>
+            <li>The student who shared the code gets the reward shown on their student page, a percentage of the friend&apos;s course fee after the discount. The reward becomes due only after the friend has joined and paid at least half of that fee.</li>
+            <li>One reward per new student, even if they enquire more than once or enter more than one code. The first valid code counts.</li>
+            <li>A student can earn rewards for up to the number of friends shown on their student page. Friends after that still get their discount.</li>
+            <li>Discounts and rewards are given in person at our Noonmati centre. They are not paid online, cannot be transferred, and have no cash value beyond what the centre agrees with you.</li>
+            <li>We may refuse a discount or reward if a code is misused, for example with numbers that belong to the same person.</li>
+            <li>We can pause, change or end the offer at any time. Rewards already earned under the rules above are still given.</li>
+          </ul>
         </section>
 
         <section>

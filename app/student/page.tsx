@@ -102,10 +102,13 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     myReview(me.id),
     personDeleteDate(me.phone).catch(() => null),
     getReferral(),
-    getSupabaseAdmin()?.from("enquiries").select("phone, status").eq("referred_by", me.id).limit(500),
+    getSupabaseAdmin()?.from("enquiries").select("phone, status, reward_given_at").eq("referred_by", me.id).limit(500),
   ])
   const friends = new Set((referred?.data ?? []).map((r) => r.phone)).size
   const friendsJoined = new Set((referred?.data ?? []).filter((r) => r.status === "Enrolled" || r.status === "Completed").map((r) => r.phone)).size
+  const rewardsGiven = (referred?.data ?? []).filter((r) => r.reward_given_at).length
+  // only students who joined a course can refer (the enquiry form checks this too)
+  const canRefer = referral.on && courses.some((c) => c.status === "Enrolled" || c.status === "Completed")
   const inviteLink = `${SITE_URL}/enquiry?ref=${referralCode(me.code)}`
   const inviteText = `I'm learning at CAD Desk Guwahati, Noonmati. Use my code ${referralCode(me.code)} ${referral.friend ? `and get ${referral.friend}% off your course fee` : "when you enquire"}: ${inviteLink}`
   const slugs = courseSlugs(catalogue)
@@ -208,7 +211,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
               )}
             </Card>
           </div>
-          {(referral.friend > 0 || referral.reward > 0) && (
+          {canRefer && (
             <div className="mt-4">
               <Card title="Invite a friend" sub={[referral.friend && `Your friend gets ${referral.friend}% off their course fee.`, referral.reward && `You get ${referral.reward}% of their fee when they join.`].filter(Boolean).join(" ")}>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
@@ -219,9 +222,14 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                   <WhatsAppIcon className="h-4 w-4" strokeWidth={1.75} /> Share on WhatsApp
                 </a>
                 <p className="mt-3 break-all text-xs text-ink-3">{inviteLink}</p>
+                <ul className="mt-3 list-disc space-y-0.5 pl-5 text-xs text-ink-3">
+                  <li>Only for friends who are new to CAD Desk.</li>
+                  {referral.reward > 0 && <li>Your reward is ready once your friend has joined and paid at least half of the course fee. Collect it at the centre.</li>}
+                  {referral.reward > 0 && referral.cap > 0 && <li>Rewards for up to {referral.cap} friends.</li>}
+                </ul>
                 {friends > 0 && (
                   <p className="mt-3 text-sm text-ink-2">
-                    {friends} {friends === 1 ? "friend" : "friends"} enquired{friendsJoined ? `, ${friendsJoined} joined.${referral.reward ? " Collect your reward at the centre." : ""}` : "."}
+                    {friends} {friends === 1 ? "friend" : "friends"} enquired{friendsJoined ? `, ${friendsJoined} joined` : ""}{rewardsGiven ? `, ${rewardsGiven} ${rewardsGiven === 1 ? "reward" : "rewards"} given` : ""}.
                   </p>
                 )}
               </Card>

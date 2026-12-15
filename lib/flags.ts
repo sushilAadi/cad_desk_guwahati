@@ -8,6 +8,7 @@ export const FLAGS = {
   internship: { label: "Internship", help: "Highlights internships in the top bar, home page and course pages" },
   job_help: { label: "Job referrals", help: "Highlights job referrals in the top bar, home page and course pages" },
   whatsapp_bot: { label: "WhatsApp auto-reply bot", help: "Your WhatsApp on the phone works normally either way. Off: the website only reads messages (for student verification) and never replies. On: the website also sends an automatic bot reply to everyone who messages 86382 70013", defaultOff: true },
+  referral: { label: "Referral offer", help: "On: students who joined a course can share their code, and new students can enter it. Off (paused): the code box and the Invite a friend card are hidden and no new codes are accepted. Rewards already earned can still be given on the Leads page", defaultOff: true, group: "referral" },
   auto_cleanup: { label: "Automatic data cleanup", help: "Every morning, deletes the people listed under 'Automatic cleanup' below once their date has passed (rules are in the Privacy Policy). Off: nothing is deleted, the list only shows who would be", defaultOff: true },
 } as const
 
@@ -23,17 +24,18 @@ export async function getFlags(): Promise<Record<FlagKey, boolean>> {
 /** Number settings in /admin/settings. Missing row or no DB = the default. */
 export const NUMBERS = {
   class_reminder_gap_days: { label: "Days between missed-class reminders", help: "After a missed-class reminder, the button for that student stays grey for this many days", min: 1, max: 30, default: 3, unit: "days" },
-  referral_percent: { label: "Referral: new student's discount", help: "A student shares their ID (CDG-0042) as a code. The friend who joins with it gets this % off their course fee. The Leads page works out the amount", min: 0, max: 50, default: 0, unit: "%" },
-  referrer_reward_percent: { label: "Referral: reward for the student who invited", help: "The inviting student gets this % of the friend's course fee when the friend joins, given at the centre. Can be the same as the discount above or different. Both at 0 turns the offer off (hides the Invite a friend card and the code box)", min: 0, max: 50, default: 0, unit: "%" },
+  referral_percent: { label: "New student's discount", help: "% off the course fee for a new student who joins with a code. The Leads page works out the amount", min: 0, max: 50, default: 0, unit: "%", group: "referral" },
+  referrer_reward_percent: { label: "Reward for the student who invited", help: "% of the friend's course fee (after discount). Given at the centre once the friend has paid at least half. Can be the same as the discount or different", min: 0, max: 50, default: 0, unit: "%", group: "referral" },
+  referral_max_friends: { label: "Rewards per student", help: "A student gets rewards for at most this many friends. Friends after that still get their discount. 0 = no limit", min: 0, max: 100, default: 5, unit: "friends", group: "referral" },
 } as const
 
 export type NumberKey = keyof typeof NUMBERS
 
-/** Referral offer: friend's discount and inviting student's reward, both % of the friend's course fee. */
-export type Referral = { friend: number; reward: number }
+/** Referral offer: friend's discount and inviting student's reward (% of the friend's course fee), the limit, and the pause switch. */
+export type Referral = { on: boolean; friend: number; reward: number; cap: number }
 export async function getReferral(): Promise<Referral> {
-  const [friend, reward] = await Promise.all([getNumber("referral_percent"), getNumber("referrer_reward_percent")])
-  return { friend, reward }
+  const [flags, friend, reward, cap] = await Promise.all([getFlags(), getNumber("referral_percent"), getNumber("referrer_reward_percent"), getNumber("referral_max_friends")])
+  return { on: flags.referral && (friend > 0 || reward > 0), friend, reward, cap }
 }
 
 export async function getNumber(key: NumberKey): Promise<number> {

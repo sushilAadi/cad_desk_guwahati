@@ -69,7 +69,7 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
               from={from}
               me={me}
               referralPercent={referral.friend}
-              referralOn={referral.friend > 0 || referral.reward > 0}
+              referralOn={referral.on && !me} // a logged-in student is not a new number, so a code can't apply
               initialRef={initialRef}
               initialCourses={initialCourses}
               phoneDisplay={SITE_CONTACT_PHONE_DISPLAY}

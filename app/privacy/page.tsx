@@ -31,7 +31,10 @@ export default function PrivacyPolicyPage() {
             website enquiry form, we collect your name, phone number, email (if you give it),
             qualification, the courses you choose, how you heard about us, your preferred mode
             (classroom or online), your message, the day and time you pick for a free demo class,
-            and a friend&apos;s referral code if you enter one. If you register for a course in person, we
+            and a friend&apos;s referral code if you enter one. If you joined with a referral code,
+            we also keep your course fee, how much is paid, and whether the reward for the student
+            who referred you has been given. That student can see how many friends they referred
+            and whether they joined, but not your name or phone number. If you register for a course in person, we
             collect the details required for enrollment (name, date of birth, contact address,
             qualification, and related admission records). If you join a course, we also keep any
             fee amount due and its date, when we sent you reminders, and when a fee was marked

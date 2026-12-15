@@ -6,6 +6,7 @@ import { getSupabaseAuth, isAdmin } from "@/lib/supabase/auth"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/types"
 import { getNumber } from "@/lib/flags"
+import { rewardState } from "@/lib/referral"
 import { nextClassReminder } from "@/lib/reminders"
 import { followUpAfterStatus } from "@/lib/followup"
 
@@ -58,12 +59,48 @@ export async function setNote(id: string, note: string) {
   await update(id, { admin_note: note.trim().slice(0, 2000) || null })
 }
 
-/** Pending fee for an enrolled student. amount 0 / empty clears it. */
-export async function setFee(id: string, amount: number, remindOn: string) {
-  const fee = Math.round(Number(amount))
-  if (!fee || fee < 0) return update(id, { fee_due: null, fee_remind_on: null })
-  if (fee > 10_000_000 || !/^\d{4}-\d{2}-\d{2}$/.test(remindOn)) throw new Error("Check the amount and date")
-  await update(id, { fee_due: fee, fee_remind_on: remindOn })
+/**
+ * Pending fee for an enrolled student. amount 0 / empty clears it.
+ * courseFee (referred leads only): the full fee after the referral discount. The referrer's reward is worked out here,
+ * from the reward % in Settings, and is locked once the reward has been given.
+ */
+export async function setFee(id: string, amount: number, remindOn: string, courseFee?: number) {
+  const fee = Math.round(Number(amount)) || 0
+  if (fee < 0 || fee > 10_000_000 || (fee && !/^\d{4}-\d{2}-\d{2}$/.test(remindOn))) throw new Error("Check the amount and date")
+  const patch: Record<string, unknown> = fee ? { fee_due: fee, fee_remind_on: remindOn } : { fee_due: null, fee_remind_on: null }
+  if (courseFee !== undefined) {
+    const cf = Math.round(Number(courseFee))
+    if (!(cf > 0 && cf <= 10_000_000)) throw new Error("Enter the course fee")
+    if (fee > cf) throw new Error("Pending fee can't be more than the course fee")
+    const db = await admin()
+    const { data: lead } = await db.from("enquiries").select("referred_by, reward_given_at").eq("id", id).single()
+    if (lead?.referred_by && !lead.reward_given_at) {
+      patch.course_fee = cf
+      patch.referral_reward = Math.round((cf * (await getNumber("referrer_reward_percent"))) / 100)
+    }
+  }
+  await update(id, patch)
+}
+
+/** Referrer's reward handed over at the centre. Every rule is checked again here, so a stale page can't give it twice. */
+export async function markRewardGiven(id: string) {
+  const db = await admin()
+  const { data: lead } = await db.from("enquiries").select("phone, status, course_fee, fee_due, referral_reward, reward_given_at, referred_by").eq("id", id).single()
+  if (!lead?.referred_by) throw new Error("This lead was not referred")
+  // one reward per friend: no other enquiry from the same number already got one
+  const [{ count: samePhone }, { count: given }, cap] = await Promise.all([
+    db.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", lead.phone).not("reward_given_at", "is", null),
+    db.from("enquiries").select("id", { count: "exact", head: true }).eq("referred_by", lead.referred_by).not("reward_given_at", "is", null),
+    getNumber("referral_max_friends"),
+  ])
+  if (samePhone) throw new Error("A reward was already given for this friend")
+  const state = rewardState(lead, given ?? 0, cap)
+  if (state.kind !== "ready") throw new Error("Reward is not ready yet")
+  // only if still not given (two admins tapping at once)
+  const { data: done, error } = await db.from("enquiries").update({ reward_given_at: new Date().toISOString() }).eq("id", id).is("reward_given_at", null).select("id")
+  if (error) throw new Error(error.message)
+  if (!done?.length) throw new Error("Already marked as given")
+  revalidatePath("/admin/leads")
 }
 
 /** Stamps a reminder the admin just opened in WhatsApp. Only for enrolled students; class reminders respect the gap. */
