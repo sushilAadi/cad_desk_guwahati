@@ -5,7 +5,8 @@ import { getSupabaseAdmin } from "@/lib/supabase/server"
 // Called twice a day by Vercel Cron (see vercel.json) so the free Supabase
 // project never sits idle for 7 days and gets paused. Reads one id only.
 export async function GET(req: NextRequest) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ ok: false }, { status: 401 })
   }
 

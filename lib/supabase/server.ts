@@ -4,11 +4,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 /**
  * Server-only Supabase client for the admin panel.
  *
- * Uses the service role key, which bypasses Row Level Security. The
- * `enquiries` and `student_registrations` tables only grant SELECT to the
- * `authenticated` role (see Supabase policies) — there is no admin auth
- * flow in this app yet, so the admin dashboard reads through the service
- * role key instead. NEVER import this file from a Client Component, and
+ * Uses the service role key, which bypasses Row Level Security. Tables keep
+ * RLS on with no policies for `anon` or `authenticated` (only `universities`
+ * has a public read policy for visible rows), so the app reads and writes
+ * through this client after its own checks. NEVER import this file from a Client Component, and
  * never expose SUPABASE_SERVICE_ROLE_KEY to the browser.
  */
 let client: SupabaseClient | null = null
