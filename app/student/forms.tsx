@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 import { useFormStatus } from "react-dom"
-import { Camera, Eye, EyeOff, Plus } from "lucide-react"
+import { Camera, Eye, EyeOff, Move, Plus } from "lucide-react"
+import { Card, type HireCard } from "@/app/hire/cards"
 
 import { addSkill, cancelCourse, firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
@@ -171,63 +172,110 @@ export function DetailsForm({ s }: { s: Details }) {
 }
 
 /** Shrinks any picked image to a ~600px JPEG in the browser, so uploads stay small on mobile data. */
-async function toPhoto(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file)
-  const scale = Math.min(1, 600 / Math.max(img.width, img.height))
-  const c = document.createElement("canvas")
-  c.width = Math.round(img.width * scale)
-  c.height = Math.round(img.height * scale)
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height)
-  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("resize"))), "image/webp", 0.92))
-  // browsers that can't make WebP (older Safari) hand back PNG; the server converts it
+const FRAME = 260 // editor frame, px
+const OUT = 600 // saved photo, px (square, like the card)
+
+/** Pick or re-frame the photo: drag to move, slider to zoom, Save crops a square WebP in the browser. */
+function PhotoEditor({ src, onCancel, onSave }: { src: Blob; onCancel: () => void; onSave: (b: Blob) => void }) {
+  const [img, setImg] = useState<ImageBitmap | null>(null)
+  const [url] = useState(() => URL.createObjectURL(src))
+  const [zoom, setZoom] = useState(1)
+  const [pos, setPos] = useState({ x: 0.5, y: 0.35 }) // focus point, 0..1; faces sit a bit above the middle
+  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
+  useEffect(() => {
+    createImageBitmap(src).then(setImg)
+    return () => URL.revokeObjectURL(url)
+  }, [src, url])
+  if (!img) return <p className="py-10 text-center text-sm text-ink-3">Opening photo</p>
+
+  const scale = (FRAME / Math.min(img.width, img.height)) * zoom
+  const W = img.width * scale, H = img.height * scale
+  const clamp = (v: number, lo: number) => Math.min(0, Math.max(lo, v))
+  const ox = clamp(FRAME / 2 - pos.x * W, FRAME - W)
+  const oy = clamp(FRAME / 2 - pos.y * H, FRAME - H)
+
+  function save() {
+    const c = document.createElement("canvas")
+    c.width = c.height = OUT
+    const k = OUT / FRAME
+    c.getContext("2d")!.drawImage(img!, ox * k, oy * k, W * k, H * k)
+    c.toBlob((b) => b && onSave(b), "image/webp", 0.92) // older Safari hands back PNG; the server converts it
+  }
+
+  return (
+    <div className="space-y-3">
+      <div
+        className="relative mx-auto touch-none overflow-hidden rounded-xl bg-ink"
+        style={{ width: FRAME, height: FRAME, cursor: "grab" }}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, px: pos.x, py: pos.y } }}
+        onPointerMove={(e) => { const d = drag.current; if (d) setPos({ x: Math.min(1, Math.max(0, d.px - (e.clientX - d.x) / W)), y: Math.min(1, Math.max(0, d.py - (e.clientY - d.y) / H)) }) }}
+        onPointerUp={() => (drag.current = null)}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- local preview */}
+        <img src={url} alt="" draggable={false} className="absolute max-w-none select-none" style={{ left: ox, top: oy, width: W, height: H }} />
+        <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/30" />
+      </div>
+      <p className="text-center text-xs text-ink-3">Drag to move your face into the frame</p>
+      <label className="mx-auto flex max-w-[260px] items-center gap-2 text-xs text-ink-3">
+        Zoom
+        <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(+e.target.value)} className="flex-1 accent-[var(--color-brand)]" />
+      </label>
+      <div className="flex justify-center gap-2">
+        <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-line px-4 text-sm text-ink-2 hover:text-ink">Cancel</button>
+        <button type="button" onClick={save} className="h-9 rounded-lg bg-ink px-4 text-sm font-medium text-paper">Save photo</button>
+      </div>
+    </div>
+  )
 }
 
-export function PhotoCard({ url, initials, id }: { url: string | null; initials: string; id: string }) {
+/** Own profile: the same hanging card the hire page shows, with buttons to change or re-frame the photo. */
+export function PhotoCard({ url, card }: { url: string | null; card: HireCard }) {
   const input = useRef<HTMLInputElement>(null)
   const [state, send] = useActionState(uploadPhoto, {})
   const [busy, start] = useTransition()
   const [preview, setPreview] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Blob | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const shown = preview ?? url
 
-  async function pick(f: File | undefined) {
-    if (!f) return
+  async function adjust() {
     setErr(null)
     try {
-      const blob = await toPhoto(f)
-      setPreview(URL.createObjectURL(blob))
-      const fd = new FormData()
-      fd.set("photo", new File([blob], "photo", { type: blob.type }))
-      start(() => send(fd))
+      setEditing(await (await fetch(shown!)).blob())
     } catch {
-      setErr("Could not read that photo. Try another one.")
+      setErr("Could not open your photo. Pick it again with Change photo.")
     }
   }
+  function saved(blob: Blob) {
+    setEditing(null)
+    setPreview(URL.createObjectURL(blob))
+    const fd = new FormData()
+    fd.set("photo", new File([blob], "photo", { type: blob.type }))
+    start(() => send(fd))
+  }
 
+  const BTN = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm text-ink-2 transition-colors hover:border-ink/40 hover:text-ink disabled:opacity-40"
   return (
     <div className="w-full">
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        className="group relative grid aspect-[4/5] w-full place-items-center overflow-hidden bg-ink text-paper shadow-sm"
-        aria-label={shown ? "Change photo" : "Add photo"}
-      >
-        {shown ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        ) : (
-          <span className="font-[family-name:var(--font-display)] text-[96px] leading-none">{initials}</span>
-        )}
-        <span className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-lg bg-black/60 px-3 py-2 text-xs text-white">
-          <span className="font-mono">{id}</span>
-          <span className="flex items-center gap-1.5">
-            <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
-            {busy ? "Saving" : shown ? "Change" : "Add photo"}
-          </span>
-        </span>
-      </button>
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      {(err || state.error) && <p className="mt-2 text-sm text-brand">{err || state.error}</p>}
+      {editing ? (
+        <PhotoEditor src={editing} onCancel={() => setEditing(null)} onSave={saved} />
+      ) : (
+        <>
+          <div className="mx-auto max-w-[260px]"><Card c={{ ...card, photo: shown }} i={0} /></div>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <button type="button" disabled={busy} onClick={() => input.current?.click()} className={BTN}>
+              <Camera className="h-3.5 w-3.5" strokeWidth={1.75} /> {busy ? "Saving" : shown ? "Change photo" : "Add photo"}
+            </button>
+            {shown && (
+              <button type="button" disabled={busy} onClick={adjust} className={BTN}>
+                <Move className="h-3.5 w-3.5" strokeWidth={1.75} /> Adjust
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setEditing(f) }} />
+      {(err || state.error) && <p className="mt-2 text-center text-sm text-brand">{err || state.error}</p>}
     </div>
   )
 }

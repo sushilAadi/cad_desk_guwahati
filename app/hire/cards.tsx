@@ -1,8 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { animate, motion, useMotionValue, type PanInfo } from "motion/react"
-import { ArrowUpRight, RotateCcw } from "lucide-react"
+import { animate, motion, useMotionValue, useTransform, type PanInfo } from "motion/react"
+import { ArrowUpRight, RotateCcw, Search, X } from "lucide-react"
 
 export type HireCard = { id: string; name: string; course: string | null; skills: string[]; photo: string | null }
 
@@ -17,7 +17,8 @@ const BG = ["bg-[#f3d6ec]", "bg-[#ddd6f3]", "bg-[#f1c27d]", "bg-[#e3dcf2]"]
 
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()
 
-function Card({ c, i, wa }: { c: HireCard; i: number; wa: string }) {
+/** One hanging student card. `wa` set: back shows "Hire this student" (hire page); unset: own-profile preview. */
+export function Card({ c, i, wa }: { c: HireCard; i: number; wa?: string }) {
   const [back, setBack] = useState(false)
   const h = HANG[i % 4]!
   const face = "absolute inset-0 flex flex-col rounded-2xl border border-black/5 bg-[#f4f4f5] p-3 text-[#111] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)] [backface-visibility:hidden]"
@@ -43,9 +44,7 @@ function Card({ c, i, wa }: { c: HireCard; i: number; wa: string }) {
         onTap={(e) => !moved.current && !(e.target as Element).closest("a") && flip()}
         className="flex w-full touch-pan-y select-none flex-col items-center"
       >
-      {/* string + clip */}
-      <span aria-hidden className="w-px bg-ink-3/70" style={{ height: h.drop - 6 }} />
-      <span aria-hidden className="-mt-1 mb-[-6px] h-3 w-3 rounded-full border-2 border-ink-3/70 bg-paper-card" />
+      <Thread drop={h.drop} bend={useTransform(angle, (a) => (a - h.tilt) * 0.5)} />
       <div className="w-full max-w-[240px]">
         <div
           role="button"
@@ -97,7 +96,7 @@ function Card({ c, i, wa }: { c: HireCard; i: number; wa: string }) {
                 <span className="text-sm text-black/50">Ask us for details</span>
               )}
             </div>
-            <a
+            {wa && <a
               href={hire}
               target="_blank"
               rel="noopener"
@@ -105,7 +104,7 @@ function Card({ c, i, wa }: { c: HireCard; i: number; wa: string }) {
               className="mt-2 inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg bg-brand text-xs md:h-10 md:rounded-xl md:text-sm font-medium text-white transition-colors hover:bg-brand-deep"
             >
               Hire this student <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-            </a>
+            </a>}
           </div>
         </div>
       </div>
@@ -114,8 +113,24 @@ function Card({ c, i, wa }: { c: HireCard; i: number; wa: string }) {
   )
 }
 
+/** A real-looking thread: two twisted strands, bowing a little against the swing, ending in a small ring clip. */
+function Thread({ drop, bend }: { drop: number; bend: import("motion/react").MotionValue<number> }) {
+  const d = useTransform(bend, (b) => `M6 0 Q${6 - b} ${drop / 2} 6 ${drop - 8}`)
+  return (
+    <svg aria-hidden width="12" height={drop} viewBox={`0 0 12 ${drop}`} className="relative z-10 -mb-[6px] overflow-visible text-ink-3">
+      <motion.path d={d} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
+      <motion.path d={d} fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="1.5 2.5" opacity="0.9" />
+      <circle cx="6" cy={drop - 4} r="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  )
+}
+
 /** Rows of up to 4 cards hanging from a line, like a photo string. Tap a card to flip it. */
-export function HangingCards({ cards, wa }: { cards: HireCard[]; wa: string }) {
+export function HangingCards({ cards: all, wa }: { cards: HireCard[]; wa: string }) {
+  const [q, setQ] = useState("")
+  // "autocad, revit" -> any card whose course or skills mention any of the terms
+  const terms = q.toLowerCase().split(",").map((t) => t.trim()).filter(Boolean)
+  const cards = terms.length ? all.filter((c) => { const text = [c.course ?? "", ...c.skills].join(" ").toLowerCase(); return terms.some((t) => text.includes(t)) }) : all
   const [per, setPer] = useState(4)
   useEffect(() => {
     const mq = matchMedia("(min-width: 768px)")
@@ -127,11 +142,27 @@ export function HangingCards({ cards, wa }: { cards: HireCard[]; wa: string }) {
   const rows: HireCard[][] = []
   for (let i = 0; i < cards.length; i += per) rows.push(cards.slice(i, i + per))
   return (
+    <div className="mt-10">
+      <label className="flex max-w-[480px] items-center gap-2 rounded-xl border border-line bg-paper px-3.5 focus-within:border-ink/40">
+        <Search className="h-4 w-4 shrink-0 text-ink-3" strokeWidth={1.75} />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value.replace(/[^\p{L}\p{N} ,+.#&/()-]/gu, ""))}
+          maxLength={120}
+          placeholder="Search by course, e.g. AutoCAD, Revit"
+          aria-label="Search students by course or skill. Separate several with commas."
+          className="h-11 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3"
+        />
+        {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="text-ink-3 hover:text-ink"><X className="h-4 w-4" /></button>}
+      </label>
+      {terms.length > 0 && <p className="mt-2 text-xs text-ink-3">{cards.length} of {all.length} students match</p>}
+      {terms.length > 0 && !cards.length && <p className="mt-8 text-ink-2">No student matches that yet. Call us on +91 86382 70013 and we will find one for you.</p>}
     <div className="mt-12 space-y-14">
       {rows.map((row, r) => (
         <div key={r} className="relative">
           <svg aria-hidden className="absolute inset-x-0 top-0 h-6 w-full" viewBox="0 0 100 6" preserveAspectRatio="none">
-            <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="0.15" className="text-ink-3" vectorEffect="non-scaling-stroke" />
+            <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
+            <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.5 2.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
           </svg>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
             {row.map((c, i) => (
@@ -140,6 +171,7 @@ export function HangingCards({ cards, wa }: { cards: HireCard[]; wa: string }) {
           </div>
         </div>
       ))}
+    </div>
     </div>
   )
 }

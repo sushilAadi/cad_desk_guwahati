@@ -25,8 +25,6 @@ function greeting() {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()))
   return h < 12 ? "Good morning!" : h < 17 ? "Good afternoon!" : "Good evening!"
 }
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("")
 
 function Status({ waiting, children }: { waiting?: boolean; children: React.ReactNode }) {
   const Icon = waiting ? Clock : CheckCircle2
@@ -160,7 +158,7 @@ export default async function StudentPage() {
         </div>
 
         <div className={`${CELL} border-b md:border-r`}>
-          <PhotoCard url={photo} initials={initials(me.name)} id={studentId(me.code)} />
+          <PhotoCard url={photo} card={{ id: studentId(me.code), name: me.name, course: me.course, skills, photo }} />
         </div>
 
         <div className={`${CELL} space-y-3 border-b bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] [background-size:16px_16px]`}>
