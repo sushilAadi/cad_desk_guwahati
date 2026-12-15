@@ -278,7 +278,15 @@ export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
               </div>
 
               {/* Sticky bottom CTA */}
-              <div className="border-t border-line p-4">
+              <div className="space-y-2 border-t border-line p-4">
+                {/* the navbar hides Enquire on small phones, so it lives here too */}
+                <Link
+                  href="/enquiry"
+                  onClick={close}
+                  className="flex w-full items-center justify-center rounded-lg bg-brand px-4 py-3 text-xs font-semibold text-white sm:hidden"
+                >
+                  Enquire
+                </Link>
                 <a
                   href={WHATSAPP_LINK}
                   target="_blank"
