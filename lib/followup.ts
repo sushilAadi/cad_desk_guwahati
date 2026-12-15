@@ -23,9 +23,9 @@ export const demoFollowUp = (demoOn: string) => new Date(Date.parse(`${demoOn}T0
 export const DEMO_SLOTS = ["10:00 am", "11:00 am", "12:00 pm", "2:00 pm", "3:00 pm", "4:00 pm", "5:00 pm"]
 export const DEMO_DAYS_AHEAD = 14
 
-/** yyyy-mm-dd from tomorrow up to DEMO_DAYS_AHEAD days ahead (IST). */
+/** yyyy-mm-dd from tomorrow up to DEMO_DAYS_AHEAD days ahead (IST), not a Sunday (centre closed, see SITE_HOURS). */
 export function demoDayOk(day: string, now = new Date()) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= istDatePlus(1, now) && day <= istDatePlus(DEMO_DAYS_AHEAD, now)
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= istDatePlus(1, now) && day <= istDatePlus(DEMO_DAYS_AHEAD, now) && new Date(`${day}T00:00:00Z`).getUTCDay() !== 0
 }
 
 /** "Sat 20 Dec" */

@@ -14,4 +14,5 @@ assert.equal(demoDayOk("2026-12-17", now), true)
 assert.equal(demoDayOk("2026-12-30", now), true)
 assert.equal(demoDayOk("2026-12-31", now), false) // 15 days ahead
 assert.equal(demoDayOk("17-12-2026", now), false)
+assert.equal(demoDayOk("2026-12-20", now), false) // Sunday
 console.log("followup ok")

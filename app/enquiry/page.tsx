@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/nav/site-header"
 import { courseSlugs } from "@/lib/course-slug"
 import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
 import { SITE_CONTACT_PHONE, SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
-import { getFlags } from "@/lib/flags"
+import { getFlags, getNumber } from "@/lib/flags"
 import { EnquiryForm } from "./enquiry-form"
 import { currentStudent } from "@/lib/student"
 
@@ -30,7 +30,9 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
   const slugs = courseSlugs(courses)
   const wanted = [sp.course].flat().filter((s): s is string => !!s)
   const initialCourses = courses.filter((c) => wanted.includes(slugs.get(c.id) ?? "")).map((c) => c.id).slice(0, 10)
-  const flags = await getFlags()
+  const [flags, referralReward] = await Promise.all([getFlags(), getNumber("referral_reward")])
+  // /enquiry?ref=CDG-0042 from a student's Invite a friend link
+  const initialRef = typeof sp.ref === "string" && /^CDG-?\d{1,6}$/i.test(sp.ref) ? sp.ref.toUpperCase() : ""
   const st = await currentStudent()
   const me = st && { name: st.name, phone: st.phone.slice(2), email: st.email ?? "", qualification: st.qualification ?? "" }
   const initialType =
@@ -66,6 +68,8 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
               jobEnabled={flags.job_help}
               from={from}
               me={me}
+              referralReward={referralReward}
+              initialRef={initialRef}
               initialCourses={initialCourses}
               phoneDisplay={SITE_CONTACT_PHONE_DISPLAY}
               whatsappHref={whatsappHref}

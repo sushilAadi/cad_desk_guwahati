@@ -80,6 +80,8 @@ function EnquiryFormInner({
   jobEnabled,
   from,
   me,
+  referralReward,
+  initialRef,
 }: {
   groups: Group[]
   initialType: "enquiry" | "register" | "demo" | "internship" | "job"
@@ -90,6 +92,8 @@ function EnquiryFormInner({
   /** logged-in student: fills in their details */
   me?: { name: string; phone: string; email: string; qualification: string } | null
   initialCourses: string[]
+  referralReward: number
+  initialRef: string
   phoneDisplay: string
   whatsappHref: string
   onAnother: () => void
@@ -254,7 +258,7 @@ function EnquiryFormInner({
                 <Err id="demo_slot-err">{err.demo_slot}</Err>
               </div>
             </div>
-            <p className={HINT}>At our Noonmati centre. We call you the day before to confirm.</p>
+            <p className={HINT}>At our Noonmati centre, Monday to Saturday. We call you the day before to confirm.</p>
           </div>
         )}
       </Section>
@@ -279,6 +283,13 @@ function EnquiryFormInner({
             <input id="email" name="email" type="email" autoComplete="email" defaultValue={v?.email ?? me?.email} aria-invalid={!!err.email} aria-describedby={err.email ? "email-err" : undefined} className={INPUT} />
             <Err id="email-err">{err.email}</Err>
           </div>
+          {referralReward > 0 || initialRef ? (
+            <div>
+              <label htmlFor="ref" className={LABEL}>Friend&apos;s referral code <span className="font-normal text-ink-3">(optional)</span></label>
+              <input id="ref" name="ref" type="text" autoComplete="off" autoCapitalize="characters" placeholder="CDG-0042" maxLength={12} defaultValue={v?.ref ?? initialRef} onChange={() => clear("ref")} aria-invalid={!!err.ref} aria-describedby={err.ref ? "ref-err" : "ref-hint"} className={`${INPUT} font-mono uppercase`} />
+              {err.ref ? <Err id="ref-err">{err.ref}</Err> : <p id="ref-hint" className={HINT}>{referralReward > 0 ? `From a CAD Desk student? You get ₹${referralReward.toLocaleString("en-IN")} off your course fee when you join.` : "The student ID of the friend who told you about us."}</p>}
+            </div>
+          ) : null}
         </div>
       </Section>
 

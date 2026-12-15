@@ -50,6 +50,18 @@ export default function TermsOfServicePage() {
         </section>
 
         <section>
+          <h2 className="font-medium">Referring a friend</h2>
+          <p className="mt-2">
+            When the referral offer is on, a student can share their student ID as a referral code.
+            If a friend enters it and joins a course, the friend gets the discount shown on the
+            form and the student gets the reward shown on their page. Both are given in person at
+            our Noonmati centre after the friend has joined and paid. A code cannot be used for
+            your own number. We can change or end the offer at any time; rewards already earned
+            are still given.
+          </p>
+        </section>
+
+        <section>
           <h2 className="font-medium">Accuracy</h2>
           <p className="mt-2">
             We aim to keep course information accurate, but course availability, curriculum, and

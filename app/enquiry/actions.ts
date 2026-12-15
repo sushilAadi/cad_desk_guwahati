@@ -8,6 +8,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 import { newVerifyCode } from "@/lib/student"
 import { DEMO_SLOTS, demoDayOk, demoFollowUp, shortDay } from "@/lib/followup"
+import { parseReferralCode } from "@/lib/referral"
 
 export type EnquiryValues = {
   type: string
@@ -22,6 +23,7 @@ export type EnquiryValues = {
   heard: string[]
   demo_on: string
   demo_slot: string
+  ref: string
 }
 
 export type EnquiryState =
@@ -76,6 +78,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     heard: formData.getAll("heard").map(String).filter((h) => HEARD.includes(h)),
     demo_on: text("demo_on", 10),
     demo_slot: DEMO_SLOTS.includes(text("demo_slot", 20)) ? text("demo_slot", 20) : "",
+    ref: text("ref", 20),
   }
 
   // Bots: a hidden field real people never fill, and a form that was "filled" faster than a person can.
@@ -90,6 +93,8 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   if (!mobile) errors.phone = "Enter a 10-digit mobile number, for example 99999 00000."
   if (values.email && !EMAIL.test(values.email)) errors.email = "That email address doesn't look right."
   if (!values.courses.length) errors.course = "Choose at least one course."
+  const refCode = values.ref ? parseReferralCode(values.ref) : null
+  if (values.ref && !refCode) errors.ref = "That code doesn't look right. It looks like CDG-0042. Or leave it empty."
   if (formData.get("consent") !== "on") errors.consent = "Please tick the box so we can contact you."
   if (Object.keys(errors).length || !mobile) return { ok: false, errors, values }
 
@@ -97,7 +102,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   if ((values.type === "demo" && !flags.demo_class) || (values.type === "internship" && !flags.internship) || (values.type === "job" && !flags.job_help)) values.type = "enquiry"
   const isDemo = values.type === "demo"
   if (isDemo) {
-    if (!demoDayOk(values.demo_on)) errors.demo_on = "Pick a day for your demo class, from tomorrow up to two weeks ahead."
+    if (!demoDayOk(values.demo_on)) errors.demo_on = "Pick a day from tomorrow up to two weeks ahead. We are closed on Sundays."
     if (!values.demo_slot) errors.demo_slot = "Pick a time for your demo class."
     if (Object.keys(errors).length) return { ok: false, errors, values }
   }
@@ -124,6 +129,14 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   if (!supabase) return failed
 
   const phone = `91${mobile}` // same format the WhatsApp bot stores, so one person is one phone number everywhere
+
+  // Friend's referral code: a real, not blocked student, and not the student's own number.
+  let referredBy: string | null = null
+  if (refCode) {
+    const { data: friend } = await supabase.from("students").select("id, phone, status").eq("code", refCode).maybeSingle()
+    if (!friend || friend.status === "blocked") return { ok: false, errors: { ref: "We couldn't find that referral code. Check it with your friend, or leave it empty." }, values }
+    if (friend.phone !== phone) referredBy = friend.id
+  }
 
   // Only offer "Create your student login" when this number has no student account yet.
   const { data: hasLogin } = await supabase.from("students").select("id").eq("phone", phone).maybeSingle()
@@ -173,6 +186,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     batch_time: values.batch || null,
     email: values.email || null,
     escalation_note: note,
+    referred_by: referredBy,
     ...(isDemo && { demo_on: values.demo_on, demo_slot: values.demo_slot, follow_up_on: demoFollowUp(values.demo_on) }), // call to confirm the day before
   }).select("id").single()
 
