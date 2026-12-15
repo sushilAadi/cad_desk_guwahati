@@ -42,6 +42,16 @@ export async function cleanupPlan(): Promise<CleanupRow[]> {
   return rows.sort((a, b) => a.deleteOn.localeCompare(b.deleteOn))
 }
 
+/**
+ * A student deletes their own account. The phone comes from their login session, never from the browser.
+ * Same safety check as the cleanup: refused while a fee is pending, a course is in progress or an internship is open.
+ */
+export async function deleteOwnAccount(phone: string): Promise<true | string> {
+  const db = getSupabaseAdmin()
+  if (!db) return "Could not connect. Please try again."
+  return deletePerson(db, phone, true)
+}
+
 /** One person's delete date, for their own student page. Null = kept for now. */
 export async function personDeleteDate(phone: string): Promise<Date | null> {
   const db = getSupabaseAdmin()
@@ -64,7 +74,7 @@ export async function cleanupUpcoming() {
 }
 
 /** Delete one person's data. Approved reviews stay (no link to the account); money lines go to fee_records first. */
-async function deletePerson(db: Db, phone: string) {
+async function deletePerson(db: Db, phone: string, now = false): Promise<true | string> {
   // Last check right before deleting: never remove someone with a pending fee, a course in progress or an open internship.
   const [{ data: leads, error: le }, { data: stu, error: se }] = await Promise.all([
     db.from("enquiries").select("request_type, status, completed_at, fee_due, created_at, updated_at").eq("phone", phone),
@@ -72,7 +82,8 @@ async function deletePerson(db: Db, phone: string) {
   ])
   if (le || se) throw new Error("could not re-check before deleting")
   const r = retention((leads ?? []) as RetLead[], (stu ?? null) as RetStudent)
-  if (r.keep || r.deleteOn > new Date()) return false
+  if (r.keep) return r.reason
+  if (!now && r.deleteOn > new Date()) return "Not due yet"
 
   if (stu) {
     await db.from("reviews").delete().eq("student_id", stu.id).neq("status", "approved")
@@ -130,7 +141,7 @@ export async function runCleanup(apply: boolean) {
   let deleted = 0
   for (const r of due.slice(0, 25)) {
     try {
-      if (await deletePerson(db, r.phone)) deleted++
+      if ((await deletePerson(db, r.phone)) === true) deleted++
     } catch (e) {
       console.error("[cleanup] failed for one person:", e instanceof Error ? e.message : e)
     }

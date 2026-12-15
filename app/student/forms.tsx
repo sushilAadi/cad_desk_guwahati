@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom"
 import { ArrowRight, BriefcaseBusiness, Camera, Eye, EyeOff, GraduationCap, Move, Phone, Plus, Star, X } from "lucide-react"
 import { Card, type HireCard } from "@/app/hire/cards"
 
-import { addSkill, ask, cancelCourse, leaveJob, firstTime, login, saveDetails, saveReview, setPin, uploadPhoto, type Msg } from "./actions"
+import { addSkill, ask, cancelCourse, deleteMyAccount, leaveJob, firstTime, login, saveDetails, saveReview, setPin, uploadPhoto, type Msg } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const INPUT =
@@ -582,5 +582,31 @@ export function ReviewForm({ mine }: { mine: { rating: number; body: string; sta
       )}
       {msg?.error && <p role="alert" className="text-sm text-brand">{msg.error}</p>}
     </form>
+  )
+}
+
+/** Delete my account: first tap arms it, second tap deletes. The server re-checks everything. */
+export function DeleteAccount() {
+  const [sure, setSure] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, start] = useTransition()
+  useEffect(() => {
+    if (!sure) return
+    const t = setTimeout(() => setSure(false), 6000)
+    return () => clearTimeout(t)
+  }, [sure])
+  return (
+    <div className="space-y-2">
+      {sure && <p className="text-sm text-ink-2">This deletes your login, profile, photo and course records. An approved review stays on our website. This can&apos;t be undone.</p>}
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => (sure ? start(async () => { const r = await deleteMyAccount(); setSure(false); if (r?.error) setError(r.error) }) : (setError(null), setSure(true)))}
+        className={`inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors disabled:opacity-50 ${sure ? "bg-brand text-white hover:bg-[#b42318]" : "border border-brand text-brand hover:bg-brand hover:text-white"}`}
+      >
+        {busy ? "Deleting" : sure ? "Tap again to delete my account" : "Delete my account"}
+      </button>
+      {error && <p role="alert" className="text-sm text-brand-deep">{error}</p>}
+    </div>
   )
 }

@@ -1,5 +1,6 @@
 "use server"
 
+import { deleteOwnAccount } from "@/lib/cleanup"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
@@ -155,6 +156,23 @@ export async function leaveJob() {
   revalidatePath("/hire")
   revalidatePath("/admin/leads")
   revalidatePath("/admin/students")
+}
+
+/** "Delete my account": only the logged-in student's own data, only when nothing is pending. */
+export async function deleteMyAccount(): Promise<{ error: string } | void> {
+  const me = await currentStudent()
+  if (!me) return { error: "Please log in again." }
+  let res: true | string
+  try {
+    res = await deleteOwnAccount(me.phone)
+  } catch {
+    return { error: "Something went wrong. Nothing more was deleted. Please call +91 86382 70013." }
+  }
+  if (res !== true) {
+    return { error: "You have a course in progress, a fee pending or an internship open, so your account can't be deleted yet. Please contact the centre on +91 86382 70013." }
+  }
+  await endSession()
+  redirect("/student?deleted=1")
 }
 
 export async function logout() {

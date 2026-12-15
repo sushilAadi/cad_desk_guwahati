@@ -10,7 +10,7 @@ import { webp } from "@/lib/webp"
 import { ask, logout, removeSkill } from "./actions"
 import { myReview } from "@/lib/reviews"
 import { personDeleteDate } from "@/lib/cleanup"
-import { BadgeRefresh, CancelCourse, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, ReviewForm, SkillAdder } from "./forms"
+import { BadgeRefresh, CancelCourse, DeleteAccount, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, ReviewForm, SkillAdder } from "./forms"
 
 const TRACK_IMG: Record<string, string> = {
   "Civil / Architecture": "/images/categories/civil.webp",
@@ -71,7 +71,7 @@ function Card({ title, sub, tint, children }: { title: string; sub: string; tint
 const STATUS_TEXT = { Enrolled: "Learning", Completed: "Completed", Requested: "Requested" } as const
 const PILL = { Enrolled: "bg-[#16a34a] text-white", Completed: "bg-[#2563eb] text-white", Requested: "border border-line" } as const
 
-export default async function StudentPage() {
+export default async function StudentPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const catalogueP = getPublicCourses() // starts now, runs while we check who is logged in
   const me = await currentStudent()
 
@@ -79,6 +79,9 @@ export default async function StudentPage() {
     return (
       <div className="px-5 py-10 md:px-[60px] lg:px-[100px]">
         <div className="mx-auto max-w-[1440px]"><div className="mx-auto max-w-[560px]">
+        {(await searchParams).deleted === "1" && (
+          <p role="status" className="mb-4 rounded-xl border border-line bg-paper-card p-4 text-sm text-ink-2">Your account is deleted. Thank you for learning with CAD Desk.</p>
+        )}
         <h1 className="sr-only">Student login</h1>
         <LoginPanel />
         <p className="mt-4 text-sm text-ink-3">For CAD Desk students: keep your details up to date and follow your internship and job referrals.</p>
@@ -335,6 +338,11 @@ export default async function StudentPage() {
         <div id="details" className={`${CELL} scroll-mt-24`}>
           <h2 className="mb-5 text-xl font-semibold text-ink">My details</h2>
           <DetailsForm key={me.skills ?? ""} s={me} />
+        </div>
+        <div className={`${CELL} border-t`}>
+          <h2 className="text-base font-semibold text-ink">Delete my account</h2>
+          <p className="mt-1 mb-4 text-sm text-ink-3">You can delete your account once you have no course in progress, no fee pending and no internship open.</p>
+          <DeleteAccount />
         </div>
       </div>
     </div></div>

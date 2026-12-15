@@ -22,6 +22,11 @@ export default function DataDeletionPage() {
         <section>
           <h2 className="font-medium">How to request deletion</h2>
           <p className="mt-2">
+            If you have a student account, log in and tap &quot;Delete my account&quot; at the
+            bottom of your profile. This works once you have no course in progress, no fee pending
+            and no internship open; otherwise contact the centre.
+          </p>
+          <p className="mt-2">
             Send us a WhatsApp message saying &quot;Delete my data&quot; from the same number you used to
             contact us, and our team will remove your enquiry and conversation records from our
             database. You can also visit our Noonmati centre in person and make the same request to
