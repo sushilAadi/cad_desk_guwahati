@@ -10,7 +10,7 @@ export default function PrivacyPolicyPage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-2xl font-semibold tracking-tight">Privacy Policy</h1>
-      <p className="text-muted-foreground mt-2 text-sm">Last updated: August 2026</p>
+      <p className="text-muted-foreground mt-2 text-sm">Last updated: December 2026</p>
 
       <div className="mt-8 flex flex-col gap-6 text-sm leading-relaxed">
         <p>
@@ -54,11 +54,44 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section>
+          <h2 className="font-medium">Student accounts</h2>
+          <p className="mt-2">
+            If you create a student account, we confirm your phone number by asking you to send a
+            short code from your own WhatsApp. Your 4-digit PIN is stored only in scrambled
+            (hashed) form, so nobody at CAD Desk can read it. Your profile can hold your name,
+            email, qualification, skills, the courses you requested or joined, your internship and
+            job referral requests, and a photo if you add one. Your photo is stored in our
+            database storage and is visible to anyone who has its exact link, so only upload a
+            photo you are happy to share. You can change or remove any of these details from your
+            profile, or ask us to delete the whole account.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Cookies</h2>
+          <p className="mt-2">
+            We use one cookie to keep students signed in (it lasts up to 30 days, or until you log
+            out) and one for our staff login. We do not use advertising or tracking cookies.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Spam protection</h2>
+          <p className="mt-2">
+            To stop spam on the enquiry form, we keep a scrambled (hashed) version of the
+            internet address a form was sent from. It cannot be turned back into your address and
+            is used only to limit repeated submissions.
+          </p>
+        </section>
+
+        <section>
           <h2 className="font-medium">Data retention</h2>
           <p className="mt-2">
             We retain enquiry and registration records for as long as reasonably needed to respond
             to you, run our admissions process, and meet our own record-keeping needs, after which
-            it may be archived or deleted.
+            it may be archived or deleted. If you cancel a requested course from your profile, we
+            keep a short note of the cancellation on your enquiry. Sign-in codes and PIN links
+            expire on their own (codes after 24 hours, PIN links after 30 minutes).
           </p>
         </section>
 

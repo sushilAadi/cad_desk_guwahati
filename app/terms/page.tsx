@@ -10,7 +10,7 @@ export default function TermsOfServicePage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-2xl font-semibold tracking-tight">Terms of Service</h1>
-      <p className="text-muted-foreground mt-2 text-sm">Last updated: August 2026</p>
+      <p className="text-muted-foreground mt-2 text-sm">Last updated: December 2026</p>
 
       <div className="mt-8 flex flex-col gap-6 text-sm leading-relaxed">
         <p>
@@ -53,6 +53,18 @@ export default function TermsOfServicePage() {
             We aim to keep course information accurate, but course availability, curriculum, and
             schedules may change. Please confirm details with our counseling team before making
             decisions based solely on the WhatsApp assistant&apos;s responses.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Student accounts</h2>
+          <p className="mt-2">
+            A student account is for one person and is linked to your own phone number. Keep your
+            PIN private. A course shown as Requested is not a confirmed seat: batch, fees and
+            admission are confirmed only by our centre, after which the course shows as Learning.
+            You can cancel a requested course yourself; a joined course can only be changed by
+            contacting the centre. Internship and job referral requests are not a promise of
+            placement. We may block an account that is misused or that gives false details.
           </p>
         </section>
 
