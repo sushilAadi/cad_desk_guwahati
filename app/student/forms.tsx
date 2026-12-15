@@ -1,10 +1,10 @@
 "use client"
 
-import { useActionState, useEffect, useState } from "react"
+import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 import { useFormStatus } from "react-dom"
-import { Eye, EyeOff } from "lucide-react"
+import { Camera, Eye, EyeOff } from "lucide-react"
 
-import { firstTime, login, saveDetails, setPin, type Msg } from "./actions"
+import { firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const INPUT =
@@ -167,5 +167,66 @@ export function DetailsForm({ s }: { s: Details }) {
         <Note msg={msg} />
       </div>
     </form>
+  )
+}
+
+/** Shrinks any picked image to a ~600px JPEG in the browser, so uploads stay small on mobile data. */
+async function toJpeg(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file)
+  const scale = Math.min(1, 600 / Math.max(img.width, img.height))
+  const c = document.createElement("canvas")
+  c.width = Math.round(img.width * scale)
+  c.height = Math.round(img.height * scale)
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height)
+  return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("resize"))), "image/jpeg", 0.85))
+}
+
+export function PhotoCard({ url, initials, id }: { url: string | null; initials: string; id: string }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [state, send] = useActionState(uploadPhoto, {})
+  const [busy, start] = useTransition()
+  const [preview, setPreview] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const shown = preview ?? url
+
+  async function pick(f: File | undefined) {
+    if (!f) return
+    setErr(null)
+    try {
+      const blob = await toJpeg(f)
+      setPreview(URL.createObjectURL(blob))
+      const fd = new FormData()
+      fd.set("photo", new File([blob], "photo.jpg", { type: "image/jpeg" }))
+      start(() => send(fd))
+    } catch {
+      setErr("Could not read that photo. Try another one.")
+    }
+  }
+
+  return (
+    <div className="w-full max-w-[260px]">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        className="group relative grid aspect-[4/5] w-full place-items-center overflow-hidden rounded-2xl bg-ink text-paper shadow-sm"
+        aria-label={shown ? "Change photo" : "Add photo"}
+      >
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={shown} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <span className="font-[family-name:var(--font-display)] text-[96px] leading-none">{initials}</span>
+        )}
+        <span className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-lg bg-black/60 px-3 py-2 text-xs text-white">
+          <span className="font-mono">{id}</span>
+          <span className="flex items-center gap-1.5">
+            <Camera className="h-3.5 w-3.5" strokeWidth={1.75} />
+            {busy ? "Saving" : shown ? "Change" : "Add photo"}
+          </span>
+        </span>
+      </button>
+      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+      {(err || state.error) && <p className="mt-2 text-sm text-brand">{err || state.error}</p>}
+    </div>
   )
 }

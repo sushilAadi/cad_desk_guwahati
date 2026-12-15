@@ -12,6 +12,7 @@ import {
   newVerifyCode,
   normPhone,
   readPinLink,
+  saveStudentPhoto,
   startSession,
   studentId,
   spendPinLink,
@@ -132,4 +133,16 @@ export async function ask(step: keyof typeof STEPS) {
 export async function logout() {
   await endSession()
   redirect("/student")
+}
+
+export async function uploadPhoto(_: unknown, form: FormData): Promise<{ error?: string; ok?: boolean }> {
+  const me = await currentStudent()
+  if (!me) return { error: "Please log in again" }
+  const file = form.get("photo")
+  if (!(file instanceof File) || file.type !== "image/jpeg" || file.size === 0 || file.size > 1024 * 1024)
+    return { error: "Pick a photo (JPG or PNG)" }
+  const error = await saveStudentPhoto(me.id, file)
+  if (error) return { error }
+  revalidatePath("/student")
+  return { ok: true }
 }

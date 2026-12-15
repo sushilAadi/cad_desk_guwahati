@@ -1,8 +1,8 @@
 import { ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
 
-import { currentStudent, studentId } from "@/lib/student"
+import { currentStudent, studentId, studentPhoto } from "@/lib/student"
 import { ask, logout } from "./actions"
-import { DetailsForm, LoginPanel } from "./forms"
+import { DetailsForm, LoginPanel, PhotoCard } from "./forms"
 
 const CELL = "border-line p-6 sm:p-8"
 const LABEL = "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink"
@@ -48,6 +48,7 @@ export default async function StudentPage() {
     )
   }
 
+  const photo = await studentPhoto(me.id)
   const first = me.name.split(/\s+/)[0]!.toLowerCase()
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 
@@ -101,10 +102,7 @@ export default async function StudentPage() {
         </div>
 
         <div className={`${CELL} grid place-items-center border-b md:border-r`}>
-          <div className="relative grid aspect-[4/5] w-full max-w-[260px] place-items-center rounded-2xl bg-ink text-paper shadow-sm">
-            <span className="font-[family-name:var(--font-display)] text-[96px] leading-none">{initials(me.name)}</span>
-            <span className="absolute bottom-4 left-4 font-mono text-xs text-paper/70">{studentId(me.code)}</span>
-          </div>
+          <PhotoCard url={photo} initials={initials(me.name)} id={studentId(me.code)} />
         </div>
 
         <div className={`${CELL} space-y-3 border-b bg-[radial-gradient(var(--color-line)_1px,transparent_1px)] [background-size:16px_16px]`}>

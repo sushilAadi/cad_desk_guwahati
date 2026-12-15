@@ -197,3 +197,27 @@ export async function studentWhatsAppReply(from: string, text: string, waName: s
 
   return null
 }
+
+const PHOTO_BUCKET = "student-photos"
+
+/** Public URL of the student's photo, or null if none uploaded. Path is always `<id>.jpg`. */
+export async function studentPhoto(id: string): Promise<string | null> {
+  const db = getSupabaseAdmin()
+  if (!db) return null
+  const { data } = await db.storage.from(PHOTO_BUCKET).list("", { search: `${id}.jpg`, limit: 1 })
+  const f = data?.[0]
+  if (!f) return null
+  const v = new Date(f.updated_at ?? Date.now()).getTime()
+  return `${db.storage.from(PHOTO_BUCKET).getPublicUrl(f.name).data.publicUrl}?v=${v}`
+}
+
+export async function saveStudentPhoto(id: string, file: File): Promise<string | null> {
+  const db = getSupabaseAdmin()
+  if (!db) return "Photo upload is not available right now"
+  // bucket is created on first use; "already exists" is fine
+  await db.storage.createBucket(PHOTO_BUCKET, { public: true, fileSizeLimit: 1024 * 1024, allowedMimeTypes: ["image/jpeg"] })
+  const { error } = await db.storage
+    .from(PHOTO_BUCKET)
+    .upload(`${id}.jpg`, Buffer.from(await file.arrayBuffer()), { contentType: "image/jpeg", upsert: true })
+  return error ? "Could not save the photo. Try again." : null
+}
