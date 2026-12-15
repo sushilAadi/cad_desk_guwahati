@@ -7,6 +7,9 @@ export const metadata: Metadata = {
 }
 
 export default function PrivacyPolicyPage() {
+  // only mentioned once the IDs are set in Vercel, so the policy never claims tracking we don't do (or hides it)
+  const ga = !!process.env.NEXT_PUBLIC_GA_ID
+  const pixel = !!process.env.NEXT_PUBLIC_META_PIXEL_ID
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
       <h1 className="text-2xl font-semibold tracking-tight">Privacy Policy</h1>
@@ -27,7 +30,8 @@ export default function PrivacyPolicyPage() {
             or category you&apos;re interested in, and the content of your messages. If you use our
             website enquiry form, we collect your name, phone number, email (if you give it),
             qualification, the courses you choose, how you heard about us, your preferred mode
-            (classroom or online) and your message. If you register for a course in person, we
+            (classroom or online), your message, the day and time you pick for a free demo class,
+            and a friend&apos;s referral code if you enter one. If you register for a course in person, we
             collect the details required for enrollment (name, date of birth, contact address,
             qualification, and related admission records). If you join a course, we also keep any
             fee amount due and its date, when we sent you reminders, and when a fee was marked
@@ -40,7 +44,9 @@ export default function PrivacyPolicyPage() {
           <p className="mt-2">
             We use this information to respond to your course enquiries, answer questions about
             our programs, follow up with a callback when requested, and, if you enroll, to manage
-            your registration. We do not display or quote course fees over WhatsApp — fee and
+            your registration. If you did not join, we may send you one WhatsApp message when a
+            new batch of your course starts. We send it only once. We do
+            not display or quote course fees over WhatsApp — fee and
             scholarship details are shared personally during counseling at our Noonmati centre.
           </p>
         </section>
@@ -67,6 +73,8 @@ export default function PrivacyPolicyPage() {
             <li>Google sign-in: only for our staff login.</li>
             <li>Supabase: our database and file storage.</li>
             <li>Vercel: hosts this website.</li>
+            {ga ? <li>Google Analytics: counts visits and enquiries on our public pages so we know which pages and ads work.</li> : null}
+            {pixel ? <li>Meta Pixel: tells Meta when someone sends an enquiry after seeing our Facebook or Instagram ad, so we can measure our ads.</li> : null}
           </ul>
           <p className="mt-2">Some of these providers may store data outside India.</p>
         </section>
@@ -109,7 +117,10 @@ export default function PrivacyPolicyPage() {
           <h2 className="font-medium">Cookies</h2>
           <p className="mt-2">
             We use one cookie to keep students signed in (it lasts up to 30 days, or until you log
-            out) and one for our staff login. We do not use advertising or tracking cookies.
+            out) and one for our staff login.{" "}
+            {ga || pixel
+              ? `On our public pages, ${[ga && "Google Analytics", pixel && "Meta Pixel"].filter(Boolean).join(" and ")} also set${ga && pixel ? "" : "s"} cookies to count visits and measure our ads. They are not used on the student or staff pages, and we never send them your name or phone number. You can block them in your browser settings.`
+              : "We do not use advertising or tracking cookies."}
           </p>
         </section>
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, CalendarClock, CheckCircle2, ChevronDown, GraduationCap, Search, X } from "lucide-react"
@@ -8,6 +8,7 @@ import { DEMO_DAYS_AHEAD, DEMO_SLOTS } from "@/lib/followup"
 import { istDatePlus } from "@/lib/reminders"
 import { submitEnquiry, type EnquiryState } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
+import { trackLead } from "@/components/analytics"
 
 type Course = { id: string; title: string }
 type Group = { category: string; courses: Course[] }
@@ -99,6 +100,10 @@ function EnquiryFormInner({
 
   const [picked, setPicked] = useState<string[]>(initialCourses)
   const [type, setType] = useState<string>(v?.type ?? initialType)
+  // count a sent enquiry in Google Analytics / Meta Pixel (if they are switched on)
+  useEffect(() => {
+    if (state?.ok) trackLead(state.type)
+  }, [state])
   const [query, setQuery] = useState("")
   const [tab, setTab] = useState(() => groups.find((g) => g.courses.some((c) => initialCourses.includes(c.id)))?.category ?? groups[0]?.category ?? "")
   // set once, when the form first shows; the server rejects a form "filled" in under a few seconds

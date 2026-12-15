@@ -6,6 +6,7 @@ import "./globals.css";
 import { Agentation } from "agentation";
 import { SITE_URL } from "@/lib/site";
 import { CrosshairSections } from "@/components/crosshair-sections";
+import { Analytics } from "@/components/analytics";
 
 const plexSans = Geist({
   variable: "--font-plex-sans",
@@ -91,6 +92,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">{children}
         <CrosshairSections />
+        <Analytics />
         {process.env.NODE_ENV === "development" && <Agentation />}
       </body>
     </html>
