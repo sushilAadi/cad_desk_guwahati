@@ -26,19 +26,6 @@ export const publicName = (full: string) => {
 }
 const splitSkills = (s: string | null) => (s ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 8)
 
-// ---- dev-only sample students, so the page can be tried with a full list. Never used on the live site. ----
-const MOCK_NAMES = ["Aarav Das", "Priya Bora", "Rohan Kalita", "Ananya Sharma", "Kabir Baruah", "Isha Gogoi", "Arjun Deka", "Meera Saikia", "Vivaan Nath", "Diya Choudhury", "Aditya Hazarika", "Sneha Talukdar", "Reyansh Bhuyan", "Tanvi Medhi", "Ishaan Phukan", "Riya Dutta", "Kunal Rabha", "Pooja Barman", "Nikhil Bordoloi", "Anjali Mahanta", "Siddharth Sarma", "Kavya Kakati", "Manav Goswami", "Nisha Borah", "Yash Patowary", "Simran Khound", "Dev Hussain", "Bhavna Konwar", "Rahul Ali", "Trisha Baishya"]
-const MOCK_COURSES = ["AutoCAD", "Revit Architecture", "3ds Max", "SolidWorks", "CATIA", "STAAD Pro", "ETABS", "SketchUp", "Fusion 360", "Adobe Photoshop"]
-const MOCK_SKILLS = ["AutoCAD", "Revit", "SketchUp", "3ds Max", "SolidWorks", "CATIA", "Fusion 360", "STAAD Pro", "ETABS", "Photoshop", "V-Ray", "Lumion"]
-const MOCK: HireCard[] = MOCK_NAMES.map((n, i) => ({
-  id: studentId(9001 + i),
-  name: publicName(n),
-  course: MOCK_COURSES[i % MOCK_COURSES.length]!,
-  skills: [0, 3, 7].map((k) => MOCK_SKILLS[(i + k) % MOCK_SKILLS.length]!).filter((v, j, a) => a.indexOf(v) === j),
-  photo: null,
-}))
-const useMock = process.env.NODE_ENV !== "production"
-
 /** One page of approved job-referral students. Search runs in the database (indexed, see migration 20261216_hire_search). */
 export async function searchHire(q: string, page: number): Promise<HirePage> {
   const terms = hireTerms(q)
@@ -60,14 +47,7 @@ export async function searchHire(q: string, page: number): Promise<HirePage> {
     const photos = await photoMap(db, rows.map((s) => s.id))
     real = rows.map((s) => ({ id: studentId(s.code), name: publicName(s.name), course: s.course, skills: splitSkills(s.skills), photo: photos.get(s.id) ?? null }))
   }
-  if (!useMock) return { cards: real, total, more: from + real.length < total }
-
-  // dev: real students first, then the samples, paged together
-  const mock = terms.length ? MOCK.filter((c) => terms.some((t) => [c.course ?? "", ...c.skills].join(" ").toLowerCase().includes(t))) : MOCK
-  const all = total + mock.length
-  const mockFrom = Math.max(0, from - total)
-  const cards = [...real, ...mock.slice(mockFrom, mockFrom + HIRE_PAGE_SIZE - real.length)]
-  return { cards, total: all, more: from + cards.length < all }
+  return { cards: real, total, more: from + real.length < total }
 }
 
 /** Photo URLs for one page in a single storage call (not one call per student). */
