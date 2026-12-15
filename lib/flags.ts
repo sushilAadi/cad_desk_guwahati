@@ -7,7 +7,7 @@ export const FLAGS = {
   ask_fee: { label: "Ask for fees", help: "Shows the 'Ask for fees' button on course pages" },
   internship: { label: "Internship", help: "Highlights internships in the top bar, home page and course pages" },
   job_help: { label: "Job referrals", help: "Highlights job referrals in the top bar, home page and course pages" },
-  whatsapp_bot: { label: "WhatsApp auto-reply bot", help: "When on, the website replies automatically to messages on 86382 70013. Keep off to reply yourself from the phone", defaultOff: true },
+  whatsapp_bot: { label: "WhatsApp auto-reply bot", help: "Your WhatsApp on the phone works normally either way. Off: the website only reads messages (for student verification) and never replies. On: the website also sends an automatic bot reply to everyone who messages 86382 70013", defaultOff: true },
 } as const
 
 export type FlagKey = keyof typeof FLAGS
