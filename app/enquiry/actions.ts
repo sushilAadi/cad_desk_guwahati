@@ -115,7 +115,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   // The same number twice in ten minutes is a double click or a retry, not a second enquiry.
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
-  const { data: recent } = await supabase.from("enquiries").select("id").eq("phone", phone).eq("channel", "Website").gte("created_at", since).limit(1)
+  const { data: recent } = await supabase.from("enquiries").select("id").eq("phone", phone).eq("channel", "Website").eq("request_type", values.type).not("sources", "cs", '{"Student login"}').gte("created_at", since).limit(1)
   if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await newVerifyCode(phone) }
 
   // Bulk booking guard, shared by every server (the in-memory one above is per instance):
@@ -124,12 +124,12 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
   const [byIp, byPhone] = await Promise.all([
     supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", hourAgo),
-    supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone).eq("channel", "Website").gte("created_at", dayAgo),
+    supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone).eq("channel", "Website").not("sources", "cs", '{"Student login"}').gte("created_at", dayAgo),
   ])
   if ((byIp.count ?? 0) >= 20) {
     return { ok: false, errors: {}, values, message: `Too many requests from this connection. Please call us on ${SITE_CONTACT_PHONE_DISPLAY}.` }
   }
-  if ((byPhone.count ?? 0) >= 3) return { ok: true, name: values.name, phone: mobile, type: values.type } // already have them; store nothing more
+  if ((byPhone.count ?? 0) >= 3) return { ok: false, errors: {}, values, message: `We already have 3 requests from this number today. Our team will call you, or call us on ${SITE_CONTACT_PHONE_DISPLAY}.` }
 
   // enquiries has no columns for these, so they go in one readable note line for the counsellor.
   const note = [
