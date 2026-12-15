@@ -6,6 +6,7 @@ import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
 import { SITE_CONTACT_PHONE, SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 import { getFlags } from "@/lib/flags"
 import { EnquiryForm } from "./enquiry-form"
+import { currentStudent } from "@/lib/student"
 
 export const metadata: Metadata = {
   title: "Enquire or register",
@@ -30,6 +31,8 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
   const wanted = [sp.course].flat().filter((s): s is string => !!s)
   const initialCourses = courses.filter((c) => wanted.includes(slugs.get(c.id) ?? "")).map((c) => c.id).slice(0, 10)
   const flags = await getFlags()
+  const st = await currentStudent()
+  const me = st && { name: st.name, phone: st.phone.slice(2), email: st.email ?? "", qualification: st.qualification ?? "" }
   const initialType =
     sp.type === "register" ? "register"
     : sp.type === "demo" && flags.demo_class ? "demo"
@@ -62,6 +65,7 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
               internshipEnabled={flags.internship}
               jobEnabled={flags.job_help}
               from={from}
+              me={me}
               initialCourses={initialCourses}
               phoneDisplay={SITE_CONTACT_PHONE_DISPLAY}
               whatsappHref={whatsappHref}

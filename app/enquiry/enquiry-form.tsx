@@ -75,6 +75,7 @@ function EnquiryFormInner({
   internshipEnabled,
   jobEnabled,
   from,
+  me,
 }: {
   groups: Group[]
   initialType: "enquiry" | "register" | "demo" | "internship" | "job"
@@ -82,6 +83,8 @@ function EnquiryFormInner({
   internshipEnabled: boolean
   jobEnabled: boolean
   from: string
+  /** logged-in student: fills in their details */
+  me?: { name: string; phone: string; email: string; qualification: string } | null
   initialCourses: string[]
   phoneDisplay: string
   whatsappHref: string
@@ -197,20 +200,20 @@ function EnquiryFormInner({
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="name" className={LABEL}>Student&apos;s name <span className="text-brand">*</span></label>
-            <input id="name" name="name" type="text" autoComplete="name" defaultValue={v?.name} aria-invalid={!!err.name} aria-describedby={err.name ? "name-err" : undefined} className={INPUT} />
+            <input id="name" name="name" type="text" autoComplete="name" defaultValue={v?.name ?? me?.name} aria-invalid={!!err.name} aria-describedby={err.name ? "name-err" : undefined} className={INPUT} />
             <Err id="name-err">{err.name}</Err>
           </div>
           <div>
             <label htmlFor="phone" className={LABEL}>Mobile number <span className="text-brand">*</span></label>
             <div className="relative">
               <span aria-hidden className="pointer-events-none absolute left-3.5 top-[calc(0.375rem+0.8rem)] text-base text-ink-3">+91</span>
-              <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" defaultValue={v?.phone} aria-invalid={!!err.phone} aria-describedby={err.phone ? "phone-err" : "phone-hint"} className={`${INPUT} pl-12`} />
+              <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" defaultValue={v?.phone ?? me?.phone} readOnly={!!me} aria-invalid={!!err.phone} aria-describedby={err.phone ? "phone-err" : "phone-hint"} className={`${INPUT} pl-12`} />
             </div>
             {err.phone ? <Err id="phone-err">{err.phone}</Err> : <p id="phone-hint" className={HINT}>We will call or WhatsApp this number.</p>}
           </div>
           <div>
             <label htmlFor="email" className={LABEL}>Email <span className="font-normal text-ink-3">(optional)</span></label>
-            <input id="email" name="email" type="email" autoComplete="email" defaultValue={v?.email} aria-invalid={!!err.email} aria-describedby={err.email ? "email-err" : undefined} className={INPUT} />
+            <input id="email" name="email" type="email" autoComplete="email" defaultValue={v?.email ?? me?.email} aria-invalid={!!err.email} aria-describedby={err.email ? "email-err" : undefined} className={INPUT} />
             <Err id="email-err">{err.email}</Err>
           </div>
         </div>
@@ -317,7 +320,7 @@ function EnquiryFormInner({
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <label htmlFor="qualification" className={LABEL}>Current studies or qualification</label>
-              <input id="qualification" name="qualification" type="text" placeholder="e.g. 12th pass, B.Tech Civil" defaultValue={v?.qualification} className={INPUT} />
+              <input id="qualification" name="qualification" type="text" placeholder="e.g. 12th pass, B.Tech Civil" defaultValue={v?.qualification ?? me?.qualification} className={INPUT} />
             </div>
             <div>
               <label htmlFor="batch" className={LABEL}>Preferred batch</label>

@@ -89,9 +89,10 @@ export async function saveDetails(_: Msg, fd: FormData): Promise<Msg> {
     .update({
       name,
       email: email || null,
-      course: field(fd, "course") || null,
-      qualification: field(fd, "qualification") || null,
-      skills: field(fd, "skills", 300) || null,
+      // a blank box keeps what was saved before, so nothing is wiped by accident
+      course: field(fd, "course") || me.course,
+      qualification: field(fd, "qualification") || me.qualification,
+      skills: field(fd, "skills", 300) || me.skills,
       updated_at: new Date().toISOString(),
     })
     .eq("id", me.id)
