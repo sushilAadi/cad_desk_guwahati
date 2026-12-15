@@ -14,9 +14,9 @@ export function CrosshairSections() {
     const runs: { cancel(): void }[] = []
     let io: IntersectionObserver | undefined
     let dead = false
-    // Course detail pages play on load over everything in <main> (banner, side panel, modules).
+    // Course detail pages and the student page play on load over everything in <main> (banner, side panel, modules).
     // ponytail: costs LCP on these pages since the banner is covered at first paint; drop the flag if Core Web Vitals slip.
-    const eager = /^\/courses\/[^/]+$/.test(pathname)
+    const eager = /^\/courses\/[^/]+$/.test(pathname) || pathname === "/student"
     const start = () =>
       import("@/lib/crosshair-skeleton").then(({ crosshair }) => {
         if (dead) return
@@ -37,7 +37,7 @@ export function CrosshairSections() {
         const below = (el: Element) => eager || el.getBoundingClientRect().top + scrollY > innerHeight
         // Busy blocks are split until each piece is small enough (e.g. course grid -> each card).
         const pick = (el: Element): Element[] => (small(el) ? [el] : [...el.children].flatMap(pick))
-        document.querySelectorAll(eager ? "main > *" : "section").forEach((sec) => {
+        document.querySelectorAll(eager ? "main > :not([aria-hidden])" : "section").forEach((sec) => {
           pick(sec).filter((el) => el.querySelectorAll("*").length >= 3 && below(el)).forEach((el) => io!.observe(el))
         })
       })
