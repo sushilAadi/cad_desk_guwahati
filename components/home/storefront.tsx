@@ -99,6 +99,74 @@ function BookCard({ course, img, w, added, href, onToggle }: { course: PublicCou
   )
 }
 
+/**
+ * Endless strip that drifts on its own, pauses on hover, and can be dragged with the mouse (or swiped on touch).
+ * The list is rendered twice, so scrolling wraps at half the width. Clicks right after a drag are swallowed so
+ * dragging over a logo doesn't open its letter. Reduced-motion users get no drift, only manual scrolling.
+ */
+function useDragMarquee() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    let hover = false, down = false, moved = false, startX = 0, startLeft = 0, pos = el.scrollLeft, raf = 0
+    const wrap = () => {
+      const half = el.scrollWidth / 2
+      if (pos >= half) pos -= half
+      if (pos < 0) pos += half
+      el.scrollLeft = pos
+    }
+    let last = performance.now()
+    const tick = (now: number) => {
+      const dt = Math.min(now - last, 100) // ms; capped so a background tab doesn't jump on return
+      last = now
+      if (!still && !hover && !down) {
+        pos += dt * 0.03 // 30px a second on any screen refresh rate
+        wrap()
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return // touch uses native swipe scrolling
+      down = true; moved = false; startX = e.clientX; startLeft = pos = el.scrollLeft
+    }
+    const onMove = (e: PointerEvent) => {
+      if (!down) return
+      const dx = e.clientX - startX
+      if (!moved && Math.abs(dx) > 4) { moved = true; el.classList.add("dragging"); el.setPointerCapture(e.pointerId) }
+      if (moved) { pos = startLeft - dx; wrap() }
+    }
+    const onUp = () => { down = false; el.classList.remove("dragging") }
+    const onClick = (e: MouseEvent) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false } }
+    // keep in step with touch swipes and trackpads (ignore our own sub-pixel writes, which the browser rounds)
+    const onScroll = () => { if (!down && Math.abs(el.scrollLeft - pos) > 2) pos = el.scrollLeft }
+    const enter = () => (hover = true), leave = () => (hover = false)
+    el.addEventListener("pointerdown", onDown)
+    el.addEventListener("pointermove", onMove)
+    el.addEventListener("pointerup", onUp)
+    el.addEventListener("pointercancel", onUp)
+    el.addEventListener("click", onClick, true)
+    el.addEventListener("scroll", onScroll, { passive: true })
+    el.addEventListener("mouseenter", enter)
+    el.addEventListener("mouseleave", leave)
+    el.addEventListener("dragstart", (e) => e.preventDefault())
+    return () => {
+      cancelAnimationFrame(raf)
+      el.removeEventListener("pointerdown", onDown)
+      el.removeEventListener("pointermove", onMove)
+      el.removeEventListener("pointerup", onUp)
+      el.removeEventListener("pointercancel", onUp)
+      el.removeEventListener("click", onClick, true)
+      el.removeEventListener("scroll", onScroll)
+      el.removeEventListener("mouseenter", enter)
+      el.removeEventListener("mouseleave", leave)
+    }
+  }, [])
+  return ref
+}
+
 /** A university tile. Hovering any tile reports it so a popover can show; with a letter it is also a link to the full letter. */
 function UniTile({ u, className, children, onPeek }: { u: University; className: string; children: React.ReactNode; onPeek: (p: { id: string; x: number; y: number } | null) => void }) {
   const show = (e: React.SyntheticEvent<HTMLElement>) => {
@@ -373,6 +441,7 @@ function StickyBar({ target, title, index, total, dark = false, size = "clamp(26
 
 export function Storefront({ groups, universities = [], mode = "home" }: { groups: Groups; universities?: University[]; mode?: "home" | "catalogue" }) {
   const UNIVERSITIES = universities
+  const uniStrip = useDragMarquee()
   const page = mode === "catalogue" // /courses: just the catalogue, centred
 
   const all = groups.flatMap((g) => g.courses)
@@ -515,7 +584,7 @@ export function Storefront({ groups, universities = [], mode = "home" }: { group
           </h2>
           <ScrollRevealText end={0.5} text="We have trained students at these universities and received letters of appreciation." className="max-w-[38ch] text-base leading-7 text-ink-2" />
         </div>
-        <div data-rule className="uni-marquee mt-8 overflow-hidden border-y border-line py-6 lg:mt-10">
+        <div ref={uniStrip} data-rule className="uni-marquee mt-8 border-y border-line py-6 lg:mt-10">
           <ul className="uni-track flex w-max items-center">
             {[...UNIVERSITIES, ...UNIVERSITIES].map((u, i) => (
               <li key={`${u.id}-${i}`} inert={i >= UNIVERSITIES.length || undefined} className="shrink-0">

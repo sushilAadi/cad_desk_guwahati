@@ -251,14 +251,9 @@ button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, [ro
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
-/* Universities strip: slow endless scroll, paused on hover, still for reduced-motion users */
-@keyframes uni-scroll {
-  to { transform: translateX(-50%); }
-}
-.uni-track { animation: uni-scroll 50s linear infinite; }
-.uni-marquee:hover .uni-track { animation-play-state: paused; }
+/* Universities strip: scrolled by useDragMarquee (auto-drift, mouse drag, touch swipe); scrollbar hidden */
+.uni-marquee { overflow-x: auto; scrollbar-width: none; cursor: grab; user-select: none; }
+.uni-marquee::-webkit-scrollbar { display: none; }
+.uni-marquee.dragging { cursor: grabbing; }
 .uni-marquee { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-@media (prefers-reduced-motion: reduce) {
-  .uni-track { animation: none; }
-  .uni-marquee { overflow-x: auto; }
-}
+

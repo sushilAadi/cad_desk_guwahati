@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, FileText, Pencil, Plus, Trash2, X } fr
 import { Button } from "@/components/ui/button"
 import type { UniversityRow } from "@/lib/universities"
 
+import { DropZone } from "./drop-zone"
 import { deleteUniversity, move, saveUniversity, setVisible, type SaveResult } from "./actions"
 
 const DISPLAY = "font-[family-name:var(--font-display)] uppercase tracking-[-0.01em]"
@@ -87,18 +88,11 @@ function IconButton({ label, children, danger, ...props }: React.ButtonHTMLAttri
 
 function UniversityForm({ row, onDone }: { row: UniversityRow | null; onDone: () => void }) {
   const [state, action, pending] = useActionState<SaveResult | null, FormData>(saveUniversity, null)
-  const [logoPreview, setLogoPreview] = useState(row?.logo_url ?? null)
-  const [letterPreview, setLetterPreview] = useState(row?.letter_url ?? null)
   const [dark, setDark] = useState(row?.logo_dark ?? false)
 
   useEffect(() => {
     if (state?.ok) onDone()
   }, [state, onDone])
-
-  const preview = (set: (u: string | null) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    set(f ? URL.createObjectURL(f) : null)
-  }
 
   return (
     <form action={action} className="bg-card flex flex-col gap-5 rounded-xl border p-6">
@@ -124,20 +118,21 @@ function UniversityForm({ row, onDone }: { row: UniversityRow | null; onDone: ()
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={row ? "Logo (upload to replace)" : "Logo"}>
-          <div className="flex items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {logoPreview ? <img src={logoPreview} alt="" className={`size-20 object-contain ${dark ? "rounded-full bg-[#1a2a4a] p-1.5" : "bg-white"}`} /> : null}
-            <input type="file" name="logo" accept="image/*" required={!row} onChange={preview(setLogoPreview)} className="text-sm" />
-          </div>
-        </Field>
-        <Field label="Appreciation letter (optional)">
-          <div className="flex items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {letterPreview ? <img src={letterPreview} alt="" className="h-24 w-auto border object-contain" /> : null}
-            <input type="file" name="letter" accept="image/*" onChange={preview(setLetterPreview)} className="text-sm" />
-          </div>
-        </Field>
+        <DropZone
+          name="logo"
+          label={row ? "Logo (drop a new one to replace)" : "Logo"}
+          hint="PNG, JPG or any image, up to 4 MB. Saved as lossless WebP."
+          current={row?.logo_url}
+          required={!row}
+          previewClassName={dark ? "rounded-full bg-[#1a2a4a] p-1.5" : "bg-white"}
+        />
+        <DropZone
+          name="letter"
+          label="Appreciation letter (optional)"
+          hint="A photo or scan, up to 4 MB. Saved as high-quality WebP."
+          current={row?.letter_url}
+          previewClassName="border"
+        />
       </div>
 
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

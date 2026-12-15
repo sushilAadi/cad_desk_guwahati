@@ -22,7 +22,7 @@ export default async function AdminLayout({
   if (!isAdminEmail(user?.email)) redirect("/login")
 
   return (
-    <div className="bg-background flex min-h-screen font-sans">
+    <div className="bg-background flex min-h-screen font-[family-name:var(--font-matangi)] [&_h1:not([class*=--font-display])]:font-[family-name:var(--font-matangi)] [&_h2:not([class*=--font-display])]:font-[family-name:var(--font-matangi)] [&_h3:not([class*=--font-display])]:font-[family-name:var(--font-matangi)]">
       <AppSidebar email={user!.email!} />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
