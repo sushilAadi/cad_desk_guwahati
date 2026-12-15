@@ -1,0 +1,149 @@
+"use client"
+
+import { useActionState, useState } from "react"
+import { useFormStatus } from "react-dom"
+import { MessageCircle } from "lucide-react"
+
+import { firstTime, login, saveDetails, setPin, type Msg } from "./actions"
+
+const INPUT =
+  "mt-1.5 block w-full rounded-lg border border-line bg-paper-card px-3.5 py-3 text-base text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-ink"
+const LABEL = "block text-sm font-medium text-ink"
+const WA = "918638270013"
+const waHref = (text: string) => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`
+
+function Submit({ children }: { children: React.ReactNode }) {
+  const { pending } = useFormStatus()
+  return (
+    <button disabled={pending} className="inline-flex h-11 items-center rounded-full bg-brand px-6 text-sm font-medium text-white transition-colors hover:bg-[#b42318] disabled:opacity-60">
+      {pending ? "Please wait" : children}
+    </button>
+  )
+}
+
+function Note({ msg }: { msg: Msg }) {
+  if (msg?.error) return <p role="alert" className="text-sm text-brand-deep">{msg.error}</p>
+  if (msg?.ok) return <p role="status" className="text-sm text-ink-2">{msg.ok}</p>
+  return null
+}
+
+function WhatsAppButton({ text, children }: { text: string; children: React.ReactNode }) {
+  return (
+    <a href={waHref(text)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#111] transition-colors hover:bg-[#1fb955]">
+      <MessageCircle className="h-4 w-4" strokeWidth={1.75} /> {children}
+    </a>
+  )
+}
+
+const PIN_PROPS = { inputMode: "numeric", pattern: "\\d{4}", maxLength: 4, autoComplete: "off", required: true } as const
+
+export function LoginPanel() {
+  const [tab, setTab] = useState<"login" | "first" | "forgot">("login")
+  const [msg, loginAction] = useActionState(login, null)
+  const [first, firstAction] = useActionState(firstTime, null)
+
+  return (
+    <div className="rounded-2xl border border-line bg-paper-card p-6 sm:p-8">
+      <div role="tablist" className="flex gap-1 rounded-full border border-line p-1 text-sm">
+        {([["login", "Log in"], ["first", "First time here"], ["forgot", "Forgot PIN"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1 rounded-full px-3 py-2 text-ink-2 transition-colors aria-selected:bg-ink aria-selected:text-paper">
+            {l}
+          </button>
+        ))}
+      </div>
+
+      {tab === "login" && (
+        <form action={loginAction} className="mt-6 space-y-4">
+          <label className={LABEL}>
+            Phone number
+            <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={INPUT} />
+          </label>
+          <label className={LABEL}>
+            4-digit PIN
+            <input name="pin" type="password" {...PIN_PROPS} className={INPUT} />
+          </label>
+          <Note msg={msg} />
+          <Submit>Log in</Submit>
+        </form>
+      )}
+
+      {tab === "first" && (
+        <div className="mt-6 space-y-4">
+          {first?.code ? (
+            <>
+              <p className="text-sm leading-6 text-ink-2">
+                Tap the button and press Send in WhatsApp, from this same number. We reply with a link to set your PIN. Code: CDG {first.code}
+              </p>
+              <WhatsAppButton text={`Verify CDG ${first.code}`}>Verify on WhatsApp</WhatsAppButton>
+            </>
+          ) : (
+            <form action={firstAction} className="space-y-4">
+              <p className="text-sm leading-6 text-ink-2">We check your number on WhatsApp. No password to remember, just a 4-digit PIN you choose.</p>
+              <label className={LABEL}>
+                Your WhatsApp number
+                <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={INPUT} />
+              </label>
+              <Note msg={first} />
+              <Submit>Continue</Submit>
+            </form>
+          )}
+        </div>
+      )}
+
+      {tab === "forgot" && (
+        <div className="mt-6 space-y-4">
+          <p className="text-sm leading-6 text-ink-2">
+            Send &quot;Reset my PIN&quot; to +91 86382 70013 from your registered number. We reply in a few seconds with a link to set a new PIN.
+          </p>
+          <WhatsAppButton text="Reset my PIN">Reset on WhatsApp</WhatsAppButton>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PinForm({ token }: { token: string }) {
+  const [msg, action] = useActionState(setPin.bind(null, token), null)
+  return (
+    <form action={action} className="space-y-4 rounded-2xl border border-line bg-paper-card p-6 sm:p-8">
+      <label className={LABEL}>
+        New 4-digit PIN
+        <input name="pin" type="password" {...PIN_PROPS} className={INPUT} />
+      </label>
+      <label className={LABEL}>
+        Type it again
+        <input name="pin2" type="password" {...PIN_PROPS} className={INPUT} />
+      </label>
+      <Note msg={msg} />
+      <Submit>Save PIN</Submit>
+    </form>
+  )
+}
+
+type Details = { name: string; email: string | null; course: string | null; qualification: string | null; skills: string | null }
+
+export function DetailsForm({ s }: { s: Details }) {
+  const [msg, action] = useActionState(saveDetails, null)
+  const row = (name: keyof Details, label: string, type = "text") => (
+    <label className={LABEL}>
+      {label}
+      <input name={name} type={type} defaultValue={s[name] ?? ""} className={INPUT} />
+    </label>
+  )
+  return (
+    <form action={action} className="grid gap-4 sm:grid-cols-2">
+      {row("name", "Name")}
+      {row("email", "Email", "email")}
+      {row("course", "Course")}
+      {row("qualification", "Qualification")}
+      <label className={`${LABEL} sm:col-span-2`}>
+        Skills
+        <textarea name="skills" rows={3} defaultValue={s.skills ?? ""} placeholder="AutoCAD, Revit, 3ds Max" className={INPUT} />
+      </label>
+      <div className="flex items-center gap-4 sm:col-span-2">
+        <Submit>Save details</Submit>
+        <Note msg={msg} />
+      </div>
+    </form>
+  )
+}

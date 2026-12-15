@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
+  UserCheck,
   Users,
 } from "lucide-react"
 
@@ -15,11 +16,12 @@ import { cn } from "@/lib/utils"
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/leads", label: "Leads", icon: Users },
+  { href: "/admin/students", label: "Students", icon: UserCheck },
   { href: "/admin/universities", label: "Universities", icon: GraduationCap },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 
-export function AppSidebar({ email }: { email: string }) {
+export function AppSidebar({ email, studentRequests = 0 }: { email: string; studentRequests?: number }) {
   const pathname = usePathname()
 
   return (
@@ -54,6 +56,11 @@ export function AppSidebar({ email }: { email: string }) {
             >
               <Icon className="size-4" />
               {item.label}
+              {item.href === "/admin/students" && studentRequests > 0 && (
+                <span className="bg-primary text-primary-foreground ml-auto rounded-full px-1.5 text-xs tabular-nums" aria-label={`${studentRequests} requests waiting`}>
+                  {studentRequests}
+                </span>
+              )}
             </Link>
           )
         })}

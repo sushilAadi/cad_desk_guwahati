@@ -6,6 +6,7 @@ import { getFlags } from "@/lib/flags"
 import { getPublicCourses } from "@/lib/public-courses"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
+import { newVerifyCode } from "@/lib/student"
 
 export type EnquiryValues = {
   type: string
@@ -21,7 +22,7 @@ export type EnquiryValues = {
 }
 
 export type EnquiryState =
-  | { ok: true; name: string; phone: string; type: string }
+  | { ok: true; name: string; phone: string; type: string; verify?: string | null }
   | { ok: false; errors: Record<string, string>; values: EnquiryValues; message?: string }
   | null
 
@@ -34,7 +35,7 @@ const HEARD = ["News Paper", "TV/Banners", "Presentations", "Social media", "Fri
 // defence against a flood from one address; move to Upstash/Redis if the form is ever hammered.
 const hits = new Map<string, { n: number; since: number }>()
 const WINDOW_MS = 15 * 60 * 1000
-const MAX_PER_WINDOW = 5
+const MAX_PER_WINDOW = 20 // shared college / hostel Wi-Fi sends many students from one address
 
 function tooMany(ip: string) {
   const now = Date.now()
@@ -115,17 +116,17 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   // The same number twice in ten minutes is a double click or a retry, not a second enquiry.
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { data: recent } = await supabase.from("enquiries").select("id").eq("phone", phone).eq("channel", "Website").gte("created_at", since).limit(1)
-  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type }
+  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await newVerifyCode(phone) }
 
   // Bulk booking guard, shared by every server (the in-memory one above is per instance):
-  // at most 5 forms an hour from one connection, and 3 a day for one phone number.
+  // at most 20 forms an hour from one connection, and 3 a day for one phone number.
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
   const [byIp, byPhone] = await Promise.all([
     supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", hourAgo),
     supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone).eq("channel", "Website").gte("created_at", dayAgo),
   ])
-  if ((byIp.count ?? 0) >= 5) {
+  if ((byIp.count ?? 0) >= 20) {
     return { ok: false, errors: {}, values, message: `Too many requests from this connection. Please call us on ${SITE_CONTACT_PHONE_DISPLAY}.` }
   }
   if ((byPhone.count ?? 0) >= 3) return { ok: true, name: values.name, phone: mobile, type: values.type } // already have them; store nothing more
@@ -139,7 +140,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     .filter(Boolean)
     .join(" | ")
 
-  const { error } = await supabase.from("enquiries").insert({
+  const { data: saved, error } = await supabase.from("enquiries").insert({
     phone,
     channel: "Website",
     status: "New",
@@ -155,12 +156,13 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     batch_time: values.batch || null,
     email: values.email || null,
     escalation_note: note,
-  })
+  }).select("id").single()
 
   if (error) {
     console.error("[enquiry-form] insert failed:", error.code, error.message) // no personal details in the log
     return failed
   }
 
-  return { ok: true, name: values.name, phone: mobile, type: values.type }
+  // Lets them make a student login in one tap: send "Verify CDG 1234" on WhatsApp.
+  return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await newVerifyCode(phone, saved?.id ?? null) }
 }

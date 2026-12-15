@@ -22,6 +22,7 @@ import { downloadAndStoreWhatsAppMedia } from "@/lib/whatsapp/media"
 import { recordPaymentSubmission } from "@/lib/whatsapp/registrations"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { getFlags } from "@/lib/flags"
+import { studentWhatsAppReply } from "@/lib/student"
 
 export const dynamic = "force-dynamic"
 
@@ -134,6 +135,18 @@ async function handleWebhookPayload(payload: WhatsAppWebhookPayload) {
         continue
       }
       const conversationId = conversation.id
+
+      // Student login messages ("Verify CDG 1234", "Reset my PIN") are answered even with the bot off.
+      if (message.type === "text" && message.text?.body) {
+        const studentReply = await studentWhatsAppReply(message.from, message.text.body, waName)
+        if (studentReply) {
+          await appendMessage(conversationId, "user", message.text.body, message.id)
+          const replyId = await appendMessage(conversationId, "assistant", studentReply.replace(/https?:\/\/\S+/, "[link]"))
+          const sent = await sendWhatsAppText(message.from, studentReply)
+          if (replyId) await recordSendResult(replyId, sent)
+          continue
+        }
+      }
 
       // Bot off: only record the message, never reply -- the admin answers from the phone app.
       if (!botOn) {

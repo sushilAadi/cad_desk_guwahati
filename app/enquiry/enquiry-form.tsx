@@ -22,6 +22,7 @@ const CHIP =
 
 const OPTION =
   "flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-2.5 transition-colors hover:border-ink/40 has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
+const verifyHref = (code: string) => `https://wa.me/918638270013?text=${encodeURIComponent(`Verify CDG ${code}`)}`
 const RADIO = "h-4 w-4 shrink-0 accent-[#d92d20]"
 
 // same rules as actions.ts, so people see a problem when they leave a field instead of after sending
@@ -139,6 +140,18 @@ function EnquiryFormInner({
             <MessageCircle className="h-4 w-4" strokeWidth={1.75} /> Chat on WhatsApp
           </a>
         </div>
+        {state.verify && (
+          <div className="mt-8 rounded-xl border border-line bg-paper-card p-5">
+            <h3 className="text-base font-semibold text-ink">Create your student login</h3>
+            <p className="mt-1 text-sm leading-6 text-ink-2">
+              Optional. Track your internship and job referrals later. Tap the button, then press Send in WhatsApp. We reply with a link to set your 4-digit PIN.
+            </p>
+            <a href={verifyHref(state.verify)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#111] transition-colors hover:bg-[#1fb955]">
+              <MessageCircle className="h-4 w-4" strokeWidth={1.75} /> Verify on WhatsApp
+            </a>
+            <p className="mt-2 text-sm text-ink-3">Send it from this same number. Code: CDG {state.verify}</p>
+          </div>
+        )}
         <p className="mt-6 text-sm text-ink-3">Need us sooner? Call {phoneDisplay}.</p>
       </div>
     )

@@ -1,0 +1,199 @@
+import "server-only"
+import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto"
+import { cookies } from "next/headers"
+
+import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { SITE_URL } from "@/lib/site"
+
+export const SESSION_COOKIE = "cd_student"
+const SESSION_DAYS = 30
+const LINK_MINUTES = 30
+const VERIFY_HOURS = 24
+
+export type Student = {
+  id: string
+  code: number
+  phone: string
+  name: string
+  email: string | null
+  course: string | null
+  qualification: string | null
+  skills: string | null
+  is_external: boolean
+  status: "pending" | "active" | "blocked"
+  internship: "none" | "requested" | "doing" | "done_requested" | "done"
+  job: "none" | "requested" | "yes" | "no"
+  created_at: string
+}
+
+export const STUDENT_FIELDS = "id, code, phone, name, email, course, qualification, skills, is_external, status, internship, job, created_at"
+
+export const studentId = (code: number) => `CDG-${String(code).padStart(4, "0")}`
+const sha = (s: string) => createHash("sha256").update(s).digest("hex")
+
+/** "91" + 10 digits, the same shape WhatsApp and the enquiry form use. */
+export function normPhone(raw: string): string | null {
+  let d = raw.replace(/\D/g, "")
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2)
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1)
+  return /^[6-9]\d{9}$/.test(d) ? `91${d}` : null
+}
+
+export function hashPin(pin: string) {
+  const salt = randomBytes(16).toString("hex")
+  return `${salt}:${scryptSync(pin, salt, 32).toString("hex")}`
+}
+
+export function checkPin(pin: string, stored: string | null) {
+  if (!stored) return false
+  const [salt, hash] = stored.split(":")
+  const a = Buffer.from(hash, "hex")
+  const b = scryptSync(pin, salt, 32)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+/** One-time set-PIN link, 30 minutes. Older unused links for the student stop working. */
+export async function newPinLink(studentIdValue: string) {
+  const db = getSupabaseAdmin()!
+  await db.from("student_links").update({ used_at: new Date().toISOString() }).eq("student_id", studentIdValue).is("used_at", null)
+  const token = randomBytes(24).toString("base64url")
+  await db.from("student_links").insert({
+    token_hash: sha(token),
+    student_id: studentIdValue,
+    expires_at: new Date(Date.now() + LINK_MINUTES * 60_000).toISOString(),
+  })
+  return `${SITE_URL}/student/pin/${token}`
+}
+
+/** Valid, unused link -> student id. Does not use it up. */
+export async function readPinLink(token: string) {
+  const { data } = await getSupabaseAdmin()!
+    .from("student_links")
+    .select("student_id, expires_at, used_at")
+    .eq("token_hash", sha(token))
+    .maybeSingle()
+  if (!data || data.used_at || new Date(data.expires_at) < new Date()) return null
+  return data.student_id as string
+}
+
+export async function spendPinLink(token: string) {
+  await getSupabaseAdmin()!.from("student_links").update({ used_at: new Date().toISOString() }).eq("token_hash", sha(token))
+}
+
+/** 4-digit code the student sends as "Verify CDG 1234" from their own WhatsApp. */
+export async function newVerifyCode(phone: string, enquiryId: string | null = null) {
+  const db = getSupabaseAdmin()!
+  const now = new Date().toISOString()
+  for (let i = 0; i < 6; i++) {
+    const code = String(randomInt(1000, 10000))
+    await db.from("student_verify").delete().eq("code", code).or(`used_at.not.is.null,expires_at.lt.${now}`)
+    const { error } = await db.from("student_verify").insert({
+      code,
+      phone,
+      enquiry_id: enquiryId,
+      expires_at: new Date(Date.now() + VERIFY_HOURS * 3600_000).toISOString(),
+    })
+    if (!error) return code
+  }
+  return null
+}
+
+export function verifyWhatsAppHref(code: string) {
+  const to = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "918638270013"
+  return `https://wa.me/${to}?text=${encodeURIComponent(`Verify CDG ${code}`)}`
+}
+
+export async function startSession(id: string) {
+  const token = randomBytes(32).toString("base64url")
+  await getSupabaseAdmin()!.from("student_sessions").insert({
+    token_hash: sha(token),
+    student_id: id,
+    expires_at: new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString(),
+  })
+  ;(await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_DAYS * 86400,
+  })
+}
+
+export async function endSession() {
+  const jar = await cookies()
+  const token = jar.get(SESSION_COOKIE)?.value
+  if (token) await getSupabaseAdmin()?.from("student_sessions").delete().eq("token_hash", sha(token))
+  jar.delete(SESSION_COOKIE)
+}
+
+export async function currentStudent(): Promise<Student | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value
+  const db = getSupabaseAdmin()
+  if (!token || !db) return null
+  const { data: s } = await db.from("student_sessions").select("student_id, expires_at").eq("token_hash", sha(token)).maybeSingle()
+  if (!s || new Date(s.expires_at) < new Date()) return null
+  const { data } = await db.from("students").select(STUDENT_FIELDS).eq("id", s.student_id).maybeSingle()
+  return data && data.status !== "blocked" ? (data as Student) : null
+}
+
+/**
+ * WhatsApp messages the website answers even with the bot off:
+ * "Verify CDG 1234" (creates the login, sends a set-PIN link) and "Reset my PIN".
+ * Replies are free: the student messaged first. Returns the reply text, or null to stay silent.
+ */
+export async function studentWhatsAppReply(from: string, text: string, waName: string | null): Promise<string | null> {
+  const db = getSupabaseAdmin()
+  if (!db) return null
+  const phone = normPhone(from)
+  if (!phone) return null
+
+  const verify = text.match(/verify\s*cdg\s*(\d{4})/i)
+  if (verify) {
+    const { data: v } = await db.from("student_verify").select("code, phone, enquiry_id, expires_at, used_at").eq("code", verify[1]).maybeSingle()
+    if (!v || v.used_at || new Date(v.expires_at) < new Date() || v.phone !== phone) {
+      return "That code didn't match this number or has expired. Open caddesk.neeed.in/student and tap 'First time here' to get a new one."
+    }
+    await db.from("student_verify").update({ used_at: new Date().toISOString() }).eq("code", v.code)
+
+    let { data: student } = await db.from("students").select("id, status").eq("phone", phone).maybeSingle()
+    if (!student) {
+      const { data: lead } = await db
+        .from("enquiries")
+        .select("id, name, email, course, qualification")
+        .eq("phone", phone)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      const { data: made } = await db
+        .from("students")
+        .insert({
+          phone,
+          name: lead?.name || waName || "Student",
+          email: lead?.email ?? null,
+          course: lead?.course ?? null,
+          qualification: lead?.qualification ?? null,
+          enquiry_id: v.enquiry_id ?? lead?.id ?? null,
+        })
+        .select("id, status")
+        .single()
+      student = made
+    }
+    if (!student || student.status === "blocked") return null
+    const link = await newPinLink(student.id)
+    return `Your number is verified. Tap this link to set your 4-digit PIN (works once, for 30 minutes):\n${link}`
+  }
+
+  if (/^\s*(reset\s*(my)?\s*pin|forgot\s*(my)?\s*pin)\s*$/i.test(text)) {
+    const { data: student } = await db.from("students").select("id, status").eq("phone", phone).maybeSingle()
+    if (!student || student.status === "blocked") {
+      return "There is no student login for this number yet. Open caddesk.neeed.in/student and tap 'First time here'."
+    }
+    const dayAgo = new Date(Date.now() - 86400_000).toISOString()
+    const { count } = await db.from("student_links").select("token_hash", { count: "exact", head: true }).eq("student_id", student.id).gte("created_at", dayAgo)
+    if ((count ?? 0) >= 3) return "You have asked for 3 PIN links today. Please try again tomorrow, or call us on +91 86382 70013."
+    const link = await newPinLink(student.id)
+    return `Tap this link to set a new 4-digit PIN (works once, for 30 minutes):\n${link}`
+  }
+
+  return null
+}

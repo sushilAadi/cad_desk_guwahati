@@ -1,0 +1,134 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
+
+import { getSupabaseAdmin } from "@/lib/supabase/server"
+import {
+  checkPin,
+  currentStudent,
+  endSession,
+  hashPin,
+  newVerifyCode,
+  normPhone,
+  readPinLink,
+  startSession,
+  studentId,
+  spendPinLink,
+} from "@/lib/student"
+
+export type Msg = { error?: string; ok?: string; code?: string } | null
+
+const LOCK_TRIES = 5
+const LOCK_MINUTES = 15
+const field = (fd: FormData, k: string, max = 120) => String(fd.get(k) ?? "").trim().slice(0, max)
+
+export async function login(_: Msg, fd: FormData): Promise<Msg> {
+  const phone = normPhone(field(fd, "phone", 20))
+  const pin = field(fd, "pin", 4)
+  const db = getSupabaseAdmin()
+  if (!phone || !/^\d{4}$/.test(pin) || !db) return { error: "Enter your 10-digit phone number and 4-digit PIN." }
+
+  const { data: s } = await db.from("students").select("id, pin_hash, failed_tries, locked_until, status").eq("phone", phone).maybeSingle()
+  if (s?.locked_until && new Date(s.locked_until) > new Date()) {
+    return { error: `Too many wrong tries. Try again after ${LOCK_MINUTES} minutes, or reset your PIN.` }
+  }
+  if (!s || s.status === "blocked" || !checkPin(pin, s.pin_hash)) {
+    if (s) {
+      const tries = s.failed_tries + 1
+      await db
+        .from("students")
+        .update(tries >= LOCK_TRIES ? { failed_tries: 0, locked_until: new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() } : { failed_tries: tries })
+        .eq("id", s.id)
+    }
+    return { error: "Phone number or PIN is wrong." }
+  }
+  await db.from("students").update({ failed_tries: 0, locked_until: null }).eq("id", s.id)
+  await startSession(s.id)
+  redirect("/student")
+}
+
+/** First time: give a code to send as "Verify CDG 1234" from their own WhatsApp. */
+export async function firstTime(_: Msg, fd: FormData): Promise<Msg> {
+  const phone = normPhone(field(fd, "phone", 20))
+  const db = getSupabaseAdmin()
+  if (!phone || !db) return { error: "Enter a 10-digit mobile number, for example 98765 43210." }
+  const dayAgo = new Date(Date.now() - 86400_000).toISOString()
+  const { count } = await db.from("student_verify").select("code", { count: "exact", head: true }).eq("phone", phone).gte("created_at", dayAgo)
+  if ((count ?? 0) >= 5) return { error: "Too many codes for this number today. Please try tomorrow, or call +91 86382 70013." }
+  const code = await newVerifyCode(phone)
+  return code ? { code } : { error: "Something went wrong. Please try again." }
+}
+
+export async function setPin(token: string, _: Msg, fd: FormData): Promise<Msg> {
+  const pin = field(fd, "pin", 4)
+  const again = field(fd, "pin2", 4)
+  if (!/^\d{4}$/.test(pin)) return { error: "The PIN must be 4 digits." }
+  if (pin !== again) return { error: "The two PINs don't match." }
+  if (/^(\d)\1{3}$/.test(pin) || ["1234", "4321", "0123", "9876"].includes(pin)) return { error: "That PIN is too easy to guess. Pick another." }
+
+  const id = await readPinLink(token)
+  if (!id) return { error: "This link has expired or was already used. Send 'Reset my PIN' on WhatsApp for a new one." }
+  await getSupabaseAdmin()!.from("students").update({ pin_hash: hashPin(pin), failed_tries: 0, locked_until: null }).eq("id", id)
+  await spendPinLink(token)
+  await startSession(id)
+  redirect("/student")
+}
+
+export async function saveDetails(_: Msg, fd: FormData): Promise<Msg> {
+  const me = await currentStudent()
+  if (!me) redirect("/student")
+  const name = field(fd, "name", 80)
+  const email = field(fd, "email", 120)
+  if (name.length < 2) return { error: "Please enter your name." }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: "That email address doesn't look right." }
+  await getSupabaseAdmin()!
+    .from("students")
+    .update({
+      name,
+      email: email || null,
+      course: field(fd, "course") || null,
+      qualification: field(fd, "qualification") || null,
+      skills: field(fd, "skills", 300) || null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", me.id)
+  revalidatePath("/student")
+  return { ok: "Saved." }
+}
+
+const STEPS = {
+  internship_join: { from: ["none"], set: { internship: "requested" }, type: "internship", note: "asked to join an internship" },
+  internship_done: { from: ["doing"], set: { internship: "done_requested" }, type: "internship", note: "says the internship is completed, please confirm" },
+  job: { from: ["none", "no"], set: { job: "requested" }, type: "job", note: "asked to join job referrals" },
+} as const
+
+/** Student asks; admin decides. Also drops a Pending lead so it shows up in Leads straight away. */
+export async function ask(step: keyof typeof STEPS) {
+  const me = await currentStudent()
+  if (!me) redirect("/student")
+  const s = STEPS[step]
+  const now = step === "job" ? me.job : me.internship
+  if (!(s.from as readonly string[]).includes(now)) return
+  const db = getSupabaseAdmin()!
+  await db.from("students").update({ ...s.set, updated_at: new Date().toISOString() }).eq("id", me.id)
+  await db.from("enquiries").insert({
+    phone: me.phone,
+    channel: "Website",
+    status: "New",
+    request_type: s.type,
+    source_page: "/student",
+    sources: ["Student login"],
+    name: me.name,
+    course: me.course,
+    qualification: me.qualification,
+    email: me.email,
+    escalation_note: `Student ${studentId(me.code)} ${s.note}`,
+  })
+  revalidatePath("/student")
+}
+
+export async function logout() {
+  await endSession()
+  redirect("/student")
+}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 
 import { AppSidebar } from "@/components/admin/app-sidebar"
 import { getSupabaseAuth, isAdminEmail } from "@/lib/supabase/auth"
+import { getSupabaseAdmin } from "@/lib/supabase/server"
 
 export const metadata: Metadata = {
   title: "Admin | CAD Desk Guwahati",
@@ -21,9 +22,14 @@ export default async function AdminLayout({
   } = await supabase.auth.getUser()
   if (!isAdminEmail(user?.email)) redirect("/login")
 
+  const { count } = (await getSupabaseAdmin()
+    ?.from("students")
+    .select("id", { count: "exact", head: true })
+    .or("internship.in.(requested,done_requested),job.eq.requested")) ?? { count: 0 }
+
   return (
     <div className="bg-background flex min-h-screen font-[family-name:var(--font-matangi)] [&_h1:not([class*=--font-display])]:font-[family-name:var(--font-matangi)] [&_h2:not([class*=--font-display])]:font-[family-name:var(--font-matangi)] [&_h3:not([class*=--font-display])]:font-[family-name:var(--font-matangi)]">
-      <AppSidebar email={user!.email!} />
+      <AppSidebar email={user!.email!} studentRequests={count ?? 0} />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
   )
