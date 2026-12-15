@@ -35,15 +35,20 @@ export async function login(_: Msg, fd: FormData): Promise<Msg> {
   if (s?.locked_until && new Date(s.locked_until) > new Date()) {
     return { error: `Too many wrong tries. Try again after ${LOCK_MINUTES} minutes, or reset your PIN.` }
   }
+  if (s) {
+    // Count this try before checking the PIN. Only one of many requests sent at the same moment wins this
+    // update, so a burst of parallel guesses can't slip past the lock.
+    const tries = s.failed_tries + 1
+    const { data: claimed } = await db
+      .from("students")
+      .update(tries >= LOCK_TRIES ? { failed_tries: tries, locked_until: new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() } : { failed_tries: tries })
+      .eq("id", s.id)
+      .eq("failed_tries", s.failed_tries)
+      .select("id")
+    if (!claimed?.length) return { error: "Please try again." }
+  }
   if (!s || s.status === "blocked" || !checkPin(pin, s.pin_hash)) {
-    if (s) {
-      const tries = s.failed_tries + 1
-      await db
-        .from("students")
-        .update(tries >= LOCK_TRIES ? { failed_tries: 0, locked_until: new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() } : { failed_tries: tries })
-        .eq("id", s.id)
-    }
-    return { error: "Phone number or PIN is wrong." }
+    return { error: s && s.failed_tries + 1 >= LOCK_TRIES ? `Too many wrong tries. Try again after ${LOCK_MINUTES} minutes, or reset your PIN.` : "Phone number or PIN is wrong." }
   }
   await db.from("students").update({ failed_tries: 0, locked_until: null }).eq("id", s.id)
   await startSession(s.id)
