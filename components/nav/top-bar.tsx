@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { StudentBadge } from "@/components/nav/student-badge"
 import { BriefcaseBusiness, CalendarCheck, MapPin, Mail, Phone, Star } from "lucide-react"
 import {
   SITE_ADDRESS_SHORT,
@@ -55,9 +56,7 @@ export function TopBar({ demo = false, internship = false, job = false }: { demo
             <span className="font-medium text-white">{SITE_RATING.score}</span>
             <span className="hidden sm:inline">on Google</span>
           </a>
-          <Link href="/student" className={`${LINK} hidden md:inline-flex font-medium text-white`}>
-            Student login
-          </Link>
+          <StudentBadge className={`${LINK} inline-flex font-medium text-white`} />
         </div>
       </div>
     </div>
