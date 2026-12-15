@@ -22,6 +22,10 @@ export function StudentBadge() {
   }, [])
   const path = usePathname()
   useEffect(load, [load, path]) // re-check on every page change, so logging out clears the name
+  useEffect(() => {
+    addEventListener("student:changed", load)
+    return () => removeEventListener("student:changed", load)
+  }, [load])
 
   const done = useCallback(() => {
     dialog.current?.close()

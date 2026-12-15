@@ -177,7 +177,7 @@ const OUT = 600 // saved photo, px (square, like the card)
 /** Pick or re-frame the photo: drag to move, slider to zoom, Save crops a square WebP in the browser. */
 function PhotoEditor({ src, onCancel, onSave }: { src: Blob; onCancel: () => void; onSave: (b: Blob) => void }) {
   const [img, setImg] = useState<ImageBitmap | null>(null)
-  const [url] = useState(() => URL.createObjectURL(src))
+  const [url, setUrl] = useState<string | null>(null)
   const [zoom, setZoom] = useState(1)
   const [pos, setPos] = useState({ x: 0.5, y: 0.35 }) // focus point, 0..1; faces sit a bit above the middle
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
@@ -191,10 +191,13 @@ function PhotoEditor({ src, onCancel, onSave }: { src: Blob; onCancel: () => voi
     return () => ro.disconnect()
   }, [])
   useEffect(() => {
+    const u = URL.createObjectURL(src) // made and freed in the same effect, so a re-run never shows a dead link
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the link must be made and freed in the same effect
+    setUrl(u)
     createImageBitmap(src).then(setImg)
-    return () => URL.revokeObjectURL(url)
-  }, [src, url])
-  if (!img) return <div ref={box}><p className="py-10 text-center text-sm text-ink-3">Opening photo</p></div>
+    return () => URL.revokeObjectURL(u)
+  }, [src])
+  if (!img || !url) return <div ref={box}><p className="py-10 text-center text-sm text-ink-3">Opening photo</p></div>
 
   const scale = (FRAME / Math.min(img.width, img.height)) * zoom
   const W = img.width * scale, H = img.height * scale
@@ -404,4 +407,10 @@ export function LeaveJob({ label }: { label: string }) {
       {busy ? "Removing" : sure ? "Tap again to confirm" : label}
     </button>
   )
+}
+
+/** Mounted on the logged-in profile: tells the navbar badge to re-check, since logging in from this page keeps the same URL. */
+export function BadgeRefresh() {
+  useEffect(() => void dispatchEvent(new Event("student:changed")), [])
+  return null
 }

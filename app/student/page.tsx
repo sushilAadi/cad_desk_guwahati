@@ -7,7 +7,7 @@ import Link from "next/link"
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook"
 import { webp } from "@/lib/webp"
 import { ask, logout, removeSkill } from "./actions"
-import { CancelCourse, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, SkillAdder } from "./forms"
+import { BadgeRefresh, CancelCourse, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, SkillAdder } from "./forms"
 
 const TRACK_IMG: Record<string, string> = {
   "Civil / Architecture": "/images/categories/civil.webp",
@@ -91,6 +91,7 @@ export default async function StudentPage() {
 
   return (
     <div className="px-5 md:px-[60px] lg:px-[100px]"><div className="mx-auto max-w-[1440px] border-x border-line">
+      <BadgeRefresh />
       {/* Row 1: big name + greeting | student id */}
       <div className="grid md:grid-cols-[2fr_1fr]">
         <div className={`${CELL} relative border-b md:border-r`}>
