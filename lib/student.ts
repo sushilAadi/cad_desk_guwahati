@@ -80,12 +80,12 @@ export async function spendPinLink(token: string) {
   await getSupabaseAdmin()!.from("student_links").update({ used_at: new Date().toISOString() }).eq("token_hash", sha(token))
 }
 
-/** 4-digit code the student sends as "Verify CDG 1234" from their own WhatsApp. */
+/** 6-digit code the student sends as "Verify CDG 123456" from their own WhatsApp (pre-filled by the button). 6 digits so a flood of sign-ups cannot use up every code. */
 export async function newVerifyCode(phone: string, enquiryId: string | null = null) {
   const db = getSupabaseAdmin()!
   const now = new Date().toISOString()
   for (let i = 0; i < 6; i++) {
-    const code = String(randomInt(1000, 10000))
+    const code = String(randomInt(100000, 1000000))
     await db.from("student_verify").delete().eq("code", code).or(`used_at.not.is.null,expires_at.lt.${now}`)
     const { error } = await db.from("student_verify").insert({
       code,
@@ -147,7 +147,7 @@ export async function studentWhatsAppReply(from: string, text: string, waName: s
   const phone = normPhone(from)
   if (!phone) return null
 
-  const verify = text.match(/verify\s*cdg\s*(\d{4})/i)
+  const verify = text.match(/verify\s*cdg\s*(\d{4}(?:\d{2})?)\b/i)
   if (verify) {
     const { data: v } = await db.from("student_verify").select("code, phone, enquiry_id, expires_at, used_at").eq("code", verify[1]).maybeSingle()
     if (!v || v.used_at || new Date(v.expires_at) < new Date() || v.phone !== phone) {
