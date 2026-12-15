@@ -6,7 +6,7 @@ import type { NumberKey } from "@/lib/flags"
 
 import { setNumber } from "./actions"
 
-export function NumberSetting({ k, label, help, value, min, max }: { k: NumberKey; label: string; help: string; value: number; min: number; max: number }) {
+export function NumberSetting({ k, label, help, value, min, max, unit }: { k: NumberKey; label: string; help: string; value: number; min: number; max: number; unit: string }) {
   const [v, setV] = useState(String(value))
   const [saved, setSaved] = useState(value)
   const [pending, start] = useTransition()
@@ -46,7 +46,7 @@ export function NumberSetting({ k, label, help, value, min, max }: { k: NumberKe
           aria-label={label}
           className="border-input bg-background h-9 w-16 rounded-md border px-2 text-right tabular-nums"
         />
-        days
+        {unit}
       </label>
     </li>
   )

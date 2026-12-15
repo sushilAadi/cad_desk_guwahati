@@ -95,19 +95,19 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     )
   }
 
-  const [photo, courses, catalogue, review, deleteOn, reward, referred] = await Promise.all([
+  const [photo, courses, catalogue, review, deleteOn, percent, referred] = await Promise.all([
     studentPhoto(me.id),
     myCourses(me.phone),
     catalogueP,
     myReview(me.id),
     personDeleteDate(me.phone).catch(() => null),
-    getNumber("referral_reward"),
+    getNumber("referral_percent"),
     getSupabaseAdmin()?.from("enquiries").select("phone, status").eq("referred_by", me.id).limit(500),
   ])
   const friends = new Set((referred?.data ?? []).map((r) => r.phone)).size
   const friendsJoined = new Set((referred?.data ?? []).filter((r) => r.status === "Enrolled" || r.status === "Completed").map((r) => r.phone)).size
   const inviteLink = `${SITE_URL}/enquiry?ref=${referralCode(me.code)}`
-  const inviteText = `I'm learning at CAD Desk Guwahati, Noonmati. Use my code ${referralCode(me.code)} and get ₹${reward.toLocaleString("en-IN")} off your course: ${inviteLink}`
+  const inviteText = `I'm learning at CAD Desk Guwahati, Noonmati. Use my code ${referralCode(me.code)} and get ${percent}% off your course fee: ${inviteLink}`
   const slugs = courseSlugs(catalogue)
   const byId = new Map(catalogue.map((c) => [c.id, c]))
   const imgCount = new Map<string, number>()
@@ -208,9 +208,9 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
               )}
             </Card>
           </div>
-          {reward > 0 && (
+          {percent > 0 && (
             <div className="mt-4">
-              <Card title="Invite a friend" sub={`Your friend gets ₹${reward.toLocaleString("en-IN")} off. You get ₹${reward.toLocaleString("en-IN")} when they join.`}>
+              <Card title="Invite a friend" sub={`Your friend gets ${percent}% off their course fee. You get ${percent}% of that fee when they join.`}>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                   <Gift className="h-4 w-4 text-brand" strokeWidth={1.75} /> Your code
                   <span className="rounded-full border border-line bg-paper-raised px-3 py-1 font-mono text-sm font-medium text-ink">{referralCode(me.code)}</span>

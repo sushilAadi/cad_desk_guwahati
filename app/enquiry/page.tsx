@@ -30,7 +30,7 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
   const slugs = courseSlugs(courses)
   const wanted = [sp.course].flat().filter((s): s is string => !!s)
   const initialCourses = courses.filter((c) => wanted.includes(slugs.get(c.id) ?? "")).map((c) => c.id).slice(0, 10)
-  const [flags, referralReward] = await Promise.all([getFlags(), getNumber("referral_reward")])
+  const [flags, referralPercent] = await Promise.all([getFlags(), getNumber("referral_percent")])
   // /enquiry?ref=CDG-0042 from a student's Invite a friend link
   const initialRef = typeof sp.ref === "string" && /^CDG-?\d{1,6}$/i.test(sp.ref) ? sp.ref.toUpperCase() : ""
   const st = await currentStudent()
@@ -68,7 +68,7 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
               jobEnabled={flags.job_help}
               from={from}
               me={me}
-              referralReward={referralReward}
+              referralPercent={referralPercent}
               initialRef={initialRef}
               initialCourses={initialCourses}
               phoneDisplay={SITE_CONTACT_PHONE_DISPLAY}

@@ -26,7 +26,7 @@ export default async function SettingsPage() {
           <FlagToggle key={k} k={k} label={FLAGS[k].label} help={FLAGS[k].help} enabled={flags[k]} />
         ))}
         {keys.map((k, i) => (
-          <NumberSetting key={k} k={k} label={NUMBERS[k].label} help={NUMBERS[k].help} value={numbers[i]} min={NUMBERS[k].min} max={NUMBERS[k].max} />
+          <NumberSetting key={k} k={k} label={NUMBERS[k].label} help={NUMBERS[k].help} value={numbers[i]} min={NUMBERS[k].min} max={NUMBERS[k].max} unit={NUMBERS[k].unit} />
         ))}
         <RefreshCourses />
       </ul>

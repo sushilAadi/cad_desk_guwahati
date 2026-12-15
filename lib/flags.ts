@@ -22,8 +22,8 @@ export async function getFlags(): Promise<Record<FlagKey, boolean>> {
 
 /** Number settings in /admin/settings. Missing row or no DB = the default. */
 export const NUMBERS = {
-  class_reminder_gap_days: { label: "Days between missed-class reminders", help: "After a missed-class reminder, the button for that student stays grey for this many days", min: 1, max: 30, default: 3 },
-  referral_reward: { label: "Referral reward (₹)", help: "A student shares their ID (CDG-0042) as a code: the friend gets this much off, and the student gets the same reward when the friend joins. You give both at the centre. 0 hides the Invite a friend card and the code box", min: 0, max: 20000, default: 0 },
+  class_reminder_gap_days: { label: "Days between missed-class reminders", help: "After a missed-class reminder, the button for that student stays grey for this many days", min: 1, max: 30, default: 3, unit: "days" },
+  referral_percent: { label: "Referral reward (% of course fee)", help: "A student shares their ID (CDG-0042) as a code. The friend gets this % off their fee, and the student gets the same % of that fee when the friend joins. The Leads page works out both amounts; you give them at the centre. 0 turns the offer off (hides the Invite a friend card and the code box)", min: 0, max: 20, default: 0, unit: "%" },
 } as const
 
 export type NumberKey = keyof typeof NUMBERS

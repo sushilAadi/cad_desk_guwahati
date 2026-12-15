@@ -54,7 +54,8 @@ export default function TermsOfServicePage() {
           <p className="mt-2">
             When the referral offer is on, a student can share their student ID as a referral code.
             If a friend enters it and joins a course, the friend gets the discount shown on the
-            form and the student gets the reward shown on their page. Both are given in person at
+            form (a percentage of their course fee) and the student gets the same percentage of
+            that fee as a reward. Both are given in person at
             our Noonmati centre after the friend has joined and paid. A code cannot be used for
             your own number. We can change or end the offer at any time; rewards already earned
             are still given.
