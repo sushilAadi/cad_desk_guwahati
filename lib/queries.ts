@@ -1,6 +1,7 @@
 import "server-only"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { getPublicCourses } from "@/lib/public-courses"
 import {
   LEAD_STATUSES,
   type AdminDashboardData,
@@ -85,7 +86,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const since30d = daysAgoIso(WINDOW_DAYS)
 
   const [coursesRes, enquiriesRes, registrationsRes] = await Promise.all([
-    supabase.from("courses_v2").select("id,title,category"),
+    getPublicCourses().then((data) => ({ data, error: data.length ? null : { message: "no courses" } })),
     supabase
       .from("enquiries")
       .select(

@@ -4,6 +4,7 @@ import { FLAGS, NUMBERS, getFlags, getNumber, type FlagKey, type NumberKey } fro
 
 import { FlagToggle } from "./flag-toggle"
 import { NumberSetting } from "./number-setting"
+import { RefreshCourses } from "./refresh-courses"
 
 export const metadata: Metadata = { title: "Settings | Admin" }
 export const dynamic = "force-dynamic"
@@ -24,6 +25,7 @@ export default async function SettingsPage() {
         {keys.map((k, i) => (
           <NumberSetting key={k} k={k} label={NUMBERS[k].label} help={NUMBERS[k].help} value={numbers[i]} min={NUMBERS[k].min} max={NUMBERS[k].max} />
         ))}
+        <RefreshCourses />
       </ul>
     </div>
   )

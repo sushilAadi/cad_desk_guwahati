@@ -1,6 +1,7 @@
 import "server-only"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { getPublicCourses } from "@/lib/public-courses"
 import { sendWhatsAppButtons, sendWhatsAppImage, sendWhatsAppList, sendWhatsAppText, type SendResult } from "@/lib/whatsapp/send"
 import { captureLead } from "@/lib/whatsapp/leads"
 import { createRegistration, getPaymentSettings } from "@/lib/whatsapp/registrations"
@@ -187,11 +188,8 @@ export async function sendWelcomeMenu(to: string): Promise<SendResult> {
 }
 
 async function sendCategoryList(to: string, intro: string, flow: BrowseFlow) {
-  const supabase = getSupabaseAdmin()
-  if (!supabase) return sendWhatsAppText(to, "Sorry, our course list isn't available right now.")
-
-  const { data, error } = await supabase.from("courses_v2").select("category")
-  if (error || !data) return sendWhatsAppText(to, "Sorry, I couldn't load the course categories right now.")
+  const data = await getPublicCourses() // shared cache, no database call per message
+  if (!data.length) return sendWhatsAppText(to, "Sorry, I couldn't load the course categories right now.")
 
   const categories = Array.from(new Set(data.map((row) => row.category ?? "Uncategorized")))
 
@@ -213,16 +211,11 @@ async function sendCategoryList(to: string, intro: string, flow: BrowseFlow) {
  * than ~6 courses is still fully browsable -- not just the first page).
  */
 export async function sendCourseList(to: string, category: string, flow: BrowseFlow, offset = 0) {
-  const supabase = getSupabaseAdmin()
-  if (!supabase) return sendWhatsAppText(to, "Sorry, our course list isn't available right now.")
+  const data = (await getPublicCourses())
+    .filter((c) => c.category.toLowerCase() === category.toLowerCase())
+    .sort((a, b) => a.title.localeCompare(b.title))
 
-  const { data, error } = await supabase
-    .from("courses_v2")
-    .select("id,title,duration,certification")
-    .ilike("category", category)
-    .order("title")
-
-  if (error || !data || data.length === 0) {
+  if (data.length === 0) {
     return sendWhatsAppText(
       to,
       `I couldn't find courses in "${category}" right now — type what you're looking for and I'll help directly.`
@@ -845,10 +838,7 @@ export async function handleMenuSelection(
     if (mode === "register" && !getFeatureFlags().enableRegistration) mode = "enquire"
     const courseId = id.slice(id.startsWith(REGISTER_PREFIX) ? REGISTER_PREFIX.length : ENQUIRE_PREFIX.length)
 
-    const supabase = getSupabaseAdmin()
-    const { data: course } = supabase
-      ? await supabase.from("courses_v2").select("title").eq("id", courseId).maybeSingle()
-      : { data: null }
+    const course = (await getPublicCourses()).find((c) => c.id === courseId)
 
     await addCourseToSelection(to, conversationId, mode, courseId, course?.title ?? "this course")
     return `[tapped ${mode}: ${courseId}]`
@@ -894,10 +884,7 @@ export async function handleMenuSelection(
     }
     if (rest.startsWith("course:")) {
       const courseId = rest.slice("course:".length)
-      const supabase = getSupabaseAdmin()
-      const { data: course } = supabase
-        ? await supabase.from("courses_v2").select("title").eq("id", courseId).maybeSingle()
-        : { data: null }
+      const course = (await getPublicCourses()).find((c) => c.id === courseId)
       const title = course?.title ?? "this course"
       await sendAskPrompt(to, title)
       return `[tapped: ask a question about ${title}]`

@@ -1,4 +1,5 @@
 import { cache } from "react"
+import { unstable_cache } from "next/cache"
 import "server-only"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 
@@ -27,27 +28,37 @@ const FALLBACK_CATEGORIES = [
 // to the generated cover.
 const ownImage = (u: string | null | undefined) => (u && !/caddeskindia\.com/i.test(u) ? u : null)
 
-// Every part of the site (pages, WhatsApp bot, AI answers, dashboard) reads courses_v2. The old `courses` table is no longer used.
-const COURSE_TABLES = ["courses_v2"]
+// Every part of the site (pages, WhatsApp bot, AI answers, dashboard) reads courses_v2.
+// Courses rarely change, so the list and each course's details are kept in Next's data cache for a day and shared by
+// every visitor and every WhatsApp message. Admin > Settings > "Refresh course list" clears it straight away.
+export const COURSES_TAG = "courses"
+const DAY = 86400
 
-/** React cache(): the layout and the page both ask for the course list, but it is fetched once per request. */
-export const getPublicCourses = cache(async (): Promise<PublicCourse[]> => {
-  const supabase = getSupabaseAdmin()
-  if (!supabase) return []
-
-  for (const table of COURSE_TABLES) {
+// Throws on a database error so a failure is never cached; callers get [] / null instead.
+const loadCourses = unstable_cache(
+  async (): Promise<PublicCourse[]> => {
+    const supabase = getSupabaseAdmin()
+    if (!supabase) return []
     const { data, error } = await supabase
-      .from(table)
+      .from("courses_v2")
       .select("id, title, caption, category, duration, certification, image, lessons")
       .order("category", { ascending: true })
       .order("title", { ascending: true })
+    if (error) throw error
+    return (data as PublicCourse[]).map((c) => ({ ...c, image: ownImage(c.image) }))
+  },
+  ["courses-v2-list"],
+  { tags: [COURSES_TAG], revalidate: DAY }
+)
 
-    if (!error && data && data.length > 0) {
-      return (data as PublicCourse[]).map((c) => ({ ...c, image: ownImage(c.image) }))
-    }
-    if (error && table === COURSE_TABLES[COURSE_TABLES.length - 1]) console.error("[public-courses] fetch failed:", error)
+/** All courses, from the shared cache. React cache() also dedupes calls within one request. */
+export const getPublicCourses = cache(async (): Promise<PublicCourse[]> => {
+  try {
+    return await loadCourses()
+  } catch (e) {
+    console.error("[public-courses] fetch failed:", e)
+    return []
   }
-  return []
 })
 
 export function groupByCategory(
@@ -90,21 +101,29 @@ function json<T>(v: unknown, fallback: T): T {
 const names = (v: unknown) =>
   json<unknown[]>(v, []).map((x) => (typeof x === "string" ? x : ((x as { label?: string })?.label ?? ""))).filter(Boolean)
 
-/** Everything for one course page. Price is deliberately not selected. */
-export async function getCourseDetail(id: string): Promise<CourseDetail | null> {
-  const supabase = getSupabaseAdmin()
-  if (!supabase) return null
-  let data: unknown = null
-  for (const table of COURSE_TABLES) {
-    const res = await supabase
-      .from(table)
+const loadCourseRow = unstable_cache(
+  async (id: string): Promise<Record<string, unknown> | null> => {
+    const supabase = getSupabaseAdmin()
+    if (!supabase) return null
+    const { data, error } = await supabase
+      .from("courses_v2")
       .select("description, banner, students, difficulty, languages, prerequisites, assignment, table_of_contents, materials, additional_resources")
       .eq("id", id)
       .maybeSingle()
-    if (!res.error && res.data) {
-      data = res.data
-      break
-    }
+    if (error) throw error
+    return data
+  },
+  ["courses-v2-detail"],
+  { tags: [COURSES_TAG], revalidate: DAY }
+)
+
+/** Everything for one course page, from the shared cache. Price is deliberately not selected. */
+export async function getCourseDetail(id: string): Promise<CourseDetail | null> {
+  let data: Record<string, unknown> | null = null
+  try {
+    data = await loadCourseRow(id)
+  } catch (e) {
+    console.error("[public-courses] detail fetch failed:", e)
   }
   if (!data) return null
   const d = data as Record<string, unknown>

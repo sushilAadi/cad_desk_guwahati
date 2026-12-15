@@ -1,4 +1,5 @@
 import "server-only"
+import { getPublicCourses } from "@/lib/public-courses"
 import type { FunctionDeclaration } from "@google/genai"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
@@ -14,7 +15,6 @@ export interface ToolContext {
 // NOTE: course rows intentionally never select "price" -- the strict
 // no-fee-display policy is enforced at the data layer, not just the prompt,
 // so the model can never see a fee value to leak in the first place.
-const COURSE_LIST_FIELDS = "id,title,caption,category,duration,certification"
 const COURSE_DETAIL_FIELDS =
   "id,title,caption,description,category,duration,prerequisites,certification,lessons,table_of_contents"
 
@@ -160,8 +160,8 @@ export async function executeTool(
 
   switch (name) {
     case "list_course_categories": {
-      const { data, error } = await supabase.from("courses_v2").select("category")
-      if (error || !data) return { error: "Could not load categories." }
+      const data = await getPublicCourses()
+      if (!data.length) return { error: "Could not load categories." }
 
       const counts = new Map<string, number>()
       for (const row of data) {
@@ -182,13 +182,15 @@ export async function executeTool(
       const query = typeof args.query === "string" ? safeSearch(args.query) : undefined
       const category = typeof args.category === "string" ? args.category.trim() : undefined
 
-      let q = supabase.from("courses_v2").select(COURSE_LIST_FIELDS).limit(8)
-      if (category) q = q.ilike("category", category)
-      if (query) q = q.or(`title.ilike.%${query}%,caption.ilike.%${query}%`)
-
-      const { data, error } = await q
-      if (error) return { error: "Course search failed." }
-      return { courses: data ?? [] }
+      // searched in the shared cached list instead of the database
+      const all = await getPublicCourses()
+      if (!all.length) return { error: "Course search failed." }
+      const has = (v: string | null) => !!query && !!v && v.toLowerCase().includes(query.toLowerCase())
+      const courses = all
+        .filter((c) => (!category || c.category.toLowerCase() === category.toLowerCase()) && (!query || has(c.title) || has(c.caption)))
+        .slice(0, 8)
+        .map(({ id, title, caption, category, duration, certification }) => ({ id, title, caption, category, duration, certification }))
+      return { courses }
     }
 
     case "get_course_details": {

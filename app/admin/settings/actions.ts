@@ -1,6 +1,7 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
+import { revalidatePath, updateTag } from "next/cache"
+import { COURSES_TAG } from "@/lib/public-courses"
 
 import { FLAGS, NUMBERS, type FlagKey, type NumberKey } from "@/lib/flags"
 import { getSupabaseAuth, isAdmin } from "@/lib/supabase/auth"
@@ -35,4 +36,15 @@ export async function setNumber(key: NumberKey, value: number) {
   const { error } = await db.from("site_settings").upsert({ key, value: v, updated_at: new Date().toISOString() })
   if (error) throw new Error(error.message)
   revalidatePath("/admin", "layout")
+}
+
+/** After editing courses in Supabase: drop the cached course list so the site, bot and forms show the change now. */
+export async function refreshCourses() {
+  const auth = await getSupabaseAuth()
+  const {
+    data: { user },
+  } = await auth.auth.getUser()
+  if (!isAdmin(user)) throw new Error("Not allowed")
+  updateTag(COURSES_TAG)
+  revalidatePath("/", "layout")
 }
