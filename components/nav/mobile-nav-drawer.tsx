@@ -10,7 +10,9 @@ import {
   GraduationCap,
   UserCheck,
   Building2,
+  BriefcaseBusiness,
 } from "lucide-react"
+import Link from "next/link"
 import type { PublicCourse } from "@/lib/public-courses"
 import { getCategoryDisplay } from "./category-config"
 import { RegistrationEnquiryMenuContent } from "./registration-enquiry-menu-content"
@@ -229,6 +231,15 @@ export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
                     )}
                   </AnimatePresence>
                 </div>
+
+                {/* Hire students: plain link */}
+                <Link href="/hire" onClick={() => setIsOpen(false)} className="flex items-center gap-3 border-b border-line px-4 py-3.5 hover:bg-paper-raised">
+                  <BriefcaseBusiness className="h-4 w-4 shrink-0 text-blue-600" />
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-xs font-extrabold text-ink">Hire students</span>
+                    <span className="block text-xs text-ink-3">Trained students ready for your team</span>
+                  </div>
+                </Link>
 
                 {/* Contact — same content as desktop */}
                 <div className="border-b border-line">
