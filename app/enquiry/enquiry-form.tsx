@@ -119,7 +119,7 @@ function EnquiryFormInner({
       <div role="status" className="rounded-2xl border border-line bg-paper-raised p-8 lg:p-12">
         <CheckCircle2 className="h-10 w-10 text-brand" strokeWidth={1.5} />
         <h2 className="mt-5 font-[family-name:var(--font-display)] text-[clamp(32px,4vw,56px)] uppercase leading-[0.95] text-ink">
-          {state.type === "demo" ? "Your free demo class is booked" : state.type === "internship" ? "Internship request received" : state.type === "job" ? "Job support request received" : `Thank you, ${state.name}`}<span className="text-brand">.</span>
+          {state.type === "demo" ? "Your free demo class is booked" : state.type === "internship" ? "Internship request received" : state.type === "job" ? "Job referral request received" : `Thank you, ${state.name}`}<span className="text-brand">.</span>
         </h2>
         <p className="mt-4 max-w-[52ch] text-base leading-7 text-ink-2">
           {state.type === "demo"
@@ -169,7 +169,7 @@ function EnquiryFormInner({
             ...(demoEnabled ? [{ v: "demo", label: "Free demo class", sub: "Try a class before you join" }] : []),
             { v: "register", label: "Register for a course", sub: "Reserve your place in a batch" },
             ...(internshipEnabled ? [{ v: "internship", label: "Internship", sub: "Work on real projects and gain experience" }] : []),
-            ...(jobEnabled ? [{ v: "job", label: "Job support", sub: "We help you prepare and find a job" }] : []),
+            ...(jobEnabled ? [{ v: "job", label: "Job referral", sub: "Companies ask us for students. We recommend ours" }] : []),
           ].map((o) => (
             <label key={o.v} className={OPTION} title={o.sub}>
               <input type="radio" name="type" value={o.v} defaultChecked={(v?.type ?? initialType) === o.v} className={RADIO} />

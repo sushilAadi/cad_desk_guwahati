@@ -344,7 +344,7 @@ const heroText = (i: number, perk = ""): Record<number, { cls: string; node: Rea
     cls: HERO_COLORS[i].b,
     node: (
       <div className="flex h-full flex-col justify-between p-3 sm:p-4">
-        <span className={`${DISPLAY} text-[clamp(16px,1.7vw,26px)] leading-[1.02]`}>{perk === "both" ? <>Internship<br />+ job support</> : perk === "internship" ? <>Internship<br />available</> : perk === "job" ? <>We help you<br />get a job</> : <>Certificate with<br />every course</>}</span>
+        <span className={`${DISPLAY} text-[clamp(16px,1.7vw,26px)] leading-[1.02]`}>{perk === "both" ? <>Internship<br />+ job referrals</> : perk === "internship" ? <>Internship<br />available</> : perk === "job" ? <>Companies hire<br />our students</> : <>Certificate with<br />every course</>}</span>
         <span className={`grid h-7 w-7 place-items-center rounded-full ${HERO_COLORS[i].badge}`}>
           <Check className="h-3.5 w-3.5" strokeWidth={2.25} />
         </span>
@@ -556,7 +556,7 @@ export function Storefront({ groups, universities = [], mode = "home", internshi
           </p>
           <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-ink-2">
             {internship ? <li className="flex items-center gap-1.5 rounded-full bg-[#e6fa55] px-3 py-1 font-medium text-[#111]"><BriefcaseBusiness className="h-3.5 w-3.5" strokeWidth={2} /> Internship available</li> : null}
-            {job ? <li className="flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 font-medium text-white"><Check className="h-3.5 w-3.5" strokeWidth={2.25} /> We help you get a job</li> : null}
+            {job ? <li className="flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 font-medium text-white"><Check className="h-3.5 w-3.5" strokeWidth={2.25} /> Companies hire our students</li> : null}
             <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-ink" strokeWidth={2} /> Certificate with every course</li>
             <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-ink" strokeWidth={2} /> Classroom and live online</li>
           </ul>
@@ -807,9 +807,9 @@ export function Storefront({ groups, universities = [], mode = "home", internshi
               <Link href="/enquiry?type=job&from=/home-job" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-brand p-7 text-white md:p-10">
                 <Check className="h-9 w-9" strokeWidth={1.75} />
                 <span>
-                  <span className={`${DISPLAY} block text-[clamp(32px,3.6vw,56px)] leading-[0.95]`}>Help to get a job<span className="text-ink">.</span></span>
-                  <span className="mt-3 block max-w-[40ch] text-base leading-7">When you finish, we help you prepare and find a job that uses your new skills.</span>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium">Ask about job support <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={1.75} /></span>
+                  <span className={`${DISPLAY} block text-[clamp(32px,3.6vw,56px)] leading-[0.95]`}>Job referrals<span className="text-ink">.</span></span>
+                  <span className="mt-3 block max-w-[40ch] text-base leading-7">Companies call us when they need trained people. When you finish your course, we recommend you to them.</span>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium">Ask about job referrals <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={1.75} /></span>
                 </span>
               </Link>
             ) : null}

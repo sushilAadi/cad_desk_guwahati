@@ -56,6 +56,14 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
   const [q, setQ] = useState("")
   const [status, setStatusFilter] = useState("")
   const [type, setType] = useState("")
+  const [course, setCourse] = useState("")
+  const [from, setFrom] = useState("")
+  const [period, setPeriod] = useState("")
+  const [now] = useState(() => Date.now())
+
+  const courseOf = (l: LeadItem) => l.courses?.map((c) => c.name).filter((n): n is string => !!n) ?? (l.course ? [l.course] : [])
+  const courseOptions = useMemo(() => [...new Set(leads.flatMap(courseOf))].sort(), [leads])
+  const fromOptions = useMemo(() => [...new Set(leads.map((l) => l.source_page ?? l.channel))].sort(), [leads])
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase().replace(/\s/g, "")
@@ -63,17 +71,20 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
       (l) =>
         (!status || l.status === status) &&
         (!type || l.request_type === type) &&
+        (!course || courseOf(l).includes(course)) &&
+        (!from || (l.source_page ?? l.channel) === from) &&
+        (!period || now - new Date(l.created_at).getTime() < Number(period) * 86400000) &&
         (!s ||
           l.name.toLowerCase().replace(/\s/g, "").includes(s) ||
           l.phone.includes(s) ||
           (l.course ?? "").toLowerCase().replace(/\s/g, "").includes(s))
     )
-  }, [leads, q, status, type])
+  }, [leads, q, status, type, course, from, period, now])
 
   return (
     <div className="overflow-hidden rounded-xl border">
       <nav aria-label="Type" className="flex border-b px-3">
-        {([["", "All"], ["enquiry", "Enquiries"], ["demo", "Demo classes"], ["register", "Registrations"], ["internship", "Internship"], ["job", "Job support"]] as const).map(([v, label]) => (
+        {([["", "All"], ["enquiry", "Enquiries"], ["demo", "Demo classes"], ["register", "Registrations"], ["internship", "Internship"], ["job", "Job referral"]] as const).map(([v, label]) => (
           <button
             key={v}
             type="button"
@@ -93,6 +104,24 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone or course" className={`${field} w-full pl-9`} />
         </label>
+        <select value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Filter by course" className={`${field} max-w-48`}>
+          <option value="">All courses</option>
+          {courseOptions.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+        <select value={from} onChange={(e) => setFrom(e.target.value)} aria-label="Filter by where they came from" className={`${field} max-w-48`}>
+          <option value="">Came from anywhere</option>
+          {fromOptions.map((f) => (
+            <option key={f} value={f}>{f.startsWith("/") ? f.replace("/courses/", "course: ").replace(/^\//, "") : f}</option>
+          ))}
+        </select>
+        <select value={period} onChange={(e) => setPeriod(e.target.value)} aria-label="Filter by date" className={field}>
+          <option value="">Any time</option>
+          <option value="1">Today</option>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
         <select value={status} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter by status" className={field}>
           <option value="">All statuses</option>
           {LEAD_STATUSES.map((s) => (
@@ -175,7 +204,7 @@ function Row({ lead }: { lead: LeadItem }) {
       </td>
       <td className={`${cell} whitespace-nowrap`}>
         <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${lead.request_type === "register" ? "bg-primary text-primary-foreground" : lead.request_type === "internship" ? "bg-lime-100 text-lime-950 dark:bg-lime-900/40 dark:text-lime-100" : lead.request_type === "job" ? "bg-rose-100 text-rose-950 dark:bg-rose-900/40 dark:text-rose-100" : lead.request_type === "demo" ? "bg-sky-100 text-sky-950 dark:bg-sky-900/40 dark:text-sky-100" : "bg-muted"}`}>
-          {{ register: "Registration", demo: "Demo class", internship: "Internship", job: "Job support", enquiry: "Enquiry" }[lead.request_type]}
+          {{ register: "Registration", demo: "Demo class", internship: "Internship", job: "Job referral", enquiry: "Enquiry" }[lead.request_type]}
         </span>
       </td>
       <td className={`${cell} whitespace-nowrap`}>

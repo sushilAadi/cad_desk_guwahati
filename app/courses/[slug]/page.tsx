@@ -184,7 +184,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                 ) : null}
                 {flags.job_help ? (
                   <Link href={`/enquiry?type=job&course=${slug}`} className="flex items-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-[#b42318]">
-                    <BadgeCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} /> We help you get a job after the course
+                    <BadgeCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} /> Companies ask us for trained students. Get recommended
                     <ArrowRight className="ml-auto h-4 w-4 shrink-0" strokeWidth={1.75} />
                   </Link>
                 ) : null}

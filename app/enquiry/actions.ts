@@ -132,7 +132,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   // enquiries has no columns for these, so they go in one readable note line for the counsellor.
   const note = [
-    `Request: ${values.type === "register" ? "Registration" : values.type === "demo" ? "Free demo class" : values.type === "internship" ? "Internship" : values.type === "job" ? "Job support" : "Enquiry"}`,
+    `Request: ${values.type === "register" ? "Registration" : values.type === "demo" ? "Free demo class" : values.type === "internship" ? "Internship" : values.type === "job" ? "Job referral" : "Enquiry"}`,
     values.mode && `Mode: ${values.mode}`,
     values.message && `Message: ${values.message}`,
   ]

@@ -33,7 +33,7 @@ export function TopBar({ demo = false, internship = false, job = false }: { demo
               className="hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#e6fa55] px-3.5 text-sm font-medium text-[#111] transition-colors hover:bg-white lg:inline-flex"
             >
               <BriefcaseBusiness className="h-4 w-4" strokeWidth={1.75} />
-              {internship && job ? "Internship + job support" : internship ? "Internship available" : "Help to get a job"}
+              {internship && job ? "Internship + job referrals" : internship ? "Internship available" : "Job referrals"}
             </Link>
           ) : null}
           {demo ? (

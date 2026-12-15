@@ -6,7 +6,7 @@ export const FLAGS = {
   demo_class: { label: "Book a free demo class", help: "Shows the demo button on course pages and the demo option in the enquiry form" },
   ask_fee: { label: "Ask for fees", help: "Shows the 'Ask for fees' button on course pages" },
   internship: { label: "Internship", help: "Highlights internships in the top bar, home page and course pages" },
-  job_help: { label: "Help to get a job", help: "Highlights job support in the top bar, home page and course pages" },
+  job_help: { label: "Job referrals", help: "Highlights job referrals in the top bar, home page and course pages" },
 } as const
 
 export type FlagKey = keyof typeof FLAGS
