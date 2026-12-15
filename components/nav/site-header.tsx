@@ -68,7 +68,7 @@ export function SiteHeader({ groups, totalCount }: SiteHeaderProps) {
           {/* Navigation Items */}
           <NavigationMenuList className="hidden md:flex">
             <NavigationMenuItem id="courses" title="Courses" badge={`${totalCount}`} onClick={() => router.push("/courses")} />
-            <NavigationMenuItem id="register" title="Registration / Enquiry" />
+            <NavigationMenuItem id="register" title="Registration / Enquiry" onClick={() => router.push("/enquiry")} />
             <NavigationMenuItem id="contact" title="Contact Us" />
           </NavigationMenuList>
 

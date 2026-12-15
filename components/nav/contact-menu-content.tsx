@@ -2,7 +2,7 @@
 
 import { MapPin, Phone, MessageCircle, Building2, ArrowRight } from "lucide-react"
 
-const WHATSAPP_NUMBER = "919127281610"
+const WHATSAPP_NUMBER = "918638270013"
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "Hi! I'd like to know more about CAD Desk Guwahati."
 )}`
@@ -46,7 +46,7 @@ export function ContactMenuContent() {
           <span className="text-blue-700 font-bold flex items-center gap-1">
             <Phone className="h-3.5 w-3.5" /> Phone
           </span>
-          <p className="text-xs text-ink-2">+91 91272 81610</p>
+          <p className="text-xs text-ink-2">+91 86382 70013</p>
         </div>
 
         <div className="p-3 bg-paper-raised border border-line rounded-lg space-y-1">

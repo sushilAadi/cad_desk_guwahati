@@ -18,7 +18,7 @@ import { RegistrationEnquiryMenuContent } from "./registration-enquiry-menu-cont
 import { ContactMenuContent } from "./contact-menu-content"
 import { webp } from "@/lib/webp"
 
-const WHATSAPP_NUMBER = "919127281610"
+const WHATSAPP_NUMBER = "918638270013"
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
   "Hi! I'd like to know more about courses at CAD Desk Guwahati."
 )}`

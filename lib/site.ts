@@ -6,7 +6,7 @@ export const SITE_URL = (
 ).replace(/\/$/, "")
 
 export const SITE_NAME = "CAD Desk Guwahati"
-export const SITE_PHONE = "+919127281610"
+export const SITE_PHONE = "+918638270013"
 
 // Top bar details. Phone, email, address and Maps link are from the centre page on caddeskindia.com (checked 2026-11-23).
 // The rating is a snapshot of the Google listing shown there; update it when it changes.

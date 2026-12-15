@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { PublicCourse } from "@/lib/public-courses"
 
-const WHATSAPP_NUMBER = "919127281610"
+const WHATSAPP_NUMBER = "918638270013"
 
 function whatsappLinkFor(courseTitle: string) {
   const text = `Hi! I'd like to know more about the ${courseTitle} course at CAD Desk Guwahati.`

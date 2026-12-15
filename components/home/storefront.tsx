@@ -43,7 +43,7 @@ const STEPS = [
   { title: "Start learning", text: "Join in Noonmati or live online" },
 ]
 
-const WHATSAPP = "https://wa.me/919127281610?text="
+const WHATSAPP = "https://wa.me/918638270013?text="
 const waLink = (titles: string[]) =>
   WHATSAPP +
   encodeURIComponent(
@@ -1043,7 +1043,7 @@ export function Storefront({ groups, universities = [], mode = "home" }: { group
           <div>
             <p className="text-xl font-medium text-ink">Noonmati</p>
             <p className="mt-1 text-base text-ink-2">CAD Desk Guwahati, Noonmati, Guwahati, Assam</p>
-            <a href="tel:+919127281610" className="mt-4 inline-block text-sm text-ink underline underline-offset-4">+91 91272 81610</a>
+            <a href="tel:+918638270013" className="mt-4 inline-block text-sm text-ink underline underline-offset-4">+91 86382 70013</a>
           </div>
         </div>
         <p data-rule aria-hidden className={`${DISPLAY} mt-16 select-none overflow-hidden whitespace-nowrap text-center text-[min(21.5vw,340px)] leading-[0.8] text-brand lg:mt-24`}>

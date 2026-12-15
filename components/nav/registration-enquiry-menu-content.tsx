@@ -5,8 +5,8 @@ import { UserCheck, CheckCircle2, ArrowRight, ShieldCheck, PhoneCall, MessageCir
 import { SITE_CONTACT_PHONE, SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 
 // the WhatsApp line the chat assistant answers on
-const WHATSAPP_NUMBER = "919127281610"
-const WHATSAPP_DISPLAY = "+91 91272 81610"
+const WHATSAPP_NUMBER = "918638270013"
+const WHATSAPP_DISPLAY = "+91 86382 70013"
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi! I'd like to know about courses at CAD Desk Guwahati.")}`
 
 /** One menu for registering and asking questions, because both are the same short form. */

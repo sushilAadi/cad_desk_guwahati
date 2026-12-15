@@ -6,7 +6,7 @@ import { CoverBook, sharedImages } from "@/components/home/course-cover"
 import { useResponsive } from "@/components/ui/use-responsive"
 import type { PublicCourse } from "@/lib/public-courses"
 
-const WHATSAPP_NUMBER = "919127281610"
+const WHATSAPP_NUMBER = "918638270013"
 const BOOK_SIZES = { sm: 140, lg: 160, xl: 180 }
 
 export function whatsappLinkFor(title: string) {
