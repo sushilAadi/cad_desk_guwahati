@@ -113,10 +113,14 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   const phone = `91${mobile}` // same format the WhatsApp bot stores, so one person is one phone number everywhere
 
+  // Only offer "Create your student login" when this number has no student account yet.
+  const { data: hasLogin } = await supabase.from("students").select("id").eq("phone", phone).maybeSingle()
+  const verify = (enquiryId: string | null = null) => (hasLogin ? Promise.resolve(null) : newVerifyCode(phone, enquiryId))
+
   // The same number twice in ten minutes is a double click or a retry, not a second enquiry.
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { data: recent } = await supabase.from("enquiries").select("id").eq("phone", phone).eq("channel", "Website").eq("request_type", values.type).not("sources", "cs", '{"Student login"}').gte("created_at", since).limit(1)
-  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await newVerifyCode(phone) }
+  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify() }
 
   // Bulk booking guard, shared by every server (the in-memory one above is per instance):
   // at most 20 forms an hour from one connection, and 3 a day for one phone number.
@@ -164,5 +168,5 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   }
 
   // Lets them make a student login in one tap: send "Verify CDG 1234" on WhatsApp.
-  return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await newVerifyCode(phone, saved?.id ?? null) }
+  return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify(saved?.id ?? null) }
 }
