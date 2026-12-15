@@ -137,12 +137,34 @@ function Thread({ drop, bend }: { drop: number; bend: import("motion/react").Mot
   )
 }
 
-/** Rows of up to 4 cards hanging from a line, like a photo string. Tap a card to flip it. */
-export function HangingCards({ cards: all, wa }: { cards: HireCard[]; wa: string }) {
+type Page = { cards: HireCard[]; total: number; more: boolean }
+
+/** Rows of up to 4 cards hanging from a line. Search waits 300ms after typing stops, cancels any older request, and loads 20 at a time. */
+export function HangingCards({ initial, wa }: { initial: Page; wa: string }) {
   const [q, setQ] = useState("")
-  // "autocad, revit" -> any card whose course or skills mention any of the terms
-  const terms = q.toLowerCase().split(",").map((t) => t.trim()).filter(Boolean)
-  const cards = terms.length ? all.filter((c) => { const text = [c.course ?? "", ...c.skills].join(" ").toLowerCase(); return terms.some((t) => text.includes(t)) }) : all
+  const [data, setData] = useState<Page>(initial)
+  const [loading, setLoading] = useState(false)
+  const ctl = useRef<AbortController | null>(null)
+  const first = useRef(true)
+
+  const load = (query: string, page: number, append: boolean) => {
+    ctl.current?.abort() // an older request must never overwrite a newer one
+    const c = (ctl.current = new AbortController())
+    setLoading(true)
+    fetch(`/api/hire?q=${encodeURIComponent(query)}&page=${page}`, { signal: c.signal })
+      .then((r) => r.json() as Promise<Page>)
+      .then((d) => setData((prev) => (append ? { ...d, cards: [...prev.cards, ...d.cards] } : d)))
+      .catch(() => {})
+      .finally(() => !c.signal.aborted && setLoading(false))
+  }
+
+  useEffect(() => {
+    if (first.current) return void (first.current = false) // the first page came with the page, no request
+    const t = setTimeout(() => load(q.trim(), 0, false), 300)
+    return () => clearTimeout(t)
+  }, [q])
+  useEffect(() => () => ctl.current?.abort(), [])
+
   const [per, setPer] = useState(4)
   useEffect(() => {
     const mq = matchMedia("(min-width: 768px)")
@@ -151,8 +173,11 @@ export function HangingCards({ cards: all, wa }: { cards: HireCard[]; wa: string
     mq.addEventListener("change", set)
     return () => mq.removeEventListener("change", set)
   }, [])
+  const cards = data.cards
   const rows: HireCard[][] = []
   for (let i = 0; i < cards.length; i += per) rows.push(cards.slice(i, i + per))
+  const searching = q.trim().length > 0
+
   return (
     <div className="mt-10">
       <label className="flex max-w-[480px] items-center gap-2 rounded-xl border border-line bg-paper px-3.5 focus-within:border-ink/40">
@@ -167,23 +192,40 @@ export function HangingCards({ cards: all, wa }: { cards: HireCard[]; wa: string
         />
         {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="text-ink-3 hover:text-ink"><X className="h-4 w-4" /></button>}
       </label>
-      {terms.length > 0 && <p className="mt-2 text-xs text-ink-3">{cards.length} of {all.length} students match</p>}
-      {terms.length > 0 && !cards.length && <p className="mt-8 text-ink-2">No student matches that yet. Call us on +91 86382 70013 and we will find one for you.</p>}
-    <div className="mt-12 space-y-14">
-      {rows.map((row, r) => (
-        <div key={r} className="relative">
-          <svg aria-hidden className="absolute inset-x-0 top-0 h-6 w-full" viewBox="0 0 100 6" preserveAspectRatio="none">
-            <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
-            <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.5 2.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
-            {row.map((c, i) => (
-              <Card key={c.id} c={c} i={r * per + i} wa={wa} />
-            ))}
+      <p className="mt-2 text-xs text-ink-3" aria-live="polite">
+        {loading ? "Searching" : searching ? `${data.total} ${data.total === 1 ? "student matches" : "students match"}` : ""}
+      </p>
+      {!loading && !cards.length && <p className="mt-8 text-ink-2">{searching ? "No student matches that yet. " : "No students on the list right now. "}Call us on +91 86382 70013 and we will find one for you.</p>}
+
+      <div className={`mt-8 space-y-14 transition-opacity ${loading ? "opacity-60" : ""}`}>
+        {rows.map((row, r) => (
+          // content-visibility: the browser skips drawing rows that are off screen
+          <div key={r} className="relative [contain-intrinsic-size:auto_420px] [content-visibility:auto]">
+            <svg aria-hidden className="absolute inset-x-0 top-0 h-6 w-full" viewBox="0 0 100 6" preserveAspectRatio="none">
+              <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
+              <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.5 2.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
+              {row.map((c, i) => (
+                <Card key={c.id} c={c} i={r * per + i} wa={wa} />
+              ))}
+            </div>
           </div>
+        ))}
+      </div>
+
+      {data.more && (
+        <div className="mt-12 flex justify-center">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => load(q.trim(), Math.ceil(cards.length / 20), true)}
+            className="h-11 rounded-xl border border-line px-6 text-sm font-medium text-ink transition-colors hover:border-ink/40 disabled:opacity-50"
+          >
+            {loading ? "Loading" : `Load more (${data.total - cards.length} left)`}
+          </button>
         </div>
-      ))}
-    </div>
+      )}
     </div>
   )
 }
