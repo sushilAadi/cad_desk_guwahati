@@ -81,6 +81,7 @@ function EnquiryFormInner({
   from,
   me,
   referralPercent,
+  referralOn,
   initialRef,
 }: {
   groups: Group[]
@@ -93,6 +94,7 @@ function EnquiryFormInner({
   me?: { name: string; phone: string; email: string; qualification: string } | null
   initialCourses: string[]
   referralPercent: number
+  referralOn: boolean
   initialRef: string
   phoneDisplay: string
   whatsappHref: string
@@ -283,7 +285,7 @@ function EnquiryFormInner({
             <input id="email" name="email" type="email" autoComplete="email" defaultValue={v?.email ?? me?.email} aria-invalid={!!err.email} aria-describedby={err.email ? "email-err" : undefined} className={INPUT} />
             <Err id="email-err">{err.email}</Err>
           </div>
-          {referralPercent > 0 || initialRef ? (
+          {referralOn || initialRef ? (
             <div>
               <label htmlFor="ref" className={LABEL}>Friend&apos;s referral code <span className="font-normal text-ink-3">(optional)</span></label>
               <input id="ref" name="ref" type="text" autoComplete="off" autoCapitalize="characters" placeholder="CDG-0042" maxLength={12} defaultValue={v?.ref ?? initialRef} onChange={() => clear("ref")} aria-invalid={!!err.ref} aria-describedby={err.ref ? "ref-err" : "ref-hint"} className={`${INPUT} font-mono uppercase`} />

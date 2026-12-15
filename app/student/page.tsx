@@ -1,6 +1,6 @@
 import { BookOpen, BriefcaseBusiness, X, ArrowUpRight, LogOut, CheckCircle2, Clock, Gift, GraduationCap, Laptop, Wrench } from "lucide-react"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
-import { getNumber } from "@/lib/flags"
+import { getReferral } from "@/lib/flags"
 import { referralCode } from "@/lib/referral"
 import { SITE_URL } from "@/lib/site"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
@@ -95,19 +95,19 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
     )
   }
 
-  const [photo, courses, catalogue, review, deleteOn, percent, referred] = await Promise.all([
+  const [photo, courses, catalogue, review, deleteOn, referral, referred] = await Promise.all([
     studentPhoto(me.id),
     myCourses(me.phone),
     catalogueP,
     myReview(me.id),
     personDeleteDate(me.phone).catch(() => null),
-    getNumber("referral_percent"),
+    getReferral(),
     getSupabaseAdmin()?.from("enquiries").select("phone, status").eq("referred_by", me.id).limit(500),
   ])
   const friends = new Set((referred?.data ?? []).map((r) => r.phone)).size
   const friendsJoined = new Set((referred?.data ?? []).filter((r) => r.status === "Enrolled" || r.status === "Completed").map((r) => r.phone)).size
   const inviteLink = `${SITE_URL}/enquiry?ref=${referralCode(me.code)}`
-  const inviteText = `I'm learning at CAD Desk Guwahati, Noonmati. Use my code ${referralCode(me.code)} and get ${percent}% off your course fee: ${inviteLink}`
+  const inviteText = `I'm learning at CAD Desk Guwahati, Noonmati. Use my code ${referralCode(me.code)} ${referral.friend ? `and get ${referral.friend}% off your course fee` : "when you enquire"}: ${inviteLink}`
   const slugs = courseSlugs(catalogue)
   const byId = new Map(catalogue.map((c) => [c.id, c]))
   const imgCount = new Map<string, number>()
@@ -208,9 +208,9 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
               )}
             </Card>
           </div>
-          {percent > 0 && (
+          {(referral.friend > 0 || referral.reward > 0) && (
             <div className="mt-4">
-              <Card title="Invite a friend" sub={`Your friend gets ${percent}% off their course fee. You get ${percent}% of that fee when they join.`}>
+              <Card title="Invite a friend" sub={[referral.friend && `Your friend gets ${referral.friend}% off their course fee.`, referral.reward && `You get ${referral.reward}% of their fee when they join.`].filter(Boolean).join(" ")}>
                 <p className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                   <Gift className="h-4 w-4 text-brand" strokeWidth={1.75} /> Your code
                   <span className="rounded-full border border-line bg-paper-raised px-3 py-1 font-mono text-sm font-medium text-ink">{referralCode(me.code)}</span>
@@ -221,7 +221,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
                 <p className="mt-3 break-all text-xs text-ink-3">{inviteLink}</p>
                 {friends > 0 && (
                   <p className="mt-3 text-sm text-ink-2">
-                    {friends} {friends === 1 ? "friend" : "friends"} enquired{friendsJoined ? `, ${friendsJoined} joined. Collect your reward at the centre.` : "."}
+                    {friends} {friends === 1 ? "friend" : "friends"} enquired{friendsJoined ? `, ${friendsJoined} joined.${referral.reward ? " Collect your reward at the centre." : ""}` : "."}
                   </p>
                 )}
               </Card>

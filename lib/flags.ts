@@ -23,10 +23,18 @@ export async function getFlags(): Promise<Record<FlagKey, boolean>> {
 /** Number settings in /admin/settings. Missing row or no DB = the default. */
 export const NUMBERS = {
   class_reminder_gap_days: { label: "Days between missed-class reminders", help: "After a missed-class reminder, the button for that student stays grey for this many days", min: 1, max: 30, default: 3, unit: "days" },
-  referral_percent: { label: "Referral reward (% of course fee)", help: "A student shares their ID (CDG-0042) as a code. The friend gets this % off their fee, and the student gets the same % of that fee when the friend joins. The Leads page works out both amounts; you give them at the centre. 0 turns the offer off (hides the Invite a friend card and the code box)", min: 0, max: 20, default: 0, unit: "%" },
+  referral_percent: { label: "Referral: new student's discount", help: "A student shares their ID (CDG-0042) as a code. The friend who joins with it gets this % off their course fee. The Leads page works out the amount", min: 0, max: 50, default: 0, unit: "%" },
+  referrer_reward_percent: { label: "Referral: reward for the student who invited", help: "The inviting student gets this % of the friend's course fee when the friend joins, given at the centre. Can be the same as the discount above or different. Both at 0 turns the offer off (hides the Invite a friend card and the code box)", min: 0, max: 50, default: 0, unit: "%" },
 } as const
 
 export type NumberKey = keyof typeof NUMBERS
+
+/** Referral offer: friend's discount and inviting student's reward, both % of the friend's course fee. */
+export type Referral = { friend: number; reward: number }
+export async function getReferral(): Promise<Referral> {
+  const [friend, reward] = await Promise.all([getNumber("referral_percent"), getNumber("referrer_reward_percent")])
+  return { friend, reward }
+}
 
 export async function getNumber(key: NumberKey): Promise<number> {
   const { data } = (await getSupabaseAdmin()?.from("site_settings").select("value").eq("key", key).maybeSingle()) ?? {}

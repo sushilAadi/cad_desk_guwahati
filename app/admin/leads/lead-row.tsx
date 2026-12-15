@@ -9,6 +9,9 @@ import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 import { dayLabel, istDatePlus, lastMessaged } from "@/lib/reminders"
 import { CLOSED_STATUSES, shortDay } from "@/lib/followup"
 
+export type Referral = { friend: number; reward: number } // same shape as getReferral() in lib/flags (server-only)
+const NO_REFERRAL: Referral = { friend: 0, reward: 0 }
+
 import { setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
@@ -75,7 +78,7 @@ const field = "border-input bg-background h-9 rounded-md border px-2 text-sm"
 
 type Query = { page: number; type: string; status: string; q: string; course: string; from: string; period: string; due: string }
 
-export function LeadsTable({ leads, total, counts, query, pageSize, courseOptions, fromOptions, referralPercent = 0 }: { leads: LeadItem[]; total: number; counts: Record<string, number>; query: Query; pageSize: number; courseOptions: string[]; fromOptions: string[]; referralPercent?: number }) {
+export function LeadsTable({ leads, total, counts, query, pageSize, courseOptions, fromOptions, referral = NO_REFERRAL }: { leads: LeadItem[]; total: number; counts: Record<string, number>; query: Query; pageSize: number; courseOptions: string[]; fromOptions: string[]; referral?: Referral }) {
   const router = useRouter()
   const [loading, go] = useTransition()
   const [q, setQ] = useState(query.q)
@@ -179,7 +182,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
           </thead>
           <tbody>
             {leads.map((l) => (
-              <Row key={l.id} lead={l} referralPercent={referralPercent} />
+              <Row key={l.id} lead={l} referral={referral} />
             ))}
             {!leads.length ? (
               <tr>
@@ -205,7 +208,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
   )
 }
 
-function Row({ lead, referralPercent }: { lead: LeadItem; referralPercent: number }) {
+function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
   const [pending, start] = useTransition()
   const [askFee, setAskFee] = useState(false)
   const [note, setNoteText] = useState(lead.admin_note ?? "")
@@ -255,7 +258,7 @@ function Row({ lead, referralPercent }: { lead: LeadItem; referralPercent: numbe
             ) : null}
             {lead.referrer ? (
               <p className="mt-1 inline-flex items-center gap-1 text-xs text-emerald-800 dark:text-emerald-200">
-                <Gift className="size-3.5" /> Referred by {lead.referrer.name} (CDG-{String(lead.referrer.code).padStart(4, "0")}){referralPercent ? `, ${referralPercent}% off` : ""}
+                <Gift className="size-3.5" /> Referred by {lead.referrer.name} (CDG-{String(lead.referrer.code).padStart(4, "0")}){referral.friend ? `, ${referral.friend}% off` : ""}
               </p>
             ) : null}
           </div>
@@ -293,7 +296,7 @@ function Row({ lead, referralPercent }: { lead: LeadItem; referralPercent: numbe
               <option key={s} value={s}>{STATUS_LABEL[s]}</option>
             ))}
           </select>
-          {askFee ? <FeeForm lead={lead} title="Any pending fee?" referralPercent={referralPercent} done={() => setAskFee(false)} /> : null}
+          {askFee ? <FeeForm lead={lead} title="Any pending fee?" referral={referral} done={() => setAskFee(false)} /> : null}
           {!(CLOSED_STATUSES as readonly string[]).includes(lead.status) ? <FollowUp lead={lead} run={run} /> : null}
       </td>
       <td className={cell}>
@@ -353,13 +356,15 @@ function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>
 }
 
 /** Amount + remind date. Saving 0 or empty clears the fee. */
-export function FeeForm({ lead, title, done, referralPercent = 0 }: { lead: LeadItem; title: string; done: () => void; referralPercent?: number }) {
+export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: LeadItem; title: string; done: () => void; referral?: Referral }) {
   const [amount, setAmount] = useState(lead.fee_due ? String(lead.fee_due) : "")
   // referral: full fee before the discount, set when the admin taps "Take X% off"
   const [base, setBase] = useState<number | null>(null)
-  const p = lead.referrer ? referralPercent : 0
+  const p = lead.referrer ? referral.friend : 0
+  const r = lead.referrer ? referral.reward : 0
   const full = base ?? (Number(amount) || 0)
   const off = Math.round((full * p) / 100)
+  const reward = Math.round((full * r) / 100)
   const [date, setDate] = useState(lead.fee_remind_on ?? istDatePlus(15))
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -381,10 +386,10 @@ export function FeeForm({ lead, title, done, referralPercent = 0 }: { lead: Lead
         <span className="text-muted-foreground">₹</span>
         <input type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" aria-label="Pending fee in rupees" className={`${field} h-8 w-full`} />
       </label>
-      {p > 0 ? (
+      {p > 0 || r > 0 ? (
         <div className="flex flex-col gap-1 rounded-md bg-emerald-50 p-2 text-xs text-emerald-950 dark:bg-emerald-900/30 dark:text-emerald-100">
-          <p className="flex items-center gap-1 font-medium"><Gift className="size-3.5" /> Referred by {lead.referrer!.name}: {p}% off</p>
-          {base === null ? (
+          <p className="flex items-center gap-1 font-medium"><Gift className="size-3.5" /> Referred by {lead.referrer!.name}{p ? `: ${p}% off` : ""}</p>
+          {!p ? null : base === null ? (
             <button type="button" disabled={!full} onClick={() => (setBase(full), setAmount(String(full - off)))} className="h-7 rounded-md border border-emerald-300 bg-white font-medium hover:bg-emerald-100 disabled:opacity-50 dark:bg-transparent">
               Take {p}% off
             </button>
@@ -394,7 +399,7 @@ export function FeeForm({ lead, title, done, referralPercent = 0 }: { lead: Lead
               <button type="button" onClick={() => (setAmount(String(base)), setBase(null))} className="underline underline-offset-2" title="Undo the discount">undo</button>
             </p>
           )}
-          <p>{full ? `Reward for ${lead.referrer!.name}: ₹${off.toLocaleString("en-IN")}` : "Type the full course fee first."}</p>
+          <p>{!full ? "Type the full course fee first." : r ? `Reward for ${lead.referrer!.name}: ₹${reward.toLocaleString("en-IN")} (${r}%)` : `No reward for ${lead.referrer!.name} (set in Settings)`}</p>
         </div>
       ) : null}
       <label className="flex flex-col gap-1 text-xs">

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { getPublicCourses } from "@/lib/public-courses"
 import { LEADS_PAGE_SIZE, parseLeadQuery, queryLeads } from "@/lib/leads"
-import { getNumber } from "@/lib/flags"
+import { getReferral } from "@/lib/flags"
 
 import { LeadsTable } from "./lead-row"
 
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic"
 
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const query = parseLeadQuery(await searchParams)
-  const [r, catalogue, referralPercent] = await Promise.all([queryLeads(query), getPublicCourses(), getNumber("referral_percent")])
+  const [r, catalogue, referral] = await Promise.all([queryLeads(query), getPublicCourses(), getReferral()])
   const stats = [
     { label: "Today's calls", value: r.stats.due },
     { label: "Pending", value: r.stats.pending },
@@ -46,7 +46,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             pageSize={LEADS_PAGE_SIZE}
             courseOptions={[...new Set(catalogue.map((c) => c.title))].sort()}
             fromOptions={r.fromOptions}
-            referralPercent={referralPercent}
+            referral={referral}
           />
         </>
       )}
