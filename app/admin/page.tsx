@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { CalendarDays, DatabaseZap, IndianRupee, PhoneCall, TrendingUp, UserRound, Users } from "lucide-react"
+import { ArrowRight, DatabaseZap } from "lucide-react"
 
 import { LeadStatusChart } from "@/components/charts/lead-status-chart"
 import { LeadsByCategoryChart } from "@/components/charts/leads-by-category-chart"
@@ -37,61 +37,46 @@ export default async function AdminDashboardPage() {
     <div className="flex flex-1 flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight">
-            Enquiry dashboard
-          </h1>
+          <h1 className="text-xl font-medium tracking-tight">Dashboard</h1>
           {usingSampleData ? (
             <Badge variant="warning" className="gap-1">
               <DatabaseZap className="size-3" />
-              Sample data — connect Supabase to see live leads
+              Sample data, connect Supabase to see live leads
             </Badge>
           ) : null}
         </div>
-        <p className="text-muted-foreground text-sm">
-          WhatsApp lead capture across {totalCourses} courses &middot; fees are
-          never quoted by the bot &mdash; counseling only.
-        </p>
+        <p className="text-muted-foreground text-sm">Enquiries from the website and WhatsApp across {totalCourses} courses, and fees still to collect</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Enquiries (30d)"
-          value={stats.totalLeads30d.toLocaleString("en-IN")}
-          icon={Users}
-        />
-        <StatCard
-          label="Today's enquiries"
-          value={stats.todayLeads.toString()}
-          icon={CalendarDays}
-          hint="via WhatsApp Cloud API"
-        />
-        <StatCard
-          label="Callback requests (30d)"
-          value={stats.callbackRequests30d.toString()}
-          icon={PhoneCall}
-          hint="escalated to counseling team"
-        />
-        <StatCard
-          label="Enrollment conversion"
-          value={`${stats.conversionRate}%`}
-          icon={TrendingUp}
-        />
-      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-6">
+        <StatCard label="Enquiries" value={stats.totalLeads30d.toLocaleString("en-IN")} hint="last 30 days" />
+        <StatCard label="Today" value={stats.todayLeads.toString()} hint="new enquiries" />
+        <StatCard label="Call back requests" value={stats.callbackRequests30d.toString()} hint="last 30 days" />
+        <StatCard label="Enrolled" value={`${stats.conversionRate}%`} hint="of leads, last 30 days" />
 
-      <Link href="/admin/reminders" className="grid grid-cols-1 gap-4 rounded-xl sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Pending fees"
-          value={`₹${fees.total.toLocaleString("en-IN")}`}
-          icon={IndianRupee}
-          hint={fees.dueNow ? `${fees.dueNow} due now · open Reminders` : "Nothing due today · open Reminders"}
-        />
-        <StatCard
-          label="Students with pending fee"
-          value={fees.students.toString()}
-          icon={UserRound}
-          hint="counted once even with two courses"
-        />
-      </Link>
+        <Link
+          href="/admin/reminders"
+          className="bg-card hover:bg-muted/40 col-span-2 flex flex-col justify-between gap-3 rounded-xl border p-5 transition-colors"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-muted-foreground text-sm">Pending fees</span>
+            {fees.dueNow ? (
+              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800 dark:bg-rose-900/40 dark:text-rose-100">{fees.dueNow} due now</span>
+            ) : (
+              <span className="text-muted-foreground text-xs">Nothing due today</span>
+            )}
+          </div>
+          <div className="flex items-end justify-between gap-4">
+            <span className="text-3xl font-medium tracking-tight tabular-nums">₹{fees.total.toLocaleString("en-IN")}</span>
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {fees.students} {fees.students === 1 ? "student" : "students"}
+            </span>
+          </div>
+          <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+            Open reminders <ArrowRight className="size-3" />
+          </span>
+        </Link>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">

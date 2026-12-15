@@ -25,13 +25,7 @@ export function LeadsByCategoryChart({ data }: { data: CategoryCount[] }) {
         layout="vertical"
         margin={{ left: 0, right: 24, top: 4, bottom: 4 }}
       >
-        <defs>
-          <linearGradient id="fillCategoryBar" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="var(--color-count)" stopOpacity={0.9} />
-            <stop offset="100%" stopColor="var(--color-count)" stopOpacity={0.55} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+        <CartesianGrid horizontal={false} stroke="var(--border)" />
         <XAxis type="number" tickLine={false} axisLine={false} hide allowDecimals={false} />
         <YAxis
           dataKey="category"
@@ -46,7 +40,7 @@ export function LeadsByCategoryChart({ data }: { data: CategoryCount[] }) {
           cursor={{ fill: "var(--muted)" }}
           content={<ChartTooltipContent indicator="line" />}
         />
-        <Bar dataKey="count" fill="url(#fillCategoryBar)" radius={[0, 6, 6, 0]}>
+        <Bar dataKey="count" fill="var(--color-count)" radius={[0, 4, 4, 0]} barSize={20}>
           <LabelList
             dataKey="count"
             position="right"
