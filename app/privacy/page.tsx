@@ -25,10 +25,13 @@ export default function PrivacyPolicyPage() {
           <p className="mt-2">
             When you message our WhatsApp number, we collect your name, phone number, the course
             or category you&apos;re interested in, and the content of your messages. If you use our
-            website enquiry form, we may additionally collect your email address, address,
-            qualification, and preferred batch timing. If you register for a course in person, we
+            website enquiry form, we collect your name, phone number, email (if you give it),
+            qualification, the courses you choose, how you heard about us, your preferred mode
+            (classroom or online) and your message. If you register for a course in person, we
             collect the details required for enrollment (name, date of birth, contact address,
-            qualification, and related admission records).
+            qualification, and related admission records). If you join a course, we also keep any
+            fee amount due and its date, when we sent you reminders, and when a fee was marked
+            paid.
           </p>
         </section>
 
@@ -49,8 +52,23 @@ export default function PrivacyPolicyPage() {
             Platform and processed by Google&apos;s Gemini AI to generate replies and identify course
             interest. Your enquiry details are then stored in our secure database (Supabase) so our
             counseling team can follow up. We do not use your WhatsApp messages for advertising or
-            share them with unrelated third parties.
+            share them with unrelated third parties. Even when automatic replies are off, our
+            website keeps a copy of messages sent to our WhatsApp number, so that student sign-up
+            codes work and our staff can see the conversation.
           </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Who handles your data for us</h2>
+          <p className="mt-2">We use these service providers, and they only process data to run our services:</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Meta (WhatsApp Business Platform): to send and receive WhatsApp messages.</li>
+            <li>Google (Gemini AI): to write automatic replies when our WhatsApp assistant is switched on.</li>
+            <li>Google sign-in: only for our staff login.</li>
+            <li>Supabase: our database and file storage.</li>
+            <li>Vercel: hosts this website.</li>
+          </ul>
+          <p className="mt-2">Some of these providers may store data outside India.</p>
         </section>
 
         <section>
@@ -60,10 +78,30 @@ export default function PrivacyPolicyPage() {
             short code from your own WhatsApp. Your 4-digit PIN is stored only in scrambled
             (hashed) form, so nobody at CAD Desk can read it. Your profile can hold your name,
             email, qualification, skills, the courses you requested or joined, your internship and
-            job referral requests, and a photo if you add one. Your photo is stored in our
-            database storage and is visible to anyone who has its exact link, so only upload a
-            photo you are happy to share. You can change or remove any of these details from your
-            profile, or ask us to delete the whole account.
+            job referral requests, and a photo if you add one. Your photo is shown on our Hire page
+            if you join job referrals. Otherwise it can be seen only by someone who has its exact
+            link, so only upload a photo you are happy to share. You can update your details from
+            your profile. To remove a detail or your photo, message us and we will do it, or ask us
+            to delete the whole account.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">What becomes public</h2>
+          <p className="mt-2">Some details become public only if you choose them:</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>an approved review shows your first name and first letter of your surname, your course, your rating and your words;</li>
+            <li>joining job referrals shows a profile on our Hire page, as described in our Terms.</li>
+          </ul>
+          <p className="mt-2">Your phone number and email are never shown publicly.</p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Children</h2>
+          <p className="mt-2">
+            If the student is under 18, a parent or guardian should fill in the enquiry form or
+            agree to it. We use a minor&apos;s details only for admissions and do not use them for
+            advertising.
           </p>
         </section>
 
@@ -87,23 +125,38 @@ export default function PrivacyPolicyPage() {
         <section>
           <h2 className="font-medium">Data retention</h2>
           <p className="mt-2">
-            We retain enquiry and registration records for as long as reasonably needed to respond
-            to you, run our admissions process, and meet our own record-keeping needs, after which
-            it may be archived or deleted. If you cancel a requested course from your profile, we
-            keep a short note of the cancellation on your enquiry. Sign-in codes and PIN links
-            expire on their own (codes after 24 hours, PIN links after 30 minutes).
+            How long we keep your data:
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Enquiries that never become an admission: deleted or anonymised after 2 years without contact.</li>
+            <li>Student and enrollment records: kept while you study, and then for 3 years for our records.</li>
+            <li>WhatsApp chat records: 1 year.</li>
+            <li>Sign-in codes expire after 24 hours; PIN links expire after 30 minutes.</li>
+          </ul>
+          <p className="mt-2">
+            If you cancel a requested course from your profile, we keep a short note of the
+            cancellation on your enquiry.
           </p>
         </section>
 
         <section>
-          <h2 className="font-medium">Your choices</h2>
+          <h2 className="font-medium">Your rights under India&apos;s Digital Personal Data Protection Act, 2023</h2>
+          <p className="mt-2">You can:</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>ask what personal data we hold about you;</li>
+            <li>correct it, update it, or have it deleted (see our <a href="/data-deletion" className="underline">data deletion page</a>);</li>
+            <li>withdraw your consent at any time (we will then stop contacting you, but anything done before you withdrew stays valid);</li>
+            <li>name a person who can use these rights for you if you die or cannot act yourself.</li>
+          </ul>
           <p className="mt-2">
-            You can ask us to access, correct, or delete the personal data we hold about you at any
-            time. See our{" "}
-            <a href="/data-deletion" className="underline">
-              data deletion page
-            </a>{" "}
-            for how to request this.
+            <strong className="font-medium">Grievance contact:</strong> Centre Manager, CAD Desk Guwahati,
+            Noonmati, Guwahati. Email:{" "}
+            <a href="mailto:guwahati@caddeskindia.com" className="underline">guwahati@caddeskindia.com</a>.
+            WhatsApp: +91 86382 70013. We reply within 30 days.
+          </p>
+          <p className="mt-2">
+            If you are not satisfied with our reply, you can complain to the Data Protection Board
+            of India. You can ask us for this policy in Assamese or Hindi.
           </p>
         </section>
 

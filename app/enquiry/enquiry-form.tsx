@@ -398,7 +398,7 @@ function EnquiryFormInner({
         <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-ink-2">
           <input type="checkbox" name="consent" onChange={(e) => e.target.checked && clear("consent")} aria-invalid={!!err.consent} aria-describedby={err.consent ? "consent-err" : undefined} className="mt-1 h-4 w-4 shrink-0 accent-[#d92d20]" />
           <span>
-            I agree that CAD Desk Guwahati may contact me about this enquiry. See the <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
+            I agree that CAD Desk Guwahati may contact me about this enquiry by phone or WhatsApp. If the student is under 18, I am their parent or guardian. See the <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy Policy</Link>.
           </span>
         </label>
         <Err id="consent-err">{err.consent}</Err>

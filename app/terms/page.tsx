@@ -43,7 +43,9 @@ export default function TermsOfServicePage() {
           <p className="mt-2">
             At present, our WhatsApp assistant does not process payments or generate payment links.
             If this changes in the future, any payment link will only be generated with your
-            explicit request and will be clearly identified before you pay.
+            explicit request and will be clearly identified before you pay. Course fees are paid
+            at our Noonmati centre. Any refund is decided by the centre case by case and handled in
+            person. Nothing is refunded automatically or online.
           </p>
         </section>
 
@@ -69,6 +71,46 @@ export default function TermsOfServicePage() {
         </section>
 
         <section>
+          <h2 className="font-medium">Job referrals and internships</h2>
+          <p className="mt-2">
+            If you join job referrals, a public profile appears on our &quot;Hire&quot; page with
+            your student ID, first name and first letter of your surname, your course, your skills
+            and your photo (if you added one). It never shows your phone number or email. You can
+            leave job referrals from your profile at any time, and the public profile is removed.
+            Internships and job referrals are help we offer, not a promise of an internship, a job,
+            or a salary.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Reminders on WhatsApp</h2>
+          <p className="mt-2">
+            If you join a course, we may send you WhatsApp reminders about missed classes or about
+            a fee that is due. These are reminders only. We never ask for card or bank details,
+            your UPI PIN, or a one-time code from your bank or any other app. To stop reminders,
+            message us on WhatsApp or tell the centre.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Reviews</h2>
+          <p className="mt-2">
+            Only students with a joined or completed course can send a review. A review appears on
+            our website only after we approve it. It shows your first name and first letter of your
+            surname, your course, your star rating and your words. We may hide a review that is
+            abusive, false or off-topic. You can ask us to remove your review at any time.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-medium">Governing law</h2>
+          <p className="mt-2">
+            These terms are governed by the laws of India. Courts in Guwahati, Assam have
+            jurisdiction.
+          </p>
+        </section>
+
+        <section>
           <h2 className="font-medium">Changes</h2>
           <p className="mt-2">
             We may update these terms from time to time; continued use of our WhatsApp assistant or
@@ -81,6 +123,12 @@ export default function TermsOfServicePage() {
           <p className="mt-2">
             Questions about these terms can be sent to us via WhatsApp or in person at our Noonmati
             centre in Guwahati.
+          </p>
+          <p className="mt-2">
+            <strong className="font-medium">Grievance contact:</strong> Centre Manager, CAD Desk Guwahati,
+            Noonmati, Guwahati. Email:{" "}
+            <a href="mailto:guwahati@caddeskindia.com" className="underline">guwahati@caddeskindia.com</a>.
+            WhatsApp: +91 86382 70013. We reply within 30 days.
           </p>
         </section>
       </div>
