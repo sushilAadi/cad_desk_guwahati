@@ -135,9 +135,19 @@ export async function ask(step: keyof typeof STEPS) {
 export async function leaveJob() {
   const me = await currentStudent()
   if (!me || !["requested", "yes"].includes(me.job)) return
-  await getSupabaseAdmin()!.from("students").update({ job: "none", updated_at: new Date().toISOString() }).eq("id", me.id)
+  const db = getSupabaseAdmin()!
+  await db.from("students").update({ job: "none", updated_at: new Date().toISOString() }).eq("id", me.id)
+  // close the job lead the request made, so admin no longer sees it as open (kept as Lost for the record)
+  await db
+    .from("enquiries")
+    .update({ status: "Lost" })
+    .eq("phone", me.phone)
+    .eq("request_type", "job")
+    .not("status", "in", "(Lost,Enrolled,Completed)")
   revalidatePath("/student")
   revalidatePath("/hire")
+  revalidatePath("/admin/leads")
+  revalidatePath("/admin/students")
 }
 
 export async function logout() {
