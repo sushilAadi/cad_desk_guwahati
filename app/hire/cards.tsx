@@ -68,8 +68,8 @@ export function Card({ c, i, wa }: { c: HireCard; i: number; wa?: string }) {
                 <span className="grid h-full place-items-center text-5xl font-semibold text-black/40">{initials(c.name)}</span>
               )}
             </div>
-            <p className="mt-3 px-1 text-base font-medium leading-tight md:text-xl">{c.name}</p>
-            <p className="truncate px-1 text-sm text-black/55">{c.course || "CAD Desk student"}</p>
+            <p className="mt-3 px-1 text-base font-medium leading-snug md:text-xl">{c.name}</p>
+            <p className="truncate px-1 pb-1 text-sm leading-6 text-black/55">{c.course || "CAD Desk student"}</p>
             <div className="mt-auto flex items-center justify-between border-t border-black/10 px-1 pt-2.5">
               <span className="text-[10px] uppercase tracking-wide text-black/60">View profile</span>
               <span className="grid h-7 w-7 place-items-center rounded-full bg-[#111] text-white">
@@ -95,7 +95,7 @@ export function Card({ c, i, wa }: { c: HireCard; i: number; wa?: string }) {
               </span>
               <div className="min-w-0">
                 <p className="truncate text-base font-medium leading-tight md:text-lg">{c.name}</p>
-                <p className="truncate text-sm text-black/55">{c.course || "CAD Desk student"}</p>
+                <p className="truncate pb-0.5 text-sm leading-5 text-black/55">{c.course || "CAD Desk student"}</p>
               </div>
             </div>
             <p className="mt-2 px-1 text-[10px] md:mt-4 uppercase tracking-wide text-black/50">Skills</p>
@@ -200,7 +200,7 @@ export function HangingCards({ initial, wa }: { initial: Page; wa: string }) {
       <div className={`mt-8 space-y-14 transition-opacity ${loading ? "opacity-60" : ""}`}>
         {rows.map((row, r) => (
           // content-visibility: the browser skips drawing rows that are off screen
-          <div key={r} className="relative [contain-intrinsic-size:auto_420px] [content-visibility:auto]">
+          <div key={r} className="relative pb-10 [contain-intrinsic-size:auto_460px] [content-visibility:auto]">
             <svg aria-hidden className="absolute inset-x-0 top-0 h-6 w-full" viewBox="0 0 100 6" preserveAspectRatio="none">
               <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
               <path d="M0 0.5 Q50 6 100 0.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.5 2.5" className="text-ink-3" vectorEffect="non-scaling-stroke" />
