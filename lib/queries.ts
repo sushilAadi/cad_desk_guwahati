@@ -2,14 +2,6 @@ import "server-only"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import {
-  courseCategories as sampleCourseCategories,
-  leadsByCategory as sampleLeadsByCategory,
-  leadsOverTime as sampleLeadsOverTime,
-  leadStatusBreakdown as sampleLeadStatusBreakdown,
-  recentLeads as sampleRecentLeads,
-  totalCourses as sampleTotalCourses,
-} from "@/lib/mock-data"
-import {
   LEAD_STATUSES,
   type AdminDashboardData,
   type CategoryCount,
@@ -39,43 +31,17 @@ function isLeadStatus(value: string | null | undefined): value is LeadStatus {
   return !!value && (LEAD_STATUSES as string[]).includes(value)
 }
 
-function sampleBundle(): AdminDashboardData {
-  const totalLeads30d = sampleLeadsByCategory.reduce((s, c) => s + c.leads, 0)
-  const enrolled = sampleLeadStatusBreakdown.find((s) => s.status === "Enrolled")?.count ?? 0
-  const statusTotal = sampleLeadStatusBreakdown.reduce((s, c) => s + c.count, 0)
-
+/** Shown when the database can't be read: zeros and a warning, never made-up numbers. */
+function emptyBundle(): AdminDashboardData {
   return {
     usingSampleData: true,
-    totalCourses: sampleTotalCourses,
-    coursesByCategory: sampleCourseCategories.map((c) => ({
-      category: c.category,
-      count: c.courseCount,
-    })),
-    leadsByCategory: sampleLeadsByCategory.map((c) => ({
-      category: c.category,
-      count: c.leads,
-    })),
-    leadsOverTime: sampleLeadsOverTime,
-    leadStatusBreakdown: sampleLeadStatusBreakdown,
-    recentLeads: sampleRecentLeads.map((l) => ({
-      id: l.id,
-      name: l.name,
-      phone: l.phone,
-      courseTitle: l.course,
-      category: l.category,
-      status: l.status,
-      channel: "WhatsApp",
-      callbackRequested: l.callbackRequested,
-      createdAt: l.createdAt,
-    })),
-    stats: {
-      totalLeads30d,
-      todayLeads: sampleLeadsOverTime[sampleLeadsOverTime.length - 1]?.leads ?? 0,
-      callbackRequests30d: sampleLeadsOverTime.reduce((s, d) => s + d.callbacks, 0),
-      conversionRate: statusTotal
-        ? Math.round((enrolled / statusTotal) * 1000) / 10
-        : 0,
-    },
+    totalCourses: 0,
+    coursesByCategory: [],
+    leadsByCategory: [],
+    leadsOverTime: [],
+    leadStatusBreakdown: [],
+    recentLeads: [],
+    stats: { totalLeads30d: 0, todayLeads: 0, callbackRequests30d: 0, conversionRate: 0 },
   }
 }
 
@@ -109,14 +75,13 @@ function resolveJoinedCourse(
 
 /**
  * Fetches everything the admin dashboard needs from Supabase in parallel.
- * Falls back to bundled sample data (lib/mock-data.ts) whenever the
- * service role key isn't configured yet, or a query fails, so the
- * dashboard always renders something sensible.
+ * If the database isn't configured or a query fails, it returns zeros
+ * and the page shows a warning instead of numbers.
  */
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   const supabase = getSupabaseAdmin()
   if (!supabase) {
-    return sampleBundle()
+    return emptyBundle()
   }
 
   const since30d = daysAgoIso(WINDOW_DAYS)
@@ -138,10 +103,10 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
 
   if (coursesRes.error || enquiriesRes.error) {
     console.error(
-      "[queries] getAdminDashboardData failed, falling back to sample data:",
+      "[queries] getAdminDashboardData failed:",
       coursesRes.error ?? enquiriesRes.error
     )
-    return sampleBundle()
+    return emptyBundle()
   }
 
   const courseRows = (coursesRes.data ?? []) as CourseRow[]

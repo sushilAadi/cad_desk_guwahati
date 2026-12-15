@@ -41,7 +41,7 @@ export default async function AdminDashboardPage() {
           {usingSampleData ? (
             <Badge variant="warning" className="gap-1">
               <DatabaseZap className="size-3" />
-              Sample data, connect Supabase to see live leads
+              Couldn&apos;t load live data, numbers show 0
             </Badge>
           ) : null}
         </div>
