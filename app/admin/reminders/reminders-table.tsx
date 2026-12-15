@@ -78,6 +78,7 @@ export function RemindersTable({ students, gapDays }: { students: LeadItem[]; ga
 
 /** "Sent 3×" bubble. */
 function Count({ n = 0, last, tone }: { n?: number; last: string | null; tone: string }) {
+  if (!n && last) n = 1 // sent before counting existed: at least once
   return (
     <div className="flex flex-col gap-1">
       <span className={`${CHIP} self-start tabular-nums ${n ? tone : "bg-muted text-muted-foreground"}`}>{n ? `Sent ${n}×` : "Not sent yet"}</span>
