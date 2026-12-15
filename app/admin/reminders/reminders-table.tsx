@@ -45,7 +45,7 @@ export function RemindersTable({ students, gapDays }: { students: LeadItem[]; ga
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone or course" className="border-input bg-background h-9 w-full rounded-md border pr-2 pl-9 text-sm" />
         </label>
-        <span className={`${CHIP} bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100`}>{students.length} learning</span>
+        <span className={`${CHIP} bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100`}>{students.filter((s) => s.status === "Enrolled").length} learning</span>
         <span className={`${CHIP} bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100`}>{pending} fee pending</span>
         <span className={`${CHIP} ${due ? "bg-rose-600 text-white" : "bg-muted text-muted-foreground"}`}>{due} fee due now</span>
       </div>
@@ -113,7 +113,9 @@ function Row({ lead, gapDays, today }: { lead: LeadItem; gapDays: number; today:
         <span className={`rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONE[lead.status]}`}>{STATUS_LABEL[lead.status]}</span>
       </td>
       <td className={CELL}>
-        {next ? (
+        {lead.status !== "Enrolled" ? (
+          <span className="text-muted-foreground">-</span>
+        ) : next ? (
           <span className={`${BTN} cursor-not-allowed bg-zinc-100 text-zinc-500 dark:bg-zinc-800`} aria-disabled title={`Reminders are ${gapDays} days apart (Settings)`}>
             <Clock className="size-4" /> Wait till {dayLabel(next)}
           </span>

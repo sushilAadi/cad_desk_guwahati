@@ -1,4 +1,5 @@
-import { CalendarDays, DatabaseZap, PhoneCall, TrendingUp, Users } from "lucide-react"
+import Link from "next/link"
+import { CalendarDays, DatabaseZap, IndianRupee, PhoneCall, TrendingUp, UserRound, Users } from "lucide-react"
 
 import { LeadStatusChart } from "@/components/charts/lead-status-chart"
 import { LeadsByCategoryChart } from "@/components/charts/leads-by-category-chart"
@@ -14,6 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { getAdminDashboardData } from "@/lib/queries"
+import { getFeeSummary } from "@/lib/leads"
 
 // Reads live data from Supabase on every request — this page should never
 // be statically prerendered, since the numbers change as leads come in.
@@ -29,6 +31,7 @@ export default async function AdminDashboardPage() {
     recentLeads,
     stats,
   } = await getAdminDashboardData()
+  const fees = await getFeeSummary()
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -74,6 +77,21 @@ export default async function AdminDashboardPage() {
           icon={TrendingUp}
         />
       </div>
+
+      <Link href="/admin/reminders" className="grid grid-cols-1 gap-4 rounded-xl sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Pending fees"
+          value={`₹${fees.total.toLocaleString("en-IN")}`}
+          icon={IndianRupee}
+          hint={fees.dueNow ? `${fees.dueNow} due now · open Reminders` : "Nothing due today · open Reminders"}
+        />
+        <StatCard
+          label="Students with pending fee"
+          value={fees.students.toString()}
+          icon={UserRound}
+          hint="counted once even with two courses"
+        />
+      </Link>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2">

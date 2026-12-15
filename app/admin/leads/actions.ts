@@ -49,8 +49,9 @@ export async function setFee(id: string, amount: number, remindOn: string) {
 export async function recordReminder(id: string, kind: "class" | "fee") {
   const db = await admin()
   const { data: lead } = await db.from("enquiries").select("status, class_reminded_at, fee_due, class_reminder_count, fee_reminder_count").eq("id", id).single()
-  if (lead?.status !== "Enrolled") throw new Error("Only for enrolled students")
+  if (!lead) throw new Error("Lead not found")
   if (kind === "fee" && !lead.fee_due) throw new Error("No pending fee")
+  if (kind === "class" && lead.status !== "Enrolled") throw new Error("Only for enrolled students")
   if (kind === "class" && nextClassReminder(lead.class_reminded_at, await getNumber("class_reminder_gap_days"))) throw new Error("Too soon for another reminder")
   const now = new Date().toISOString()
   await update(id, kind === "class" ? { class_reminded_at: now, class_reminder_count: lead.class_reminder_count + 1 } : { fee_reminded_at: now, fee_reminder_count: lead.fee_reminder_count + 1 })

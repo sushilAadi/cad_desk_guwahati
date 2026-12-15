@@ -75,3 +75,15 @@ export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
     error: page.error && page.error.code !== "PGRST103" ? page.error.message : null,
   }
 }
+
+/** Pending fees across all leads (any status, so a Completed course with money owed still counts). */
+export async function getFeeSummary() {
+  const { data } = (await getSupabaseAdmin()?.from("enquiries").select("phone, fee_due, fee_remind_on").not("fee_due", "is", null).limit(5000)) ?? {}
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
+  const rows = data ?? []
+  return {
+    total: rows.reduce((t, r) => t + (r.fee_due ?? 0), 0),
+    students: new Set(rows.map((r) => r.phone.replace(/\D/g, "").slice(-10))).size,
+    dueNow: rows.filter((r) => r.fee_remind_on && r.fee_remind_on <= today).length,
+  }
+}
