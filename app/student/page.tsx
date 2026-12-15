@@ -84,9 +84,9 @@ export default async function StudentPage() {
       </div>
 
       {/* Row 2: about | photo | status cards */}
-      <div className="grid md:grid-cols-[1fr_1fr_1fr]">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,280px)_minmax(0,1fr)]">
         <div className={`${CELL} border-b md:border-r`}>
-          <h2 className="text-4xl font-semibold tracking-tight text-ink">About me</h2>
+          <h2 className="text-3xl font-semibold tracking-tight text-ink">About me</h2>
           <p className="mt-4 text-base leading-7 text-ink-2">
             I&apos;m {me.name}
             {me.course ? (
@@ -98,9 +98,23 @@ export default async function StudentPage() {
           </p>
           {me.qualification && <p className="mt-3 text-base leading-7 text-ink-2">Qualification: {me.qualification}</p>}
           {me.email && <p className="mt-3 text-sm text-ink-3">{me.email}</p>}
-          <a href="#details" className={`${BTN} mt-6`}>
+          <a href="#details" className={`${BTN} mt-5`}>
             Edit details <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </a>
+          <div className="mt-6 border-t border-line pt-5">
+            <span className={LABEL}>
+              <Wrench className="h-4 w-4 text-[#16a34a]" strokeWidth={1.75} /> Skills
+            </span>
+            {skills.length ? (
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {skills.map((s) => (
+                  <li key={s} className="rounded-full border border-line px-3 py-1 text-sm text-ink-2">{s}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-ink-3">Add the software you know, like AutoCAD or Revit. Companies look at this first.</p>
+            )}
+          </div>
         </div>
 
         <div className={`${CELL} border-b md:border-r`}>
@@ -143,22 +157,8 @@ export default async function StudentPage() {
         </div>
       </div>
 
-      {/* Row 3: skills | details form */}
-      <div className="grid md:grid-cols-[1fr_2fr]">
-        <div className={`${CELL} border-b md:border-b-0 md:border-r`}>
-          <span className={LABEL}>
-            <Wrench className="h-4 w-4 text-[#16a34a]" strokeWidth={1.75} /> Skills
-          </span>
-          {skills.length ? (
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {skills.map((s) => (
-                <li key={s} className="rounded-full border border-line px-3 py-1 text-sm text-ink-2">{s}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 text-sm text-ink-3">Add the software you know, like AutoCAD or Revit. Companies look at this first.</p>
-          )}
-        </div>
+      {/* Row 3: details form */}
+      <div>
         <div id="details" className={`${CELL} scroll-mt-24`}>
           <h2 className="mb-5 text-xl font-semibold text-ink">My details</h2>
           <DetailsForm s={me} />
