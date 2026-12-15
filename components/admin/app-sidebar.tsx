@@ -3,13 +3,9 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
-  BookOpen,
   GraduationCap,
   LayoutDashboard,
   LogOut,
-  MessageCircle,
-  PhoneCall,
-  Settings,
   Users,
 } from "lucide-react"
 
@@ -18,11 +14,7 @@ import { cn } from "@/lib/utils"
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/leads", label: "Leads", icon: Users },
-  { href: "/admin/conversations", label: "Conversations", icon: MessageCircle },
-  { href: "/admin/courses", label: "Courses", icon: BookOpen },
   { href: "/admin/universities", label: "Universities", icon: GraduationCap },
-  { href: "/admin/callbacks", label: "Callback requests", icon: PhoneCall },
-  { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 
 export function AppSidebar({ email }: { email: string }) {

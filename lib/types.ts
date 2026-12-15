@@ -1,19 +1,37 @@
 export type LeadStatus =
   | "New"
+  | "No Answer"
+  | "Call Back"
   | "Contacted"
   | "Counseling Scheduled"
   | "Enrolled"
   | "Lost"
+  | "Wrong Number"
 
 export type LeadChannel = "WhatsApp" | "Website" | "Walk-in" | "Phone"
 
 export const LEAD_STATUSES: LeadStatus[] = [
   "New",
+  "No Answer",
+  "Call Back",
   "Contacted",
   "Counseling Scheduled",
   "Enrolled",
   "Lost",
+  "Wrong Number",
 ]
+
+/** What the admin sees for each stored status value. */
+export const STATUS_LABEL: Record<LeadStatus, string> = {
+  New: "Pending",
+  "No Answer": "No answer",
+  "Call Back": "Call back later",
+  Contacted: "Contacted",
+  "Counseling Scheduled": "Counselling scheduled",
+  Enrolled: "Enrolled",
+  Lost: "Not interested",
+  "Wrong Number": "Wrong number",
+}
 
 export interface Lead {
   id: string

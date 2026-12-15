@@ -14,14 +14,17 @@ import type { StatusCount } from "@/lib/types"
 
 const chartConfig = {
   count: { label: "Leads" },
-  New: { label: "New", color: "var(--chart-1)" },
+  New: { label: "Pending", color: "var(--chart-1)" },
+  "No Answer": { label: "No answer", color: "var(--chart-2)" },
+  "Call Back": { label: "Call back later", color: "var(--chart-3)" },
   Contacted: { label: "Contacted", color: "var(--chart-2)" },
   "Counseling Scheduled": {
-    label: "Counseling Scheduled",
+    label: "Counselling scheduled",
     color: "var(--chart-3)",
   },
   Enrolled: { label: "Enrolled", color: "var(--chart-4)" },
-  Lost: { label: "Lost", color: "var(--chart-5)" },
+  Lost: { label: "Not interested", color: "var(--chart-5)" },
+  "Wrong Number": { label: "Wrong number", color: "var(--chart-5)" },
 } satisfies ChartConfig
 
 export function LeadStatusChart({ data }: { data: StatusCount[] }) {

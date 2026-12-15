@@ -9,17 +9,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import type { Lead, LeadStatus } from "@/lib/types"
+import { STATUS_LABEL, type Lead, type LeadStatus } from "@/lib/types"
 
 const statusVariant: Record<
   LeadStatus,
   "default" | "secondary" | "outline" | "success" | "warning" | "destructive"
 > = {
   New: "secondary",
+  "No Answer": "outline",
+  "Call Back": "warning",
   Contacted: "outline",
   "Counseling Scheduled": "warning",
   Enrolled: "success",
   Lost: "destructive",
+  "Wrong Number": "destructive",
 }
 
 export function RecentLeadsTable({ leads }: { leads: Lead[] }) {
@@ -57,7 +60,7 @@ export function RecentLeadsTable({ leads }: { leads: Lead[] }) {
             </TableCell>
             <TableCell>
               <div className="flex items-center gap-1.5">
-                <Badge variant={statusVariant[lead.status]}>{lead.status}</Badge>
+                <Badge variant={statusVariant[lead.status]}>{STATUS_LABEL[lead.status]}</Badge>
                 {lead.callbackRequested ? (
                   <PhoneCall className="text-muted-foreground size-3.5" />
                 ) : null}

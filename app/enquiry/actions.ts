@@ -124,6 +124,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     phone,
     channel: "Website",
     status: "New",
+    request_type: values.type,
     sources: ["Website Form", ...values.heard],
     name: values.name,
     course: chosen[0].title,
