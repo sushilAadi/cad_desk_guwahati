@@ -14,9 +14,9 @@ export function CrosshairSections() {
     const runs: { cancel(): void }[] = []
     let io: IntersectionObserver | undefined
     let dead = false
-    // Course detail pages and the student page play on load over everything in <main> (banner, side panel, modules).
+    // Course detail pages, the student page and the hire page play on load over everything in <main> (banner, side panel, modules).
     // ponytail: costs LCP on these pages since the banner is covered at first paint; drop the flag if Core Web Vitals slip.
-    const eager = /^\/courses\/[^/]+$/.test(pathname) || pathname === "/student"
+    const eager = /^\/courses\/[^/]+$/.test(pathname) || pathname === "/student" || pathname === "/hire"
     const start = () =>
       import("@/lib/crosshair-skeleton").then(({ crosshair }) => {
         if (dead) return
