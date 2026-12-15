@@ -39,7 +39,7 @@ export function StudentBadge() {
           {initials(me.name)}
         </span>
         <UserRound className="hidden h-4 w-4 shrink-0 sm:block" strokeWidth={1.75} />
-        <span className="hidden max-w-[160px] truncate sm:inline">{me.name}</span>
+        <span className="hidden max-w-[160px] truncate sm:inline lg:max-w-[90px] xl:max-w-[160px]">{me.name}</span>
         <span className="hidden font-mono text-xs xl:inline">{me.phone}</span>
       </Link>
     )

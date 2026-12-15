@@ -63,7 +63,7 @@ export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
         type="button"
         onClick={() => setIsOpen(true)}
         aria-label="Open menu"
-        className="md:hidden flex h-9 w-9 items-center justify-center border border-line bg-paper-card text-ink hover:bg-paper-raised"
+        className="lg:hidden flex h-9 w-9 items-center justify-center border border-line bg-paper-card text-ink hover:bg-paper-raised"
       >
         <Menu className="h-5 w-5" />
       </button>
@@ -80,7 +80,7 @@ export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
               onClick={close}
-              className="fixed inset-0 z-[60] bg-zinc-950/60 backdrop-blur-sm md:hidden"
+              className="fixed inset-0 z-[60] bg-zinc-950/60 backdrop-blur-sm lg:hidden"
             />
 
             {/* Sliding sidebar panel */}
@@ -89,7 +89,7 @@ export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", stiffness: 320, damping: 32 }}
-              className="fixed inset-y-0 right-0 z-[70] flex h-full w-[85vw] max-w-sm flex-col bg-paper-card text-ink border-l border-line shadow-2xl md:hidden"
+              className="fixed inset-y-0 right-0 z-[70] flex h-full w-[85vw] max-w-sm flex-col bg-paper-card text-ink border-l border-line shadow-2xl lg:hidden"
             >
               {/* Header */}
               <div className="flex items-center justify-between border-b border-line px-4 py-3.5">

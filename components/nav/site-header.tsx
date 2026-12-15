@@ -61,13 +61,13 @@ export function SiteHeader({ groups, totalCount, demo = false, internship = fals
       <MotionNavigationMenu topGap={0} roundedStyle="none">
         <NavigationBar className="mx-auto w-full max-w-[1640px] px-5 md:px-[60px] lg:px-[100px]">
           {/* Brand */}
-          <Link href="/" className="flex items-baseline gap-2">
+          <Link href="/" className="flex shrink-0 items-baseline gap-2 whitespace-nowrap">
             <span className="font-sans text-lg font-medium text-ink">CAD Desk</span>
-            <span className="hidden text-xs text-ink-3 sm:inline">Guwahati</span>
+            <span className="hidden text-xs text-ink-3 sm:inline lg:hidden xl:inline">Guwahati</span>
           </Link>
 
           {/* Navigation Items */}
-          <NavigationMenuList className="hidden md:flex">
+          <NavigationMenuList className="hidden lg:flex [&_button]:whitespace-nowrap">
             <NavigationMenuItem id="courses" title="Courses" badge={`${totalCount}`} onClick={() => router.push("/courses")} />
             <NavigationMenuItem id="register" title="Registration / Enquiry" onClick={() => router.push("/enquiry")} />
             <NavigationMenuItem id="contact" title="Contact Us" />
