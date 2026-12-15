@@ -92,7 +92,7 @@ export default async function StudentPage() {
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 
   return (
-    <div className="px-5 md:px-[60px] lg:px-[100px]"><div className="mx-auto max-w-[1440px]">
+    <div className="px-5 md:px-[60px] lg:px-[100px]"><div className="mx-auto max-w-[1440px] border-x border-line">
       {/* Row 1: big name + greeting | student id */}
       <div className="grid md:grid-cols-[2fr_1fr]">
         <div className={`${CELL} relative border-b md:border-r`}>
