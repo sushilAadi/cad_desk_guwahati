@@ -1,6 +1,7 @@
 "use client"
 
-import { MapPin, Phone, MessageCircle, Building2, ArrowRight } from "lucide-react"
+import { MapPin, Phone, Building2, ArrowRight } from "lucide-react"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const WHATSAPP_NUMBER = "918638270013"
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -51,7 +52,7 @@ export function ContactMenuContent() {
 
         <div className="p-3 bg-paper-raised border border-line rounded-lg space-y-1">
           <span className="text-amber-700 font-bold flex items-center gap-1">
-            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+            <WhatsAppIcon className="h-3.5 w-3.5" /> WhatsApp
           </span>
           <p className="text-xs text-ink-2">Message us anytime — usually replies within minutes.</p>
         </div>

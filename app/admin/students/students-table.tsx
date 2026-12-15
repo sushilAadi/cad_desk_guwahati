@@ -1,10 +1,11 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
-import { MessageCircle, Search } from "lucide-react"
+import { Search } from "lucide-react"
 
 import type { Student } from "@/lib/student"
 import { pinLinkMessage, setStudent } from "./actions"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const INTERNSHIP: Record<Student["internship"], string> = {
   none: "No",
@@ -74,7 +75,7 @@ function Row({ s }: { s: Student }) {
           onClick={() => start(async () => { window.open(await pinLinkMessage(s.id), "_blank", "noopener") })}
           className={`${BTN} inline-flex items-center gap-1.5`}
         >
-          <MessageCircle className="size-3.5" /> Send PIN link
+          <WhatsAppIcon className="size-3.5" /> Send PIN link
         </button>
       </td>
     </tr>

@@ -10,13 +10,13 @@ import {
   GraduationCap,
   UserCheck,
   Building2,
-  MessageCircle,
 } from "lucide-react"
 import type { PublicCourse } from "@/lib/public-courses"
 import { getCategoryDisplay } from "./category-config"
 import { RegistrationEnquiryMenuContent } from "./registration-enquiry-menu-content"
 import { ContactMenuContent } from "./contact-menu-content"
 import { webp } from "@/lib/webp"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const WHATSAPP_NUMBER = "918638270013"
 const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -275,7 +275,7 @@ export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
                   onClick={close}
                   className="flex w-full items-center justify-center gap-2 bg-zinc-900 px-4 py-3 text-xs font-semibold text-white"
                 >
-                  <MessageCircle className="h-4 w-4" />
+                  <WhatsAppIcon className="h-4 w-4" />
                   Chat on WhatsApp
                 </a>
               </div>

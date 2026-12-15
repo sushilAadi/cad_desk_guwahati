@@ -2,9 +2,10 @@
 
 import { useActionState, useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
-import { Eye, EyeOff, MessageCircle } from "lucide-react"
+import { Eye, EyeOff } from "lucide-react"
 
 import { firstTime, login, saveDetails, setPin, type Msg } from "./actions"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const INPUT =
   "mt-1.5 block w-full rounded-lg border border-line bg-paper-card px-3.5 py-3 text-base text-ink outline-none transition-colors placeholder:text-ink-3 focus:border-ink"
@@ -30,7 +31,7 @@ function Note({ msg }: { msg: Msg }) {
 function WhatsAppButton({ text, children }: { text: string; children: React.ReactNode }) {
   return (
     <a href={waHref(text)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#111] transition-colors hover:bg-[#1fb955]">
-      <MessageCircle className="h-4 w-4" strokeWidth={1.75} /> {children}
+      <WhatsAppIcon className="h-4 w-4" strokeWidth={1.75} /> {children}
     </a>
   )
 }

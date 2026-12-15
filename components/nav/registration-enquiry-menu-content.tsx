@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { UserCheck, CheckCircle2, ArrowRight, ShieldCheck, PhoneCall, MessageCircle } from "lucide-react"
+import { UserCheck, CheckCircle2, ArrowRight, ShieldCheck, PhoneCall } from "lucide-react"
 import { SITE_CONTACT_PHONE, SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 // the WhatsApp line the chat assistant answers on
 const WHATSAPP_NUMBER = "918638270013"
@@ -84,7 +85,7 @@ export function RegistrationEnquiryMenuContent() {
 
         <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="p-3 bg-paper-raised hover:bg-paper-raised border border-line rounded-lg flex items-center gap-3 transition-colors">
           <div className="p-2 rounded-lg bg-emerald-100 text-emerald-700">
-            <MessageCircle className="h-5 w-5" />
+            <WhatsAppIcon className="h-5 w-5" />
           </div>
           <div>
             <span className="text-ink font-bold block">WhatsApp</span>

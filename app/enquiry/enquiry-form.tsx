@@ -2,8 +2,9 @@
 
 import { useActionState, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, ChevronDown, MessageCircle, Search, X } from "lucide-react"
+import { ArrowRight, CheckCircle2, ChevronDown, Search, X } from "lucide-react"
 import { submitEnquiry, type EnquiryState } from "./actions"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 type Course = { id: string; title: string }
 type Group = { category: string; courses: Course[] }
@@ -137,7 +138,7 @@ function EnquiryFormInner({
             Browse courses
           </Link>
           <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full border border-ink/25 px-6 text-sm font-medium text-ink transition-colors hover:border-ink">
-            <MessageCircle className="h-4 w-4" strokeWidth={1.75} /> Chat on WhatsApp
+            <WhatsAppIcon className="h-4 w-4" strokeWidth={1.75} /> Chat on WhatsApp
           </a>
         </div>
         {state.verify && (
@@ -147,7 +148,7 @@ function EnquiryFormInner({
               Optional. Track your internship and job referrals later. Tap the button, then press Send in WhatsApp. We reply with a link to set your 4-digit PIN.
             </p>
             <a href={verifyHref(state.verify)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-[#25d366] px-6 text-sm font-medium text-[#111] transition-colors hover:bg-[#1fb955]">
-              <MessageCircle className="h-4 w-4" strokeWidth={1.75} /> Verify on WhatsApp
+              <WhatsAppIcon className="h-4 w-4" strokeWidth={1.75} /> Verify on WhatsApp
             </a>
             <p className="mt-2 text-sm text-ink-3">Send it from this same number. Code: CDG {state.verify}</p>
           </div>

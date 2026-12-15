@@ -1,11 +1,12 @@
 "use client"
 
 import { useMemo, useState, useTransition } from "react"
-import { MessageCircle, Phone, Search } from "lucide-react"
+import { Phone, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
 import { setNote, setStatus } from "./actions"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 export type LeadItem = {
   id: string
@@ -248,7 +249,7 @@ function Row({ lead }: { lead: LeadItem }) {
           rel="noreferrer"
           className="hover:bg-muted inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm whitespace-nowrap transition-colors"
         >
-          <MessageCircle className="size-4" /> WhatsApp
+          <WhatsAppIcon className="size-4" /> WhatsApp
         </a>
       </td>
     </tr>

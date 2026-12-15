@@ -12,11 +12,12 @@ import { AnimatePresence, motion } from "motion/react"
 import type { University } from "@/lib/universities"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
 import { CAD_DESK_NETWORK, FAQ } from "@/lib/site"
-import { ArrowRight, Check, ChevronDown, MessageCircle, Plus, Search, X, BriefcaseBusiness } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, Plus, Search, X, BriefcaseBusiness } from "lucide-react"
 import { COVER_COLORS, CoverBook, sharedImages } from "@/components/home/course-cover"
 import type { PublicCourse } from "@/lib/public-courses"
 import { courseSlugs } from "@/lib/course-slug"
 import { webp } from "@/lib/webp"
+import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 type Groups = { category: string; courses: PublicCourse[] }[]
 
@@ -1061,7 +1062,7 @@ export function Storefront({ groups, universities = [], mode = "home", internshi
               Tell us what you want to learn. We reply on WhatsApp with batches, timing and fees.
             </p>
             <a href={waLink([])} target="_blank" rel="noopener noreferrer" className={`${PRIMARY} mt-6`}>
-              <MessageCircle className="h-4 w-4" strokeWidth={1.5} /> Start on WhatsApp
+              <WhatsAppIcon className="h-4 w-4" strokeWidth={1.5} /> Start on WhatsApp
             </a>
           </div>
         </div>
@@ -1158,7 +1159,7 @@ export function Storefront({ groups, universities = [], mode = "home", internshi
                 rel="noopener noreferrer"
                 className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-[#b42318]"
              >
-                <MessageCircle className="h-4 w-4" strokeWidth={1.5} /> Enquire
+                <WhatsAppIcon className="h-4 w-4" strokeWidth={1.5} /> Enquire
               </a>
             </div>
           </motion.aside>
