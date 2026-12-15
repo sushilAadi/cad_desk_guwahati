@@ -30,11 +30,6 @@ export async function setStatus(id: string, status: LeadStatus) {
   await update(id, { status })
 }
 
-/** Ticks "Called" / "Messaged" with the current time, or clears it. */
-export async function setContacted(id: string, kind: "called" | "messaged", done: boolean) {
-  await update(id, { [`${kind}_at`]: done ? new Date().toISOString() : null })
-}
-
 export async function setNote(id: string, note: string) {
   await update(id, { admin_note: note.trim().slice(0, 2000) || null })
 }
