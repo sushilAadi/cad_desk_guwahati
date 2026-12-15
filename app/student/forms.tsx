@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 import { useFormStatus } from "react-dom"
-import { Camera, Eye, EyeOff } from "lucide-react"
+import { Camera, Eye, EyeOff, Plus } from "lucide-react"
 
-import { firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
+import { addSkill, firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const INPUT =
@@ -227,6 +227,51 @@ export function PhotoCard({ url, initials, id }: { url: string | null; initials:
       </button>
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
       {(err || state.error) && <p className="mt-2 text-sm text-brand">{err || state.error}</p>}
+    </div>
+  )
+}
+
+const COMMON_SKILLS = ["AutoCAD", "Revit", "SketchUp", "3ds Max", "SolidWorks", "CATIA", "Fusion 360", "STAAD Pro", "ETABS", "Photoshop"]
+
+/** Type a skill and press Enter, or tap a suggestion chip. */
+export function SkillAdder({ have }: { have: string[] }) {
+  const [text, setText] = useState("")
+  const [busy, start] = useTransition()
+  const lower = have.map((h) => h.toLowerCase())
+  const add = (s: string) => {
+    if (!s.trim()) return
+    start(async () => {
+      await addSkill(s)
+      setText("")
+    })
+  }
+  return (
+    <div className="mt-3 space-y-3">
+      <form onSubmit={(e) => { e.preventDefault(); add(text) }} className="flex gap-2">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={40}
+          placeholder="Add a skill"
+          className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-sm text-ink placeholder:text-ink-3 focus:border-ink/40 focus:outline-none"
+        />
+        <button disabled={busy || !text.trim()} className="inline-flex h-9 items-center gap-1 rounded-lg bg-ink px-3 text-sm font-medium text-paper disabled:opacity-40">
+          <Plus className="h-3.5 w-3.5" strokeWidth={2} /> Add
+        </button>
+      </form>
+      <div className="flex flex-wrap gap-2">
+        {COMMON_SKILLS.filter((c) => !lower.includes(c.toLowerCase())).map((c) => (
+          <button
+            key={c}
+            type="button"
+            disabled={busy}
+            onClick={() => add(c)}
+            className="inline-flex items-center gap-1 rounded-full border border-dashed border-line px-3 py-1 text-sm text-ink-3 transition-colors hover:border-ink/40 hover:text-ink disabled:opacity-40"
+          >
+            <Plus className="h-3 w-3" strokeWidth={2} /> {c}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

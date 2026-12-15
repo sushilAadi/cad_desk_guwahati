@@ -2,7 +2,7 @@ import { X, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap,
 
 import { currentStudent, studentId, studentPhoto } from "@/lib/student"
 import { ask, logout, removeSkill } from "./actions"
-import { DetailsForm, LoginPanel, PhotoCard } from "./forms"
+import { DetailsForm, LoginPanel, PhotoCard, SkillAdder } from "./forms"
 
 const CELL = "border-line p-6 sm:p-8"
 const LABEL = "flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink"
@@ -120,8 +120,9 @@ export default async function StudentPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-sm text-ink-3">Add the software you know, like AutoCAD or Revit. Companies look at this first.</p>
+              <p className="mt-3 text-sm text-ink-3">Add the software you know. Companies look at this first.</p>
             )}
+            <SkillAdder have={skills} />
           </div>
         </div>
 

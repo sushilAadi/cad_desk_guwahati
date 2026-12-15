@@ -156,3 +156,14 @@ export async function removeSkill(skill: string) {
   await getSupabaseAdmin()!.from("students").update({ skills: left.join(", ") || null, updated_at: new Date().toISOString() }).eq("id", me.id)
   revalidatePath("/student")
 }
+
+/** Adds one skill tag (ignored if already there). */
+export async function addSkill(skill: string) {
+  const me = await currentStudent()
+  const s = skill.replace(/[,\n]/g, " ").trim().slice(0, 40)
+  if (!me || !s) return
+  const list = (me.skills ?? "").split(/[,\n]/).map((x) => x.trim()).filter(Boolean)
+  if (list.some((x) => x.toLowerCase() === s.toLowerCase()) || list.length >= 20) return
+  await getSupabaseAdmin()!.from("students").update({ skills: [...list, s].join(", ").slice(0, 300), updated_at: new Date().toISOString() }).eq("id", me.id)
+  revalidatePath("/student")
+}
