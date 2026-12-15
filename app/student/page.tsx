@@ -1,7 +1,7 @@
-import { ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
+import { X, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
 
 import { currentStudent, studentId, studentPhoto } from "@/lib/student"
-import { ask, logout } from "./actions"
+import { ask, logout, removeSkill } from "./actions"
 import { DetailsForm, LoginPanel, PhotoCard } from "./forms"
 
 const CELL = "border-line p-6 sm:p-8"
@@ -109,7 +109,14 @@ export default async function StudentPage() {
             {skills.length ? (
               <ul className="mt-3 flex flex-wrap gap-2">
                 {skills.map((s) => (
-                  <li key={s} className="rounded-full border border-line px-3 py-1 text-sm text-ink-2">{s}</li>
+                  <li key={s} className="flex items-center gap-1 rounded-full border border-line py-1 pl-3 pr-1 text-sm text-ink-2">
+                    {s}
+                    <form action={removeSkill.bind(null, s)}>
+                      <button aria-label={`Remove ${s}`} className="grid h-5 w-5 place-items-center rounded-full text-ink-3 transition-colors hover:bg-brand hover:text-white">
+                        <X className="h-3 w-3" strokeWidth={2} />
+                      </button>
+                    </form>
+                  </li>
                 ))}
               </ul>
             ) : (
@@ -162,7 +169,7 @@ export default async function StudentPage() {
       <div>
         <div id="details" className={`${CELL} scroll-mt-24`}>
           <h2 className="mb-5 text-xl font-semibold text-ink">My details</h2>
-          <DetailsForm s={me} />
+          <DetailsForm key={me.skills ?? ""} s={me} />
         </div>
       </div>
     </div></div>

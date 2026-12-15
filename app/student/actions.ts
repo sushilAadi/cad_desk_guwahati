@@ -147,3 +147,12 @@ export async function uploadPhoto(_: unknown, form: FormData): Promise<{ error?:
   revalidatePath("/student")
   return { ok: true }
 }
+
+/** Removes one skill tag from the student's list. */
+export async function removeSkill(skill: string) {
+  const me = await currentStudent()
+  if (!me) return
+  const left = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter((s) => s && s !== skill)
+  await getSupabaseAdmin()!.from("students").update({ skills: left.join(", ") || null, updated_at: new Date().toISOString() }).eq("id", me.id)
+  revalidatePath("/student")
+}
