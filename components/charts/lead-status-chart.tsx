@@ -12,27 +12,27 @@ import {
 } from "@/components/ui/chart"
 import type { StatusCount } from "@/lib/types"
 
+// Keys have no spaces: a CSS variable like --color-No Answer is invalid and the slice came out black.
+// One colour per status, same meaning as the colours on the Leads page.
+const key = (status: string) => status.replace(/\s+/g, "")
 const chartConfig = {
   count: { label: "Leads" },
-  New: { label: "Pending", color: "var(--chart-1)" },
-  "No Answer": { label: "No answer", color: "var(--chart-2)" },
-  "Call Back": { label: "Call back later", color: "var(--chart-3)" },
-  Contacted: { label: "Contacted", color: "var(--chart-2)" },
-  "Counseling Scheduled": {
-    label: "Counselling scheduled",
-    color: "var(--chart-3)",
-  },
-  Enrolled: { label: "Enrolled", color: "var(--chart-4)" },
-  Completed: { label: "Completed", color: "var(--chart-1)" },
-  Lost: { label: "Not interested", color: "var(--chart-5)" },
-  "Wrong Number": { label: "Wrong number", color: "var(--chart-5)" },
+  New: { label: "Pending", color: "#f59e0b" },
+  NoAnswer: { label: "No answer", color: "#f97316" },
+  CallBack: { label: "Call back later", color: "#eab308" },
+  Contacted: { label: "Contacted", color: "#0ea5e9" },
+  CounselingScheduled: { label: "Counselling scheduled", color: "#8b5cf6" },
+  Enrolled: { label: "Enrolled", color: "#10b981" },
+  Completed: { label: "Completed", color: "#14b8a6" },
+  Lost: { label: "Not interested", color: "#ef4444" },
+  WrongNumber: { label: "Wrong number", color: "#71717a" },
 } satisfies ChartConfig
 
 export function LeadStatusChart({ data }: { data: StatusCount[] }) {
   const chartData = data.map((d) => ({
-    name: d.status,
+    name: key(d.status),
     value: d.count,
-    fill: `var(--color-${d.status})`,
+    fill: `var(--color-${key(d.status)})`,
   }))
 
   return (
