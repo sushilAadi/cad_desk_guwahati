@@ -1,5 +1,4 @@
 import "server-only"
-import sharp from "sharp"
 
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 
@@ -12,6 +11,7 @@ export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 export async function toWebp(file: File, kind: "logo" | "letter"): Promise<Buffer> {
   if (!file.type.startsWith("image/")) throw new Error("Please upload an image file.")
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("Image is larger than 4 MB.")
+  const sharp = (await import("sharp")).default // lazy: keeps the page alive if sharp fails to load
   const img = sharp(Buffer.from(await file.arrayBuffer())).rotate() // rotate() applies phone-camera orientation
   return kind === "logo"
     ? img.resize(512, 512, { fit: "inside", withoutEnlargement: true }).webp({ lossless: true, effort: 6 }).toBuffer()

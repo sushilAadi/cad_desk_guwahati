@@ -1,7 +1,6 @@
 import "server-only"
 import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
-import sharp from "sharp"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { SITE_URL } from "@/lib/site"
@@ -221,7 +220,12 @@ export async function saveStudentPhoto(id: string, file: File): Promise<string |
   if (made.error) await db.storage.updateBucket(PHOTO_BUCKET, opts) // older buckets only allowed JPEG
   let body = Buffer.from(await file.arrayBuffer())
   // already WebP from the browser: store as is (no second compression). Otherwise convert once at high quality.
-  if (file.type !== "image/webp") body = await sharp(body).rotate().webp({ quality: 92, smartSubsample: true, effort: 6 }).toBuffer()
+  if (file.type !== "image/webp") {
+    // loaded only here: a top-level import crashed every page that uses this file when sharp failed to load
+    const sharp = (await import("sharp").catch(() => null))?.default
+    if (!sharp) return "Please upload a WebP, or try another browser"
+    body = await sharp(body).rotate().webp({ quality: 92, smartSubsample: true, effort: 6 }).toBuffer()
+  }
   const { error } = await db.storage.from(PHOTO_BUCKET).upload(`${id}.webp`, body, { contentType: "image/webp", upsert: true })
   if (error) return "Could not save the photo. Try again."
   await db.storage.from(PHOTO_BUCKET).remove([`${id}.jpg`]) // old JPEG, if any
