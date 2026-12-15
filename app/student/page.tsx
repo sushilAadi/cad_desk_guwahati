@@ -1,4 +1,4 @@
-import { BookOpen, X, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
+import { BookOpen, X, ArrowUpRight, LogOut, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
 
 import { currentStudent, myCourses, studentId, studentPhoto } from "@/lib/student"
 import { getPublicCourses } from "@/lib/public-courses"
@@ -108,7 +108,9 @@ export default async function StudentPage() {
           <div className="flex items-center justify-between">
             <span className={LABEL}>Student ID</span>
             <form action={logout}>
-              <button className="text-sm text-ink-3 underline underline-offset-2 hover:text-ink">Log out</button>
+              <button aria-label="Log out" title="Log out" className="grid h-9 w-9 place-items-center rounded-lg border border-brand/40 text-brand transition-colors hover:bg-brand hover:text-white">
+                <LogOut className="h-4 w-4" strokeWidth={1.75} />
+              </button>
             </form>
           </div>
           <div className="border-t border-line pt-4">
