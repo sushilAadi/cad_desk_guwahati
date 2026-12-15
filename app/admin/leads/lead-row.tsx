@@ -427,7 +427,7 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
     start(async () => {
       setError(null)
       try {
-        await setFee(lead.id, due, date, isRef && !locked ? cf : undefined)
+        await setFee(lead.id, amount.trim() === "" ? null : due, date, isRef && !locked ? cf : undefined)
         done()
       } catch (e) {
         setError(e instanceof Error ? e.message : "Couldn't save")
@@ -460,7 +460,7 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
       ) : null}
       <label className="flex items-center gap-1 text-sm">
         <span className="text-muted-foreground text-xs whitespace-nowrap">{isRef ? "Still to pay ₹" : "₹"}</span>
-        <input type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={isRef ? "0 if paid in full" : "Amount"} aria-label="Pending fee in rupees" className={`${field} h-8 w-full`} />
+        <input type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={isRef ? "Type 0 if paid in full" : "Amount"} aria-label="Pending fee in rupees" className={`${field} h-8 w-full`} />
       </label>
       {isRef && cf ? (
         <div className="text-xs tabular-nums">

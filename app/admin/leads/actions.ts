@@ -64,7 +64,9 @@ export async function setNote(id: string, note: string) {
  * courseFee (referred leads only): the full fee after the referral discount. The referrer's reward is worked out here,
  * from the reward % in Settings, and is locked once the reward has been given.
  */
-export async function setFee(id: string, amount: number, remindOn: string, courseFee?: number) {
+export async function setFee(id: string, amount: number | null, remindOn: string, courseFee?: number) {
+  // referred lead: an empty box must not count as "fully paid" (it would unlock the reward)
+  if (courseFee !== undefined && amount === null) throw new Error("Type what is still to pay, or 0 if paid in full")
   const fee = Math.round(Number(amount)) || 0
   if (fee < 0 || fee > 10_000_000 || (fee && !/^\d{4}-\d{2}-\d{2}$/.test(remindOn))) throw new Error("Check the amount and date")
   const patch: Record<string, unknown> = fee ? { fee_due: fee, fee_remind_on: remindOn } : { fee_due: null, fee_remind_on: null }
@@ -94,10 +96,12 @@ export async function markRewardGiven(id: string) {
     getNumber("referral_max_friends"),
   ])
   if (samePhone) throw new Error("A reward was already given for this friend")
+  // ponytail: count-then-update, so two different friends marked at the same second could pass the limit by one; fine for one office
   const state = rewardState(lead, given ?? 0, cap)
   if (state.kind !== "ready") throw new Error("Reward is not ready yet")
   // only if still not given (two admins tapping at once)
   const { data: done, error } = await db.from("enquiries").update({ reward_given_at: new Date().toISOString() }).eq("id", id).is("reward_given_at", null).select("id")
+  if (error?.code === "23505") throw new Error("A reward was already given for this friend") // unique index: one per phone
   if (error) throw new Error(error.message)
   if (!done?.length) throw new Error("Already marked as given")
   revalidatePath("/admin/leads")
