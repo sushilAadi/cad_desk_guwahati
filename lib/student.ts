@@ -151,7 +151,7 @@ export async function studentWhatsAppReply(from: string, text: string, waName: s
   if (verify) {
     const { data: v } = await db.from("student_verify").select("code, phone, enquiry_id, expires_at, used_at").eq("code", verify[1]).maybeSingle()
     if (!v || v.used_at || new Date(v.expires_at) < new Date() || v.phone !== phone) {
-      return "That code didn't match this number or has expired. Open caddesk.neeed.in/student and tap 'First time here' to get a new one."
+      return "That code didn't match this number or has expired. Open caddesk.neeed.in/student and tap 'New here' to get a new one."
     }
     await db.from("student_verify").update({ used_at: new Date().toISOString() }).eq("code", v.code)
 
@@ -186,7 +186,7 @@ export async function studentWhatsAppReply(from: string, text: string, waName: s
   if (/^\s*(reset\s*(my)?\s*pin|forgot\s*(my)?\s*pin)\s*$/i.test(text)) {
     const { data: student } = await db.from("students").select("id, status").eq("phone", phone).maybeSingle()
     if (!student || student.status === "blocked") {
-      return "There is no student login for this number yet. Open caddesk.neeed.in/student and tap 'First time here'."
+      return "There is no student login for this number yet. Open caddesk.neeed.in/student and tap 'New here'."
     }
     const dayAgo = new Date(Date.now() - 86400_000).toISOString()
     const { count } = await db.from("student_links").select("token_hash", { count: "exact", head: true }).eq("student_id", student.id).gte("created_at", dayAgo)

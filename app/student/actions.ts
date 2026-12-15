@@ -45,6 +45,7 @@ export async function login(_: Msg, fd: FormData): Promise<Msg> {
   }
   await db.from("students").update({ failed_tries: 0, locked_until: null }).eq("id", s.id)
   await startSession(s.id)
+  if (fd.get("stay")) return { ok: "Logged in" } // opened from the top bar: stay on this page
   redirect("/student")
 }
 

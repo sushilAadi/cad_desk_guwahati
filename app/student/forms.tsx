@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { Eye, EyeOff, MessageCircle } from "lucide-react"
 
@@ -54,16 +54,19 @@ function PinInput({ name }: { name: string }) {
   )
 }
 
-export function LoginPanel() {
+export function LoginPanel({ onDone, bare = false }: { onDone?: () => void; bare?: boolean }) {
   const [tab, setTab] = useState<"login" | "first" | "forgot">("login")
   const [msg, loginAction] = useActionState(login, null)
+  useEffect(() => {
+    if (msg?.ok) onDone?.()
+  }, [msg, onDone])
   const [first, firstAction] = useActionState(firstTime, null)
 
   return (
-    <div className="rounded-2xl border border-line bg-paper-card p-6 sm:p-8">
+    <div className={bare ? "" : "rounded-2xl border border-line bg-paper-card p-6 sm:p-8"}>
       <div role="tablist" className="flex gap-1 rounded-full border border-line p-1 text-sm">
-        {([["login", "Log in"], ["first", "First time here"], ["forgot", "Forgot PIN"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1 rounded-full px-3 py-2 text-ink-2 transition-colors aria-selected:bg-ink aria-selected:text-paper">
+        {([["login", "Log in"], ["first", "New here"], ["forgot", "Forgot PIN"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="flex-1 whitespace-nowrap rounded-full px-2 py-2 text-ink-2 transition-colors aria-selected:bg-ink aria-selected:text-paper">
             {l}
           </button>
         ))}
@@ -71,6 +74,7 @@ export function LoginPanel() {
 
       {tab === "login" && (
         <form action={loginAction} className="mt-6 space-y-4">
+          {onDone && <input type="hidden" name="stay" value="1" />}
           <label className={LABEL}>
             Phone number
             <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={INPUT} />
