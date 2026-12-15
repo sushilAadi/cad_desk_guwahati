@@ -2,7 +2,7 @@ import "server-only"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 
-export { isAdminEmail } from "@/lib/admin-emails"
+export { isAdmin } from "@/lib/admin-emails"
 
 // Cookie-based Supabase client for login sessions (uses the public key, not
 // the service role key).

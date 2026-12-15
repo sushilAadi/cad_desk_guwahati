@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 
-import { getSupabaseAuth, isAdminEmail } from "@/lib/supabase/auth"
+import { getSupabaseAuth, isAdmin } from "@/lib/supabase/auth"
 
 // Google sends the user back here after sign-in.
 export async function GET(req: NextRequest) {
@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
 
   if (code) {
     const { data } = await supabase.auth.exchangeCodeForSession(code)
-    if (isAdminEmail(data.user?.email)) {
+    if (isAdmin(data.user)) {
       return NextResponse.redirect(new URL("/admin", req.url))
     }
     await supabase.auth.signOut()

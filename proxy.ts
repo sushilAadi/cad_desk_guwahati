@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
-import { isAdminEmail } from "@/lib/admin-emails"
+import { isAdmin } from "@/lib/admin-emails"
 
 // Keeps the login session fresh and sends anyone who isn't an allowed admin
 // to /login. app/admin/layout.tsx checks again on the server.
@@ -27,7 +27,7 @@ export async function proxy(req: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!isAdminEmail(user?.email)) {
+  if (!isAdmin(user)) {
     return NextResponse.redirect(new URL("/login", req.url))
   }
 

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { getSupabaseAuth, isAdminEmail } from "@/lib/supabase/auth"
+import { getSupabaseAuth, isAdmin } from "@/lib/supabase/auth"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 
 async function admin() {
@@ -10,7 +10,7 @@ async function admin() {
   const {
     data: { user },
   } = await auth.auth.getUser()
-  if (!isAdminEmail(user?.email)) throw new Error("Not allowed")
+  if (!isAdmin(user)) throw new Error("Not allowed")
   const db = getSupabaseAdmin()
   if (!db) throw new Error("Supabase is not configured")
   return db

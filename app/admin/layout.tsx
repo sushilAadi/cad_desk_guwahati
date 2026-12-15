@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { AppSidebar } from "@/components/admin/app-sidebar"
-import { getSupabaseAuth, isAdminEmail } from "@/lib/supabase/auth"
+import { getSupabaseAuth, isAdmin } from "@/lib/supabase/auth"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { getFeeSummary } from "@/lib/leads"
 
@@ -21,7 +21,7 @@ export default async function AdminLayout({
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!isAdminEmail(user?.email)) redirect("/login")
+  if (!isAdmin(user)) redirect("/login")
 
   const { count } = (await getSupabaseAdmin()
     ?.from("students")
