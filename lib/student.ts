@@ -221,3 +221,27 @@ export async function saveStudentPhoto(id: string, file: File): Promise<string |
     .upload(`${id}.jpg`, Buffer.from(await file.arrayBuffer()), { contentType: "image/jpeg", upsert: true })
   return error ? "Could not save the photo. Try again." : null
 }
+
+export type MyCourse = { id: string; name: string; status: "Requested" | "Enrolled"; date: string }
+
+/** Courses from this phone's website enquiries. A lead marked Enrolled in admin shows as Enrolled; Lost / Wrong number are hidden. */
+export async function myCourses(phone: string): Promise<MyCourse[]> {
+  const db = getSupabaseAdmin()
+  if (!db) return []
+  const { data } = await db
+    .from("enquiries")
+    .select("courses, status, created_at")
+    .eq("phone", phone)
+    .not("status", "in", "(Lost,\"Wrong Number\")")
+    .order("created_at", { ascending: false })
+    .limit(50)
+  const out = new Map<string, MyCourse>()
+  for (const e of data ?? []) {
+    const status = e.status === "Enrolled" ? "Enrolled" : "Requested"
+    for (const c of (e.courses ?? []) as { id: string; name: string }[]) {
+      const had = out.get(c.id)
+      if (!had || (status === "Enrolled" && had.status !== "Enrolled")) out.set(c.id, { id: c.id, name: c.name, status, date: e.created_at })
+    }
+  }
+  return [...out.values()].sort((a, b) => (a.status === b.status ? 0 : a.status === "Enrolled" ? -1 : 1))
+}

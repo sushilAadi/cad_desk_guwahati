@@ -1,6 +1,9 @@
-import { X, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
+import { BookOpen, X, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
 
-import { currentStudent, studentId, studentPhoto } from "@/lib/student"
+import { currentStudent, myCourses, studentId, studentPhoto } from "@/lib/student"
+import { getPublicCourses } from "@/lib/public-courses"
+import { courseSlugs } from "@/lib/course-slug"
+import Link from "next/link"
 import { ask, logout, removeSkill } from "./actions"
 import { DetailsForm, LoginPanel, PhotoCard, SkillAdder } from "./forms"
 
@@ -50,7 +53,8 @@ export default async function StudentPage() {
     )
   }
 
-  const photo = await studentPhoto(me.id)
+  const [photo, courses, catalogue] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), getPublicCourses()])
+  const slugs = courseSlugs(catalogue)
   const w = me.name.trim().split(/\s+/)[0]!
   const first = w[0]!.toUpperCase() + w.slice(1).toLowerCase()
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
@@ -164,6 +168,44 @@ export default async function StudentPage() {
             {me.job === "yes" && <Status>On our job referral list</Status>}
           </Card>
         </div>
+      </div>
+
+      {/* My courses */}
+      <div className={`${CELL} border-b`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className={LABEL}>
+            <BookOpen className="h-4 w-4 text-[#16a34a]" strokeWidth={1.75} /> My courses
+          </span>
+          <Link href="/enquiry?type=register" className={BTN}>
+            Register for a course <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </Link>
+        </div>
+        {courses.length ? (
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.map((c) => {
+              const slug = slugs.get(c.id)
+              return (
+                <li key={c.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-paper-card p-4">
+                  <div className="min-w-0">
+                    {slug ? (
+                      <Link href={`/courses/${slug}`} className="font-medium text-ink hover:underline">{c.name}</Link>
+                    ) : (
+                      <p className="font-medium text-ink">{c.name}</p>
+                    )}
+                    <p className="mt-0.5 text-xs text-ink-3">
+                      {c.status === "Enrolled" ? "Learning now" : "We will call you about batch and fees"}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${c.status === "Enrolled" ? "bg-[#16a34a] text-white" : "border border-line text-ink-3"}`}>
+                    {c.status}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-ink-3">No courses yet. Register for a course and it will show here.</p>
+        )}
       </div>
 
       {/* Row 3: details form */}
