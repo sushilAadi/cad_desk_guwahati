@@ -131,6 +131,15 @@ export async function ask(step: keyof typeof STEPS) {
   revalidatePath("/student")
 }
 
+/** Student takes themselves off job referrals (or cancels the request). Admin can still set it again. */
+export async function leaveJob() {
+  const me = await currentStudent()
+  if (!me || !["requested", "yes"].includes(me.job)) return
+  await getSupabaseAdmin()!.from("students").update({ job: "none", updated_at: new Date().toISOString() }).eq("id", me.id)
+  revalidatePath("/student")
+  revalidatePath("/hire")
+}
+
 export async function logout() {
   await endSession()
   redirect("/")

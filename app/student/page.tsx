@@ -1,4 +1,4 @@
-import { BookOpen, X, ArrowUpRight, LogOut, BriefcaseBusiness, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
+import { BookOpen, X, ArrowUpRight, LogOut, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
 
 import { currentStudent, myCourses, studentId, studentPhoto } from "@/lib/student"
 import { getPublicCourses } from "@/lib/public-courses"
@@ -7,7 +7,7 @@ import Link from "next/link"
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook"
 import { webp } from "@/lib/webp"
 import { ask, logout, removeSkill } from "./actions"
-import { CancelCourse, DetailsForm, LoginPanel, PhotoCard, SkillAdder } from "./forms"
+import { CancelCourse, DetailsForm, JobJoin, LeaveJob, LoginPanel, PhotoCard, SkillAdder } from "./forms"
 
 const TRACK_IMG: Record<string, string> = {
   "Civil / Architecture": "/images/categories/civil.webp",
@@ -184,15 +184,23 @@ export default async function StudentPage() {
 
           <Card title="Job referrals" sub="Companies ask us for trained students" tint="border-[#d4e84a] bg-[#e6fa55] [&_h3]:!text-[#111] [&_p]:!text-[#111]/75 [&_span]:!text-[#111]">
             {(me.job === "none" || me.job === "no") && (
-              <form action={ask.bind(null, "job")}>
+              <>
                 {me.job === "no" && <p className="mb-2 text-sm text-ink-3">Not approved last time. Call +91 86382 70013.</p>}
-                <button className={BTN}>
-                  <BriefcaseBusiness className="h-3.5 w-3.5" strokeWidth={1.75} /> Join job referrals
-                </button>
-              </form>
+                <JobJoin btn={BTN} card={{ id: studentId(me.code), name: me.name, course: me.course, skills, photo }} />
+              </>
             )}
-            {me.job === "requested" && <Status waiting>Request sent. We will review it.</Status>}
-            {me.job === "yes" && <Status>On our job referral list</Status>}
+            {me.job === "requested" && (
+              <>
+                <Status waiting>Request sent. We will review it.</Status>
+                <LeaveJob label="Cancel request" />
+              </>
+            )}
+            {me.job === "yes" && (
+              <>
+                <Status>On our job referral list</Status>
+                <LeaveJob label="Remove me from the list" />
+              </>
+            )}
           </Card>
         </div>
       </div>

@@ -2,10 +2,10 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 import { useFormStatus } from "react-dom"
-import { Camera, Eye, EyeOff, Move, Plus } from "lucide-react"
+import { BriefcaseBusiness, Camera, Eye, EyeOff, Move, Plus } from "lucide-react"
 import { Card, type HireCard } from "@/app/hire/cards"
 
-import { addSkill, cancelCourse, firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
+import { addSkill, ask, cancelCourse, leaveJob, firstTime, login, saveDetails, setPin, uploadPhoto, type Msg } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 const INPUT =
@@ -269,7 +269,14 @@ export function PhotoCard({ url, card }: { url: string | null; card: HireCard })
         <PhotoEditor src={editing} onCancel={() => setEditing(null)} onSave={saved} />
       ) : (
         <>
-          <div className="mx-auto max-w-[260px]"><Card c={{ ...card, photo: shown }} i={0} /></div>
+          <div className="mx-auto max-w-[260px]">
+            {/* straight thread the card hangs from, like the hire page */}
+            <svg aria-hidden className="block h-2 w-full text-ink-3" preserveAspectRatio="none" viewBox="0 0 100 2">
+              <line x1="0" y1="1" x2="100" y2="1" stroke="currentColor" strokeWidth="1.6" opacity="0.5" vectorEffect="non-scaling-stroke" />
+              <line x1="0" y1="1" x2="100" y2="1" stroke="currentColor" strokeWidth="1.6" strokeDasharray="1.5 2.5" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <div className="-mt-1"><Card c={{ ...card, photo: shown }} i={0} /></div>
+          </div>
           <div className="mt-6 flex flex-nowrap justify-center gap-2">
             <button type="button" disabled={busy} onClick={() => input.current?.click()} className={BTN}>
               <Camera className="h-3.5 w-3.5" strokeWidth={1.75} /> {busy ? "Saving" : shown ? "Change photo" : "Add photo"}
@@ -350,6 +357,51 @@ export function CancelCourse({ id }: { id: string }) {
       className={`h-7 shrink-0 rounded-md px-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${sure ? "bg-brand text-white" : "border border-brand text-brand hover:bg-brand hover:text-white"}`}
     >
       {busy ? "Cancelling" : sure ? "Tap again to cancel" : "Cancel"}
+    </button>
+  )
+}
+
+/** Join job referrals: first shows the exact card companies will see, and sends only after the student confirms. */
+export function JobJoin({ card, btn }: { card: HireCard; btn: string }) {
+  const [open, setOpen] = useState(false)
+  const [busy, start] = useTransition()
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={btn}>
+        <BriefcaseBusiness className="h-3.5 w-3.5" strokeWidth={1.75} /> Join job referrals
+      </button>
+    )
+  return (
+    <div className="space-y-3">
+      <p className="text-sm">Companies will see this card on our Hire page: your photo, name, course and skills. Never your phone or email.</p>
+      <div className="mx-auto max-w-[190px] pb-2"><Card c={card} i={0} /></div>
+      <div className="flex flex-nowrap gap-2 whitespace-nowrap">
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className="h-9 rounded-lg border border-black/20 px-3 text-sm">Cancel</button>
+        <button type="button" disabled={busy} onClick={() => start(() => ask("job"))} className="h-9 rounded-lg bg-[#111] px-3 text-sm font-medium text-white disabled:opacity-50">
+          {busy ? "Sending" : "Yes, send request"}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Leave job referrals (or cancel the request): first tap turns red, second tap does it. */
+export function LeaveJob({ label }: { label: string }) {
+  const [sure, setSure] = useState(false)
+  const [busy, start] = useTransition()
+  useEffect(() => {
+    if (!sure) return
+    const t = setTimeout(() => setSure(false), 4000)
+    return () => clearTimeout(t)
+  }, [sure])
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => (sure ? start(() => leaveJob()) : setSure(true))}
+      className={`mt-3 h-8 rounded-md px-3 text-xs font-medium transition-colors disabled:opacity-50 ${sure ? "bg-brand text-white" : "border border-brand text-brand hover:bg-brand hover:text-white"}`}
+    >
+      {busy ? "Removing" : sure ? "Tap again to confirm" : label}
     </button>
   )
 }
