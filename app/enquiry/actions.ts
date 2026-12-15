@@ -1,6 +1,8 @@
 "use server"
 
+import { createHash } from "node:crypto"
 import { headers } from "next/headers"
+import { getFlags } from "@/lib/flags"
 import { getPublicCourses } from "@/lib/public-courses"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
@@ -19,7 +21,7 @@ export type EnquiryValues = {
 }
 
 export type EnquiryState =
-  | { ok: true; name: string; phone: string }
+  | { ok: true; name: string; phone: string; type: string }
   | { ok: false; errors: Record<string, string>; values: EnquiryValues; message?: string }
   | null
 
@@ -58,7 +60,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Promise<EnquiryState> {
   const text = (k: string, max = 200) => String(formData.get(k) ?? "").trim().slice(0, max)
   const values: EnquiryValues = {
-    type: text("type", 20) === "register" ? "register" : "enquiry",
+    type: ["register", "demo"].includes(text("type", 20)) ? text("type", 20) : "enquiry",
     name: text("name", 80),
     phone: text("phone", 30),
     email: text("email", 120),
@@ -73,7 +75,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   // Bots: a hidden field real people never fill, and a form that was "filled" faster than a person can.
   const startedAt = Number(formData.get("t"))
   if (text("website", 50) || !startedAt || Date.now() - startedAt < 2500) {
-    return { ok: true, name: values.name || "there", phone: values.phone } // pretend success, store nothing
+    return { ok: true, name: values.name || "there", phone: values.phone, type: values.type } // pretend success, store nothing
   }
 
   const errors: Record<string, string> = {}
@@ -85,7 +87,10 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   if (formData.get("consent") !== "on") errors.consent = "Please tick the box so we can contact you."
   if (Object.keys(errors).length || !mobile) return { ok: false, errors, values }
 
+  if (values.type === "demo" && !(await getFlags()).demo_class) values.type = "enquiry"
+
   const ip = ((await headers()).get("x-forwarded-for") ?? "unknown").split(",")[0].trim()
+  const ipHash = createHash("sha256").update(`cad-desk:${ip}`).digest("hex").slice(0, 32)
   if (tooMany(ip)) {
     return { ok: false, errors: {}, values, message: `Too many submissions from this connection. Please call us on ${SITE_CONTACT_PHONE_DISPLAY}.` }
   }
@@ -109,11 +114,24 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   // The same number twice in ten minutes is a double click or a retry, not a second enquiry.
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString()
   const { data: recent } = await supabase.from("enquiries").select("id").eq("phone", phone).eq("channel", "Website").gte("created_at", since).limit(1)
-  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile }
+  if (recent && recent.length) return { ok: true, name: values.name, phone: mobile, type: values.type }
+
+  // Bulk booking guard, shared by every server (the in-memory one above is per instance):
+  // at most 5 forms an hour from one connection, and 3 a day for one phone number.
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const [byIp, byPhone] = await Promise.all([
+    supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", hourAgo),
+    supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone).eq("channel", "Website").gte("created_at", dayAgo),
+  ])
+  if ((byIp.count ?? 0) >= 5) {
+    return { ok: false, errors: {}, values, message: `Too many requests from this connection. Please call us on ${SITE_CONTACT_PHONE_DISPLAY}.` }
+  }
+  if ((byPhone.count ?? 0) >= 3) return { ok: true, name: values.name, phone: mobile, type: values.type } // already have them; store nothing more
 
   // enquiries has no columns for these, so they go in one readable note line for the counsellor.
   const note = [
-    `Request: ${values.type === "register" ? "Registration" : "Enquiry"}`,
+    `Request: ${values.type === "register" ? "Registration" : values.type === "demo" ? "Free demo class" : "Enquiry"}`,
     values.mode && `Mode: ${values.mode}`,
     values.message && `Message: ${values.message}`,
   ]
@@ -125,6 +143,8 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     channel: "Website",
     status: "New",
     request_type: values.type,
+    ip_hash: ipHash,
+    source_page: text("from", 120).startsWith("/") ? text("from", 120) : null,
     sources: ["Website Form", ...values.heard],
     name: values.name,
     course: chosen[0].title,
@@ -141,5 +161,5 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     return failed
   }
 
-  return { ok: true, name: values.name, phone: mobile }
+  return { ok: true, name: values.name, phone: mobile, type: values.type }
 }

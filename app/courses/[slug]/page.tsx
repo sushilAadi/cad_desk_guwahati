@@ -12,6 +12,7 @@ import { preload } from "react-dom"
 import { webp, webpSet } from "@/lib/webp"
 import { courseSlugs } from "@/lib/course-slug"
 import { ORG_LD, SITE_NAME, SITE_URL } from "@/lib/site"
+import { getFlags } from "@/lib/flags"
 
 export const revalidate = 300
 
@@ -56,7 +57,7 @@ function Row({ icon: Icon, k, v }: { icon: typeof Clock; k: string; v: string })
 
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const { courses, slugs, course } = await load(slug)
+  const [{ courses, slugs, course }, flags] = await Promise.all([load(slug), getFlags()])
   if (!course) notFound()
 
   const detail = await getCourseDetail(course.id)
@@ -173,7 +174,22 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
               {course.certification && <Row icon={BadgeCheck} k="Certificate" v="Upon completion of the course" />}
             </ul>
 
-            <div className="mt-6 grid grid-cols-2 gap-3">
+            {flags.demo_class || flags.ask_fee ? (
+              <div className="mt-6 grid gap-3">
+                {flags.demo_class ? (
+                  <Link href={`/enquiry?type=demo&course=${slug}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-[#b42318]">
+                    Book a free demo class
+                  </Link>
+                ) : null}
+                {flags.ask_fee ? (
+                  <Link href={`/enquiry?type=enquiry&course=${slug}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-medium transition-colors hover:bg-paper-raised">
+                    Ask for fees
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="mt-3 grid grid-cols-2 gap-3">
               <Link href={`/enquiry?type=register&course=${slug}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-paper transition-colors hover:bg-ink-2">
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} /> Enrol now
               </Link>

@@ -69,9 +69,13 @@ function EnquiryFormInner({
   phoneDisplay,
   whatsappHref,
   onAnother,
+  demoEnabled,
+  from,
 }: {
   groups: Group[]
-  initialType: "enquiry" | "register"
+  initialType: "enquiry" | "register" | "demo"
+  demoEnabled: boolean
+  from: string
   initialCourses: string[]
   phoneDisplay: string
   whatsappHref: string
@@ -111,10 +115,12 @@ function EnquiryFormInner({
       <div role="status" className="rounded-2xl border border-line bg-paper-raised p-8 lg:p-12">
         <CheckCircle2 className="h-10 w-10 text-brand" strokeWidth={1.5} />
         <h2 className="mt-5 font-[family-name:var(--font-display)] text-[clamp(32px,4vw,56px)] uppercase leading-[0.95] text-ink">
-          Thank you, {state.name}<span className="text-brand">.</span>
+          {state.type === "demo" ? "Your free demo class is booked" : `Thank you, ${state.name}`}<span className="text-brand">.</span>
         </h2>
         <p className="mt-4 max-w-[52ch] text-base leading-7 text-ink-2">
-          We have your details. Our team will contact you on +91 {state.phone.slice(0, 5)} {state.phone.slice(5)} to talk about batches, fees and seats.
+          {state.type === "demo"
+            ? `Our team will call you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to fix a time that suits you.`
+            : `We have your details. Our team will contact you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to talk about batches, fees and seats.`}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button type="button" onClick={onAnother} className="inline-flex h-11 items-center rounded-full bg-brand px-6 text-sm font-medium text-white transition-colors hover:bg-[#b42318]">
@@ -142,6 +148,7 @@ function EnquiryFormInner({
         </label>
       </div>
       <input type="hidden" name="t" value={openedAt} />
+      <input type="hidden" name="from" value={from} />
 
       {state && !state.ok && (state.message || Object.keys(errors).length > 0) && (
         <div role="alert" className="m-5 mb-0 rounded-lg border border-brand/30 bg-brand-soft p-4 text-sm text-brand-deep sm:m-8 sm:mb-0">
@@ -150,9 +157,10 @@ function EnquiryFormInner({
       )}
 
       <Section n={1} title="What would you like to do?">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className={`grid gap-3 ${demoEnabled ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           {[
             { v: "enquiry", label: "Ask about courses", sub: "Get fees, batch timings and seats" },
+            ...(demoEnabled ? [{ v: "demo", label: "Request your free demo class", sub: "Try a class before you join" }] : []),
             { v: "register", label: "Register for a course", sub: "Reserve your place in a batch" },
           ].map((o) => (
             <label key={o.v} className={OPTION}>

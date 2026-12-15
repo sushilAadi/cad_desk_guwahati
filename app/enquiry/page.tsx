@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/nav/site-header"
 import { courseSlugs } from "@/lib/course-slug"
 import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
 import { SITE_CONTACT_PHONE, SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
+import { getFlags } from "@/lib/flags"
 import { EnquiryForm } from "./enquiry-form"
 
 export const metadata: Metadata = {
@@ -28,7 +29,9 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
   const slugs = courseSlugs(courses)
   const wanted = [sp.course].flat().filter((s): s is string => !!s)
   const initialCourses = courses.filter((c) => wanted.includes(slugs.get(c.id) ?? "")).map((c) => c.id).slice(0, 10)
-  const initialType = sp.type === "register" ? "register" : "enquiry"
+  const flags = await getFlags()
+  const initialType = sp.type === "register" ? "register" : sp.type === "demo" && flags.demo_class ? "demo" : "enquiry"
+  const from = wanted[0] ? `/courses/${wanted[0]}` : typeof sp.from === "string" ? sp.from : ""
 
   const whatsappHref = `https://wa.me/${SITE_CONTACT_PHONE.replace("+", "")}`
 
@@ -50,6 +53,8 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
             <EnquiryForm
               groups={groups.map((g) => ({ category: g.category, courses: g.courses.map((c) => ({ id: c.id, title: c.title })) }))}
               initialType={initialType}
+              demoEnabled={flags.demo_class}
+              from={from}
               initialCourses={initialCourses}
               phoneDisplay={SITE_CONTACT_PHONE_DISPLAY}
               whatsappHref={whatsappHref}

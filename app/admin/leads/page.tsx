@@ -12,7 +12,7 @@ export default async function LeadsPage() {
   const { data, error } = db
     ? await db
         .from("enquiries")
-        .select("id, name, phone, email, course, courses, qualification, batch_time, channel, request_type, status, admin_note, escalation_note, created_at")
+        .select("id, name, phone, email, course, courses, qualification, batch_time, channel, request_type, source_page, status, admin_note, escalation_note, created_at")
         .order("created_at", { ascending: false })
         .limit(500)
     : { data: [], error: null }
@@ -20,6 +20,7 @@ export default async function LeadsPage() {
   const all = (data ?? []) as LeadItem[]
   const stats = [
     { label: "Pending", value: all.filter((l) => l.status === "New").length },
+    { label: "Demo classes", value: all.filter((l) => l.request_type === "demo").length },
     { label: "Registrations", value: all.filter((l) => l.request_type === "register").length },
     { label: "Enrolled", value: all.filter((l) => l.status === "Enrolled").length },
   ]
@@ -34,7 +35,7 @@ export default async function LeadsPage() {
         <p className="text-destructive text-sm">Couldn&apos;t load leads ({error.message})</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className="rounded-xl border px-4 py-3">
                 <dt className="text-muted-foreground text-xs">{s.label}</dt>

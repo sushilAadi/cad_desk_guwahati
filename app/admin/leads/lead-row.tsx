@@ -17,7 +17,8 @@ export type LeadItem = {
   qualification: string | null
   batch_time: string | null
   channel: string
-  request_type: "enquiry" | "register"
+  request_type: "enquiry" | "register" | "demo"
+  source_page: string | null
   status: LeadStatus
   admin_note: string | null
   escalation_note: string | null
@@ -72,7 +73,7 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
   return (
     <div className="overflow-hidden rounded-xl border">
       <nav aria-label="Type" className="flex border-b px-3">
-        {([["", "All"], ["enquiry", "Enquiries"], ["register", "Registrations"]] as const).map(([v, label]) => (
+        {([["", "All"], ["enquiry", "Enquiries"], ["demo", "Demo classes"], ["register", "Registrations"]] as const).map(([v, label]) => (
           <button
             key={v}
             type="button"
@@ -173,8 +174,8 @@ function Row({ lead }: { lead: LeadItem }) {
         </div>
       </td>
       <td className={`${cell} whitespace-nowrap`}>
-        <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${lead.request_type === "register" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-          {lead.request_type === "register" ? "Registration" : "Enquiry"}
+        <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${lead.request_type === "register" ? "bg-primary text-primary-foreground" : lead.request_type === "demo" ? "bg-sky-100 text-sky-950 dark:bg-sky-900/40 dark:text-sky-100" : "bg-muted"}`}>
+          {lead.request_type === "register" ? "Registration" : lead.request_type === "demo" ? "Demo class" : "Enquiry"}
         </span>
       </td>
       <td className={`${cell} whitespace-nowrap`}>
@@ -186,6 +187,7 @@ function Row({ lead }: { lead: LeadItem }) {
       <td className={`${cell} whitespace-nowrap`}>
         <p className="tabular-nums">{when(lead.created_at)}</p>
         <p className="text-muted-foreground text-xs">{lead.channel}</p>
+        {lead.source_page ? <p className="text-muted-foreground max-w-40 truncate text-xs" title={lead.source_page}>from {lead.source_page.replace("/courses/", "")}</p> : null}
       </td>
       <td className={cell}>
           <select
