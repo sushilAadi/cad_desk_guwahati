@@ -4,7 +4,7 @@ const S = "skeleton rounded-md"
 /** Same shimmer as the home page, shaped like the profile grid. */
 export default function Loading() {
   return (
-    <div aria-busy className="bg-paper">
+    <div className="px-5 md:px-[60px] lg:px-[100px]"><div aria-busy className="mx-auto max-w-[1440px] border-x border-line">
       <div className="grid md:grid-cols-[2fr_1fr]">
         <div className={`${CELL} border-b md:border-r`}><div className={`${S} mt-8 h-24 w-2/3 sm:h-28`} /></div>
         <div className={`${CELL} space-y-4 border-b`}>
@@ -25,6 +25,6 @@ export default function Loading() {
           <div className={`${S} h-32 w-full rounded-2xl`} />
         </div>
       </div>
-    </div>
+    </div></div>
   )
 }

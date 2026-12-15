@@ -40,10 +40,12 @@ export default async function StudentPage() {
 
   if (!me) {
     return (
-      <div className="max-w-[620px] px-5 py-10 md:px-[60px]">
+      <div className="px-5 py-10 md:px-[60px] lg:px-[100px]">
+        <div className="mx-auto max-w-[1440px]"><div className="max-w-[620px]">
         <h1 className="text-3xl font-semibold text-ink">Student login</h1>
         <p className="mt-2 mb-6 text-ink-2">For CAD Desk students: keep your details up to date and follow your internship and job referrals.</p>
         <LoginPanel />
+        </div></div>
       </div>
     )
   }
@@ -53,7 +55,7 @@ export default async function StudentPage() {
   const skills = (me.skills ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean)
 
   return (
-    <div className="bg-paper">
+    <div className="px-5 md:px-[60px] lg:px-[100px]"><div className="mx-auto max-w-[1440px] border-x border-line">
       {/* Row 1: big name + greeting | student id */}
       <div className="grid md:grid-cols-[2fr_1fr]">
         <div className={`${CELL} relative border-b md:border-r`}>
@@ -162,6 +164,6 @@ export default async function StudentPage() {
           <DetailsForm s={me} />
         </div>
       </div>
-    </div>
+    </div></div>
   )
 }

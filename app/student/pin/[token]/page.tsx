@@ -5,7 +5,7 @@ export default async function SetPinPage({ params }: { params: Promise<{ token: 
   const { token } = await params
   const ok = await readPinLink(token)
   return (
-    <div className="px-5 py-10 md:px-[60px]">
+    <div className="px-5 py-10 md:px-[60px] lg:px-[100px]"><div className="mx-auto max-w-[1440px]">
       <h1 className="text-3xl font-semibold text-ink">Set your PIN</h1>
       {ok ? (
         <>
@@ -17,6 +17,6 @@ export default async function SetPinPage({ params }: { params: Promise<{ token: 
           This link has expired or was already used. Send &quot;Reset my PIN&quot; to +91 86382 70013 on WhatsApp for a new one.
         </p>
       )}
-    </div>
+    </div></div>
   )
 }
