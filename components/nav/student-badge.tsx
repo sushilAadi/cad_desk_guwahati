@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { UserRound, X } from "lucide-react"
 
 import { LoginPanel } from "@/app/student/forms"
@@ -17,9 +18,10 @@ export function StudentBadge() {
   const dialog = useRef<HTMLDialogElement>(null)
 
   const load = useCallback(() => {
-    fetch("/api/student/me").then((r) => r.json()).then(setMe).catch(() => {})
+    fetch("/api/student/me", { cache: "no-store" }).then((r) => r.json()).then(setMe).catch(() => {})
   }, [])
-  useEffect(load, [load])
+  const path = usePathname()
+  useEffect(load, [load, path]) // re-check on every page change, so logging out clears the name
 
   const done = useCallback(() => {
     dialog.current?.close()

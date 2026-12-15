@@ -133,7 +133,7 @@ export async function ask(step: keyof typeof STEPS) {
 
 export async function logout() {
   await endSession()
-  redirect("/student")
+  redirect("/")
 }
 
 export async function uploadPhoto(_: unknown, form: FormData): Promise<{ error?: string; ok?: boolean }> {

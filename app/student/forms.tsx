@@ -78,7 +78,7 @@ export function LoginPanel({ onDone, bare = false }: { onDone?: () => void; bare
           {onDone && <input type="hidden" name="stay" value="1" />}
           <label className={LABEL}>
             Phone number
-            <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={INPUT} />
+            <span className="relative block"><span aria-hidden className="pointer-events-none absolute left-3.5 top-[calc(0.375rem+0.8rem)] text-base text-ink-3">+91</span><input name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" required className={`${INPUT} pl-12`} /></span>
           </label>
           <label className={LABEL}>
             4-digit PIN
@@ -103,7 +103,7 @@ export function LoginPanel({ onDone, bare = false }: { onDone?: () => void; bare
               <p className="text-sm leading-6 text-ink-2">We check your number on WhatsApp. No password to remember, just a 4-digit PIN you choose.</p>
               <label className={LABEL}>
                 Your WhatsApp number
-                <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required className={INPUT} />
+                <span className="relative block"><span aria-hidden className="pointer-events-none absolute left-3.5 top-[calc(0.375rem+0.8rem)] text-base text-ink-3">+91</span><input name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" required className={`${INPUT} pl-12`} /></span>
               </label>
               <Note msg={first} />
               <Submit>Continue</Submit>
