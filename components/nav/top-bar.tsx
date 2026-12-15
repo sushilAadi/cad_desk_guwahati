@@ -29,7 +29,7 @@ export function TopBar({ demo = false, internship = false, job = false }: { demo
         <div className="flex items-center gap-x-3 md:gap-x-5">
           {internship || job ? (
             <Link
-              href="/enquiry?from=/top-bar-career"
+              href={`/enquiry?type=${internship ? "internship" : "job"}&from=/top-bar-career`}
               className="hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#e6fa55] px-3.5 text-sm font-medium text-[#111] transition-colors hover:bg-white lg:inline-flex"
             >
               <BriefcaseBusiness className="h-4 w-4" strokeWidth={1.75} />

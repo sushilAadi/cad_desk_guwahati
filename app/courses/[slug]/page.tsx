@@ -177,14 +177,16 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             {flags.internship || flags.job_help ? (
               <div className="mt-6 grid gap-2">
                 {flags.internship ? (
-                  <p className="flex items-center gap-2 rounded-xl bg-[#e6fa55] px-4 py-3 text-sm font-medium text-[#111]">
+                  <Link href={`/enquiry?type=internship&course=${slug}`} className="flex items-center gap-2 rounded-xl bg-[#e6fa55] px-4 py-3 text-sm font-medium text-[#111] transition-opacity hover:opacity-90">
                     <BriefcaseBusiness className="h-4 w-4 shrink-0" strokeWidth={1.75} /> Internship available with this course
-                  </p>
+                    <ArrowRight className="ml-auto h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  </Link>
                 ) : null}
                 {flags.job_help ? (
-                  <p className="flex items-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white">
+                  <Link href={`/enquiry?type=job&course=${slug}`} className="flex items-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-[#b42318]">
                     <BadgeCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} /> We help you get a job after the course
-                  </p>
+                    <ArrowRight className="ml-auto h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  </Link>
                 ) : null}
               </div>
             ) : null}

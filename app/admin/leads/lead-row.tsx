@@ -17,7 +17,7 @@ export type LeadItem = {
   qualification: string | null
   batch_time: string | null
   channel: string
-  request_type: "enquiry" | "register" | "demo"
+  request_type: "enquiry" | "register" | "demo" | "internship" | "job"
   source_page: string | null
   status: LeadStatus
   admin_note: string | null
@@ -73,7 +73,7 @@ export function LeadsTable({ leads }: { leads: LeadItem[] }) {
   return (
     <div className="overflow-hidden rounded-xl border">
       <nav aria-label="Type" className="flex border-b px-3">
-        {([["", "All"], ["enquiry", "Enquiries"], ["demo", "Demo classes"], ["register", "Registrations"]] as const).map(([v, label]) => (
+        {([["", "All"], ["enquiry", "Enquiries"], ["demo", "Demo classes"], ["register", "Registrations"], ["internship", "Internship"], ["job", "Job support"]] as const).map(([v, label]) => (
           <button
             key={v}
             type="button"
@@ -174,8 +174,8 @@ function Row({ lead }: { lead: LeadItem }) {
         </div>
       </td>
       <td className={`${cell} whitespace-nowrap`}>
-        <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${lead.request_type === "register" ? "bg-primary text-primary-foreground" : lead.request_type === "demo" ? "bg-sky-100 text-sky-950 dark:bg-sky-900/40 dark:text-sky-100" : "bg-muted"}`}>
-          {lead.request_type === "register" ? "Registration" : lead.request_type === "demo" ? "Demo class" : "Enquiry"}
+        <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${lead.request_type === "register" ? "bg-primary text-primary-foreground" : lead.request_type === "internship" ? "bg-lime-100 text-lime-950 dark:bg-lime-900/40 dark:text-lime-100" : lead.request_type === "job" ? "bg-rose-100 text-rose-950 dark:bg-rose-900/40 dark:text-rose-100" : lead.request_type === "demo" ? "bg-sky-100 text-sky-950 dark:bg-sky-900/40 dark:text-sky-100" : "bg-muted"}`}>
+          {{ register: "Registration", demo: "Demo class", internship: "Internship", job: "Job support", enquiry: "Enquiry" }[lead.request_type]}
         </span>
       </td>
       <td className={`${cell} whitespace-nowrap`}>

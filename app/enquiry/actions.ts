@@ -60,7 +60,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Promise<EnquiryState> {
   const text = (k: string, max = 200) => String(formData.get(k) ?? "").trim().slice(0, max)
   const values: EnquiryValues = {
-    type: ["register", "demo"].includes(text("type", 20)) ? text("type", 20) : "enquiry",
+    type: ["register", "demo", "internship", "job"].includes(text("type", 20)) ? text("type", 20) : "enquiry",
     name: text("name", 80),
     phone: text("phone", 30),
     email: text("email", 120),
@@ -87,7 +87,8 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   if (formData.get("consent") !== "on") errors.consent = "Please tick the box so we can contact you."
   if (Object.keys(errors).length || !mobile) return { ok: false, errors, values }
 
-  if (values.type === "demo" && !(await getFlags()).demo_class) values.type = "enquiry"
+  const flags = await getFlags()
+  if ((values.type === "demo" && !flags.demo_class) || (values.type === "internship" && !flags.internship) || (values.type === "job" && !flags.job_help)) values.type = "enquiry"
 
   const ip = ((await headers()).get("x-forwarded-for") ?? "unknown").split(",")[0].trim()
   const ipHash = createHash("sha256").update(`cad-desk:${ip}`).digest("hex").slice(0, 32)
@@ -131,7 +132,7 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
 
   // enquiries has no columns for these, so they go in one readable note line for the counsellor.
   const note = [
-    `Request: ${values.type === "register" ? "Registration" : values.type === "demo" ? "Free demo class" : "Enquiry"}`,
+    `Request: ${values.type === "register" ? "Registration" : values.type === "demo" ? "Free demo class" : values.type === "internship" ? "Internship" : values.type === "job" ? "Job support" : "Enquiry"}`,
     values.mode && `Mode: ${values.mode}`,
     values.message && `Message: ${values.message}`,
   ]

@@ -794,7 +794,7 @@ export function Storefront({ groups, universities = [], mode = "home", internshi
         {internship || job ? (
           <div data-rule className="mt-10 grid gap-4 md:grid-cols-2">
             {internship ? (
-              <Link href="/enquiry?from=/home-internship" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-[#e6fa55] p-7 text-[#111] md:p-10">
+              <Link href="/enquiry?type=internship&from=/home-internship" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-[#e6fa55] p-7 text-[#111] md:p-10">
                 <BriefcaseBusiness className="h-9 w-9" strokeWidth={1.5} />
                 <span>
                   <span className={`${DISPLAY} block text-[clamp(32px,3.6vw,56px)] leading-[0.95]`}>Internship<span className="text-brand">.</span></span>
@@ -804,7 +804,7 @@ export function Storefront({ groups, universities = [], mode = "home", internshi
               </Link>
             ) : null}
             {job ? (
-              <Link href="/enquiry?from=/home-job" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-brand p-7 text-white md:p-10">
+              <Link href="/enquiry?type=job&from=/home-job" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-brand p-7 text-white md:p-10">
                 <Check className="h-9 w-9" strokeWidth={1.75} />
                 <span>
                   <span className={`${DISPLAY} block text-[clamp(32px,3.6vw,56px)] leading-[0.95]`}>Help to get a job<span className="text-ink">.</span></span>

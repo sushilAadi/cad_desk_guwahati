@@ -30,7 +30,12 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
   const wanted = [sp.course].flat().filter((s): s is string => !!s)
   const initialCourses = courses.filter((c) => wanted.includes(slugs.get(c.id) ?? "")).map((c) => c.id).slice(0, 10)
   const flags = await getFlags()
-  const initialType = sp.type === "register" ? "register" : sp.type === "demo" && flags.demo_class ? "demo" : "enquiry"
+  const initialType =
+    sp.type === "register" ? "register"
+    : sp.type === "demo" && flags.demo_class ? "demo"
+    : sp.type === "internship" && flags.internship ? "internship"
+    : sp.type === "job" && flags.job_help ? "job"
+    : "enquiry"
   const from = wanted[0] ? `/courses/${wanted[0]}` : typeof sp.from === "string" ? sp.from : ""
 
   const whatsappHref = `https://wa.me/${SITE_CONTACT_PHONE.replace("+", "")}`
@@ -54,6 +59,8 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
               groups={groups.map((g) => ({ category: g.category, courses: g.courses.map((c) => ({ id: c.id, title: c.title })) }))}
               initialType={initialType}
               demoEnabled={flags.demo_class}
+              internshipEnabled={flags.internship}
+              jobEnabled={flags.job_help}
               from={from}
               initialCourses={initialCourses}
               phoneDisplay={SITE_CONTACT_PHONE_DISPLAY}

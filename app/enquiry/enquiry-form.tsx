@@ -21,8 +21,8 @@ const CHIP =
   "inline-flex cursor-pointer items-center rounded-full border border-line px-4 py-2 text-sm text-ink-2 transition-colors has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
 
 const OPTION =
-  "flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 transition-colors hover:border-ink/40 has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
-const RADIO = "mt-1 h-4 w-4 shrink-0 accent-[#d92d20]"
+  "flex cursor-pointer items-center gap-2 rounded-full border border-line px-4 py-2.5 transition-colors hover:border-ink/40 has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink"
+const RADIO = "h-4 w-4 shrink-0 accent-[#d92d20]"
 
 // same rules as actions.ts, so people see a problem when they leave a field instead of after sending
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -70,11 +70,15 @@ function EnquiryFormInner({
   whatsappHref,
   onAnother,
   demoEnabled,
+  internshipEnabled,
+  jobEnabled,
   from,
 }: {
   groups: Group[]
-  initialType: "enquiry" | "register" | "demo"
+  initialType: "enquiry" | "register" | "demo" | "internship" | "job"
   demoEnabled: boolean
+  internshipEnabled: boolean
+  jobEnabled: boolean
   from: string
   initialCourses: string[]
   phoneDisplay: string
@@ -115,11 +119,13 @@ function EnquiryFormInner({
       <div role="status" className="rounded-2xl border border-line bg-paper-raised p-8 lg:p-12">
         <CheckCircle2 className="h-10 w-10 text-brand" strokeWidth={1.5} />
         <h2 className="mt-5 font-[family-name:var(--font-display)] text-[clamp(32px,4vw,56px)] uppercase leading-[0.95] text-ink">
-          {state.type === "demo" ? "Your free demo class is booked" : `Thank you, ${state.name}`}<span className="text-brand">.</span>
+          {state.type === "demo" ? "Your free demo class is booked" : state.type === "internship" ? "Internship request received" : state.type === "job" ? "Job support request received" : `Thank you, ${state.name}`}<span className="text-brand">.</span>
         </h2>
         <p className="mt-4 max-w-[52ch] text-base leading-7 text-ink-2">
           {state.type === "demo"
             ? `Our team will call you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to fix a time that suits you.`
+            : state.type === "internship" || state.type === "job"
+            ? `Our team will call you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to talk about the next steps.`
             : `We have your details. Our team will contact you on +91 ${state.phone.slice(0, 5)} ${state.phone.slice(5)} to talk about batches, fees and seats.`}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -157,18 +163,17 @@ function EnquiryFormInner({
       )}
 
       <Section n={1} title="What would you like to do?">
-        <div className={`grid gap-3 ${demoEnabled ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        <div className="flex flex-wrap gap-2">
           {[
             { v: "enquiry", label: "Ask about courses", sub: "Get fees, batch timings and seats" },
-            ...(demoEnabled ? [{ v: "demo", label: "Request your free demo class", sub: "Try a class before you join" }] : []),
+            ...(demoEnabled ? [{ v: "demo", label: "Free demo class", sub: "Try a class before you join" }] : []),
             { v: "register", label: "Register for a course", sub: "Reserve your place in a batch" },
+            ...(internshipEnabled ? [{ v: "internship", label: "Internship", sub: "Work on real projects and gain experience" }] : []),
+            ...(jobEnabled ? [{ v: "job", label: "Job support", sub: "We help you prepare and find a job" }] : []),
           ].map((o) => (
-            <label key={o.v} className={OPTION}>
+            <label key={o.v} className={OPTION} title={o.sub}>
               <input type="radio" name="type" value={o.v} defaultChecked={(v?.type ?? initialType) === o.v} className={RADIO} />
-              <span>
-                <span className="block text-base font-medium text-ink">{o.label}</span>
-                <span className="mt-0.5 block text-sm text-ink-3">{o.sub}</span>
-              </span>
+              <span className="whitespace-nowrap text-sm font-medium text-ink">{o.label}</span>
             </label>
           ))}
         </div>
