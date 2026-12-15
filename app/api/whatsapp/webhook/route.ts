@@ -21,6 +21,7 @@ import { verifyWhatsAppSignature } from "@/lib/whatsapp/verify"
 import { downloadAndStoreWhatsAppMedia } from "@/lib/whatsapp/media"
 import { recordPaymentSubmission } from "@/lib/whatsapp/registrations"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { getFlags } from "@/lib/flags"
 
 export const dynamic = "force-dynamic"
 
@@ -109,6 +110,7 @@ export async function POST(request: NextRequest) {
 
 async function handleWebhookPayload(payload: WhatsAppWebhookPayload) {
   const changes = payload.entry?.flatMap((entry) => entry.changes ?? []) ?? []
+  const botOn = changes.some((c) => c.value?.messages?.length) && (await getFlags()).whatsapp_bot
 
   for (const change of changes) {
     const value = change.value
@@ -132,6 +134,13 @@ async function handleWebhookPayload(payload: WhatsAppWebhookPayload) {
         continue
       }
       const conversationId = conversation.id
+
+      // Bot off: only record the message, never reply -- the admin answers from the phone app.
+      if (!botOn) {
+        const body = message.type === "text" ? message.text?.body ?? "" : `[${message.type} message]`
+        await appendMessage(conversationId, "user", body, message.id)
+        continue
+      }
 
       // Brand-new conversation: always greet with the menu first, regardless
       // of what they typed -- don't send this first turn to Gemini at all.
