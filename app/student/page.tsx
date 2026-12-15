@@ -1,4 +1,5 @@
-import { BookOpen, X, ArrowUpRight, LogOut, CheckCircle2, Clock, GraduationCap, Wrench } from "lucide-react"
+import { BookOpen, BriefcaseBusiness, X, ArrowUpRight, LogOut, CheckCircle2, Clock, GraduationCap, Laptop, Wrench } from "lucide-react"
+import Image from "next/image"
 
 import { currentStudent, myCourses, studentId, studentPhoto } from "@/lib/student"
 import { getPublicCourses } from "@/lib/public-courses"
@@ -33,6 +34,25 @@ function Status({ waiting, children }: { waiting?: boolean; children: React.Reac
     <p className="flex items-center gap-2 text-sm text-ink-2">
       <Icon className={`h-4 w-4 ${waiting ? "text-ink-3" : "text-[#16a34a]"}`} strokeWidth={1.75} /> {children}
     </p>
+  )
+}
+
+/** Internship / job referral card: icon tile, title, action, and a picture on the right. */
+function ProgressCard({ icon: Icon, title, sub, img, hot, children }: { icon: typeof Clock; title: string; sub: string; img: string; hot?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`relative overflow-hidden rounded-2xl border p-5 ${hot ? "border-[#25d366]/40 bg-gradient-to-br from-[#25d366]/15 to-paper-card" : "border-line bg-paper-card"}`}>
+      <Image src={img} alt="" width={112} height={112} className="pointer-events-none absolute -right-2 top-1/2 hidden size-28 -translate-y-1/2 object-contain sm:block" />
+      <div className="relative flex gap-4 sm:pr-24">
+        <span className={`grid size-12 shrink-0 place-items-center rounded-xl border ${hot ? "border-[#25d366]/30 bg-[#25d366]/10 text-[#25d366]" : "border-line bg-paper text-ink"}`}>
+          <Icon className="size-5" strokeWidth={1.75} />
+        </span>
+        <div className="min-w-0 flex-1 border-l border-line pl-4">
+          <h3 className="text-xl font-semibold text-ink">{title}</h3>
+          <p className="mt-0.5 text-sm text-ink-3">{sub}</p>
+          <div className="mt-4">{children}</div>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -158,6 +178,11 @@ export default async function StudentPage() {
           <a href="#details" className={`${BTN} mt-5`}>
             Edit details <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </a>
+          <div className="mt-8">
+            <Card title="Your review" sub="Shown on our website after we approve it">
+              <ReviewForm mine={review ? { rating: review.rating, body: review.body, status: review.status } : null} />
+            </Card>
+          </div>
         </div>
 
         <div className={`${CELL} border-b md:border-r`}>
@@ -169,7 +194,7 @@ export default async function StudentPage() {
             <GraduationCap className="h-4 w-4 text-[#16a34a]" strokeWidth={1.75} /> My progress
           </span>
 
-          <Card title="Internship" sub="Real projects while you learn">
+          <ProgressCard icon={Laptop} title="Internship" sub="Real projects while you learn" img="/images/progress-internship.webp">
             {me.internship === "none" && (
               <form action={ask.bind(null, "internship_join")}>
                 <button className={BTN}>I want to do an internship</button>
@@ -183,9 +208,9 @@ export default async function StudentPage() {
             )}
             {me.internship === "done_requested" && <Status waiting>Waiting for us to confirm.</Status>}
             {me.internship === "done" && <Status>Internship completed</Status>}
-          </Card>
+          </ProgressCard>
 
-          <Card title="Job referrals" sub="Companies ask us for trained students" tint="border-[#d4e84a] bg-[#e6fa55] [&_h3]:!text-[#111] [&_p]:!text-[#111]/75 [&_span]:!text-[#111]">
+          <ProgressCard icon={BriefcaseBusiness} hot title="Job referrals" sub="Companies ask us for trained students" img="/images/progress-job.webp">
             {(me.job === "none" || me.job === "no") && (
               <>
                 {me.job === "no" && <p className="mb-2 text-sm text-ink-3">Not approved last time. Call +91 86382 70013.</p>}
@@ -204,11 +229,8 @@ export default async function StudentPage() {
                 <LeaveJob label="Remove me from the list" />
               </>
             )}
-          </Card>
+          </ProgressCard>
 
-          <Card title="Your review" sub="Shown on our website after we approve it">
-            <ReviewForm mine={review ? { rating: review.rating, body: review.body, status: review.status } : null} />
-          </Card>
         </div>
       </div>
 
