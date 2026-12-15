@@ -5,7 +5,7 @@ import { Check, EyeOff, Star, Trash2 } from "lucide-react"
 
 import { deleteReview, setReview } from "./actions"
 
-export type AdminReview = { id: string; name: string; course: string | null; rating: number; body: string; status: "pending" | "approved" | "hidden"; updated_at: string }
+export type AdminReview = { id: string; name: string; course: string | null; rating: number; body: string; status: "pending" | "approved" | "hidden"; updated_at: string; phone: string | null; studied: "Learning" | "Completed" | null }
 
 const TABS = [["pending", "Waiting"], ["approved", "Live"], ["hidden", "Hidden"]] as const
 const BTN = "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors disabled:opacity-50"
@@ -46,6 +46,10 @@ export function ReviewList({ rows }: { rows: AdminReview[] }) {
                     <td className={cell}>
                       <p className="font-medium">{r.name}</p>
                       <p className="text-muted-foreground text-xs">{r.course ?? "No course"}</p>
+                      {r.phone && <p className="text-muted-foreground mt-1 text-xs tabular-nums">+91 {r.phone.slice(-10, -5)} {r.phone.slice(-5)}</p>}
+                      <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${r.studied === "Completed" ? "bg-blue-100 text-blue-800" : r.studied === "Learning" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
+                        {r.studied ?? "Not a student yet"}
+                      </span>
                     </td>
                     <td className={`${cell} whitespace-nowrap`}>
                       <span className="flex" aria-label={`${r.rating} out of 5`}>

@@ -17,6 +17,7 @@ import {
   startSession,
   studentId,
   spendPinLink,
+  canReview,
 } from "@/lib/student"
 
 export type Msg = { error?: string; ok?: string; code?: string } | null
@@ -233,6 +234,7 @@ export async function cancelCourse(courseId: string) {
 export async function saveReview(_prev: Msg, fd: FormData): Promise<Msg> {
   const me = await currentStudent()
   if (!me) return { error: "Please log in again." }
+  if (!(await canReview(me.phone))) return { error: "You can write a review once you have joined a course with us." }
   const rating = Number(fd.get("rating"))
   const body = field(fd, "body", 400).replace(/\s+/g, " ")
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Choose a star rating." }

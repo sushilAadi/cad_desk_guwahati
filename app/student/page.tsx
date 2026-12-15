@@ -180,7 +180,11 @@ export default async function StudentPage() {
           </a>
           <div className="mt-8">
             <Card title="Your review" sub="Shown on our website after we approve it">
-              <ReviewForm mine={review ? { rating: review.rating, body: review.body, status: review.status } : null} />
+              {review || courses.some((c) => c.status !== "Requested") ? (
+                <ReviewForm mine={review ? { rating: review.rating, body: review.body, status: review.status } : null} />
+              ) : (
+                <p className="text-sm text-ink-3">You can write a review once you have joined a course with us.</p>
+              )}
             </Card>
           </div>
         </div>

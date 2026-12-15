@@ -238,6 +238,12 @@ const RANK = { Enrolled: 0, Completed: 1, Requested: 2 } as const
 export type MyCourse = { id: string; name: string; status: "Requested" | "Enrolled" | "Completed"; date: string }
 
 /** Courses from this phone's website enquiries. A lead marked Enrolled in admin shows as Enrolled; Lost / Wrong number are hidden. */
+/** Only students with a course marked Learning or Completed may write a review. */
+export async function canReview(phone: string): Promise<boolean> {
+  const { count } = (await getSupabaseAdmin()?.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone).in("status", ["Enrolled", "Completed"])) ?? {}
+  return (count ?? 0) > 0
+}
+
 export async function myCourses(phone: string): Promise<MyCourse[]> {
   const db = getSupabaseAdmin()
   if (!db) return []
