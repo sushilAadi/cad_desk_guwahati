@@ -50,6 +50,7 @@ const STATUS_TEXT = { Enrolled: "Learning", Completed: "Completed", Requested: "
 const PILL = { Enrolled: "bg-[#16a34a] text-white", Completed: "bg-[#2563eb] text-white", Requested: "border border-line" } as const
 
 export default async function StudentPage() {
+  const catalogueP = getPublicCourses() // starts now, runs while we check who is logged in
   const me = await currentStudent()
 
   if (!me) {
@@ -64,7 +65,7 @@ export default async function StudentPage() {
     )
   }
 
-  const [photo, courses, catalogue] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), getPublicCourses()])
+  const [photo, courses, catalogue] = await Promise.all([studentPhoto(me.id), myCourses(me.phone), catalogueP])
   const slugs = courseSlugs(catalogue)
   const byId = new Map(catalogue.map((c) => [c.id, c]))
   const imgCount = new Map<string, number>()

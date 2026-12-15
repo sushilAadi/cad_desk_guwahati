@@ -1,3 +1,4 @@
+import { cache } from "react"
 import "server-only"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 
@@ -30,7 +31,8 @@ const ownImage = (u: string | null | undefined) => (u && !/caddeskindia\.com/i.t
 // empty or fails. Set COURSES_SOURCE=legacy to force the original table.
 const COURSE_TABLES = process.env.COURSES_SOURCE === "legacy" ? ["courses"] : ["courses_v2", "courses"]
 
-export async function getPublicCourses(): Promise<PublicCourse[]> {
+/** React cache(): the layout and the page both ask for the course list, but it is fetched once per request. */
+export const getPublicCourses = cache(async (): Promise<PublicCourse[]> => {
   const supabase = getSupabaseAdmin()
   if (!supabase) return []
 
@@ -47,7 +49,7 @@ export async function getPublicCourses(): Promise<PublicCourse[]> {
     if (error && table === COURSE_TABLES[COURSE_TABLES.length - 1]) console.error("[public-courses] fetch failed:", error)
   }
   return []
-}
+})
 
 export function groupByCategory(
   courses: PublicCourse[]

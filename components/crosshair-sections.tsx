@@ -28,7 +28,7 @@ export function CrosshairSections() {
             entries.forEach((e) => {
               if (!e.isIntersecting) return
               io!.unobserve(e.target)
-              runs.push(crosshair(e.target as HTMLElement, { auto: true, speed: e.target.closest("[aria-labelledby=h-toc]") ? 3.5 : 2.5 }))
+              runs.push(crosshair(e.target as HTMLElement, { auto: true, speed: e.target.closest("[aria-labelledby=h-toc]") ? 3.5 : eager ? 4 : 2.5 }))
             }),
           { rootMargin: "50% 0px" },
         )
