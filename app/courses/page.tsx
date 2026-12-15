@@ -1,3 +1,4 @@
+import { getFlags } from "@/lib/flags"
 import type { Metadata } from "next"
 import { SiteHeader } from "@/components/nav/site-header"
 import { Storefront } from "@/components/home/storefront"
@@ -12,11 +13,12 @@ export const metadata: Metadata = {
 }
 
 export default async function CoursesPage() {
+  const flags = await getFlags()
   const courses = await getPublicCourses()
   const groups = groupByCategory(courses)
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader groups={groups} totalCount={courses.length} />
+      <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} />
       <Storefront groups={groups} mode="catalogue" />
     </div>
   )

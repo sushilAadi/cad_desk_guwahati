@@ -28,7 +28,7 @@ interface SiteHeaderProps {
   totalCount: number
 }
 
-export function SiteHeader({ groups, totalCount }: SiteHeaderProps) {
+export function SiteHeader({ groups, totalCount, demo = false, internship = false, job = false }: SiteHeaderProps & { demo?: boolean; internship?: boolean; job?: boolean }) {
   const router = useRouter()
   const megaMenuItems = [
     {
@@ -55,7 +55,7 @@ export function SiteHeader({ groups, totalCount }: SiteHeaderProps) {
   return (
     // the top bar and the header pin together as one block
     <div data-site-header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-50 w-full">
-    <TopBar />
+    <TopBar demo={demo} internship={internship} job={job} />
     <header className="relative w-full border-b border-line bg-paper">
       <MotionNavigationMenu topGap={0} roundedStyle="none">
         <NavigationBar className="mx-auto w-full max-w-[1640px] px-5 md:px-[60px] lg:px-[100px]">

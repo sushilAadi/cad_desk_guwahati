@@ -37,7 +37,7 @@ export default async function EnquiryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader groups={groups} totalCount={courses.length} />
+      <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} />
       <div className="relative bg-paper-card">
         <FrameLines />
         <FrameStrips />

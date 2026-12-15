@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "motion/react"
 import type { University } from "@/lib/universities"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
 import { CAD_DESK_NETWORK, FAQ } from "@/lib/site"
-import { ArrowRight, Check, ChevronDown, MessageCircle, Plus, Search, X } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, MessageCircle, Plus, Search, X, BriefcaseBusiness } from "lucide-react"
 import { COVER_COLORS, CoverBook, sharedImages } from "@/components/home/course-cover"
 import type { PublicCourse } from "@/lib/public-courses"
 import { courseSlugs } from "@/lib/course-slug"
@@ -202,17 +202,17 @@ function SideLabel({ children }: { children: React.ReactNode }) {
 
 /** Colour of each "what you get" row when it is open, and how its text and button read on that colour. */
 const WHY_STYLE = [
-  { bg: "#ff8a35", fg: "text-ink", btn: "bg-ink text-paper" },
-  { bg: "#e6fa55", fg: "text-ink", btn: "bg-ink text-paper" },
-  { bg: "#ff4a3f", fg: "text-ink", btn: "bg-ink text-paper" },
+  { bg: "#ff8a35", fg: "text-[#111]", btn: "bg-ink text-paper" },
+  { bg: "#e6fa55", fg: "text-[#111]", btn: "bg-ink text-paper" },
+  { bg: "#ff4a3f", fg: "text-[#111]", btn: "bg-ink text-paper" },
 ]
 
 const PILL: Record<string, string> = {
-  lime: "bg-[#e6fa55] text-ink",
-  orange: "bg-[#ff8a35] text-ink",
-  red: "bg-[#ff4a3f] text-ink",
-  violet: "bg-[#9b7bf7] text-ink",
-  green: "bg-[#06b57b] text-ink",
+  lime: "bg-[#e6fa55] text-[#111]",
+  orange: "bg-[#ff8a35] text-[#111]",
+  red: "bg-[#ff4a3f] text-[#111]",
+  violet: "bg-[#9b7bf7] text-[#111]",
+  green: "bg-[#06b57b] text-[#111]",
   ink: "bg-ink text-paper",
   sky: "bg-[#bcd8f2] text-ink",
 }
@@ -309,12 +309,12 @@ const HERO_COPY = [
 // The other two boxes keep their words and change colour with each picture. Full class names so Tailwind sees them.
 const HERO_COLORS = [
   { a: "bg-ink text-paper", b: "bg-[#2f3bff] text-white", badge: "bg-white text-[#2f3bff]" },
-  { a: "bg-[#ff4a3f] text-ink", b: "bg-[#e6fa55] text-ink", badge: "bg-ink text-paper" },
-  { a: "bg-[#06b57b] text-ink", b: "bg-[#9b7bf7] text-ink", badge: "bg-ink text-paper" },
-  { a: "bg-[#ff8a35] text-ink", b: "bg-ink text-paper", badge: "bg-paper text-ink" },
-  { a: "bg-[#2f3bff] text-white", b: "bg-[#bcd8f2] text-ink", badge: "bg-ink text-paper" },
+  { a: "bg-[#ff4a3f] text-[#111]", b: "bg-[#e6fa55] text-[#111]", badge: "bg-ink text-paper" },
+  { a: "bg-[#06b57b] text-[#111]", b: "bg-[#9b7bf7] text-[#111]", badge: "bg-ink text-paper" },
+  { a: "bg-[#ff8a35] text-[#111]", b: "bg-ink text-paper", badge: "bg-paper text-ink" },
+  { a: "bg-[#2f3bff] text-white", b: "bg-[#bcd8f2] text-[#111]", badge: "bg-ink text-paper" },
 ]
-const heroText = (i: number): Record<number, { cls: string; node: React.ReactNode }> => ({
+const heroText = (i: number, perk = ""): Record<number, { cls: string; node: React.ReactNode }> => ({
   11: {
     cls: "bg-paper-raised",
     node: (
@@ -344,7 +344,7 @@ const heroText = (i: number): Record<number, { cls: string; node: React.ReactNod
     cls: HERO_COLORS[i].b,
     node: (
       <div className="flex h-full flex-col justify-between p-3 sm:p-4">
-        <span className={`${DISPLAY} text-[clamp(16px,1.7vw,26px)] leading-[1.02]`}>Certificate with<br />every course</span>
+        <span className={`${DISPLAY} text-[clamp(16px,1.7vw,26px)] leading-[1.02]`}>{perk === "both" ? <>Internship<br />+ job support</> : perk === "internship" ? <>Internship<br />available</> : perk === "job" ? <>We help you<br />get a job</> : <>Certificate with<br />every course</>}</span>
         <span className={`grid h-7 w-7 place-items-center rounded-full ${HERO_COLORS[i].badge}`}>
           <Check className="h-3.5 w-3.5" strokeWidth={2.25} />
         </span>
@@ -352,11 +352,11 @@ const heroText = (i: number): Record<number, { cls: string; node: React.ReactNod
     ),
   },
 })
-const heroFull = (i: number): MosaicTile[] => Array.from({ length: 24 }, (_, k): MosaicTile => {
+const heroFull = (i: number, perk = ""): MosaicTile[] => Array.from({ length: 24 }, (_, k): MosaicTile => {
   const n = k + 1
   const col = String((k % 8) + 1)
   const row = String(Math.floor(k / 8) + 1)
-  const t = heroText(i)[n]
+  const t = heroText(i, perk)[n]
   // Rounded everywhere except the outer edge: the top row's top corners and the bottom row's bottom corners
   // are square, apart from the four corners of the whole mosaic, which keep their outer corner rounded.
   // The two top corner boxes are also square on their inner bottom corner (box 1 bottom-left, box 8 bottom-right),
@@ -439,7 +439,7 @@ function StickyBar({ target, title, index, total, dark = false, size = "clamp(26
   )
 }
 
-export function Storefront({ groups, universities = [], mode = "home" }: { groups: Groups; universities?: University[]; mode?: "home" | "catalogue" }) {
+export function Storefront({ groups, universities = [], mode = "home", internship = false, job = false }: { groups: Groups; universities?: University[]; mode?: "home" | "catalogue"; internship?: boolean; job?: boolean }) {
   const UNIVERSITIES = universities
   const uniStrip = useDragMarquee()
   const page = mode === "catalogue" // /courses: just the catalogue, centred
@@ -518,7 +518,8 @@ export function Storefront({ groups, universities = [], mode = "home" }: { group
     clearTimeout(heroTimer.current)
     heroTimer.current = setTimeout(() => setHeroIdx(i), 1100)
   }
-  const heroTiles = useMemo(() => heroFull(heroIdx), [heroIdx])
+  const perk = internship && job ? "both" : internship ? "internship" : job ? "job" : ""
+  const heroTiles = useMemo(() => heroFull(heroIdx, perk), [heroIdx, perk])
   const listed = all.filter((c) => list.includes(c.id))
   const tabs = groups.map((g) => ({ category: g.category, label: g.category, count: g.courses.length }))
 
@@ -553,7 +554,9 @@ export function Storefront({ groups, universities = [], mode = "home" }: { group
           <p className="max-w-[56ch] text-[13px] leading-5 text-ink-2">
             From your first drawing to your final project, CAD Desk is where CAD, CAM and IT are learned the practical way, in Noonmati or live online.
           </p>
-          <ul className="flex flex-wrap gap-x-6 gap-y-1 text-[13px] text-ink-2">
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-ink-2">
+            {internship ? <li className="flex items-center gap-1.5 rounded-full bg-[#e6fa55] px-3 py-1 font-medium text-[#111]"><BriefcaseBusiness className="h-3.5 w-3.5" strokeWidth={2} /> Internship available</li> : null}
+            {job ? <li className="flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 font-medium text-white"><Check className="h-3.5 w-3.5" strokeWidth={2.25} /> We help you get a job</li> : null}
             <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-ink" strokeWidth={2} /> Certificate with every course</li>
             <li className="flex items-center gap-1.5"><Check className="h-3.5 w-3.5 text-ink" strokeWidth={2} /> Classroom and live online</li>
           </ul>
@@ -788,6 +791,30 @@ export function Storefront({ groups, universities = [], mode = "home" }: { group
         <h2 id="h-why" data-rule className={`${DISPLAY} max-w-[16ch] text-[clamp(44px,6vw,88px)] leading-[0.95] text-ink`}>
           More than a classroom<span className="text-brand">.</span> A stronger career<span className="text-brand">.</span>
         </h2>
+        {internship || job ? (
+          <div data-rule className="mt-10 grid gap-4 md:grid-cols-2">
+            {internship ? (
+              <Link href="/enquiry?from=/home-internship" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-[#e6fa55] p-7 text-[#111] md:p-10">
+                <BriefcaseBusiness className="h-9 w-9" strokeWidth={1.5} />
+                <span>
+                  <span className={`${DISPLAY} block text-[clamp(32px,3.6vw,56px)] leading-[0.95]`}>Internship<span className="text-brand">.</span></span>
+                  <span className="mt-3 block max-w-[40ch] text-base leading-7">Work on real projects during your course and get internship experience to put on your CV.</span>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium">Ask about internships <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={1.75} /></span>
+                </span>
+              </Link>
+            ) : null}
+            {job ? (
+              <Link href="/enquiry?from=/home-job" className="group flex flex-col justify-between gap-8 rounded-[28px] bg-brand p-7 text-white md:p-10">
+                <Check className="h-9 w-9" strokeWidth={1.75} />
+                <span>
+                  <span className={`${DISPLAY} block text-[clamp(32px,3.6vw,56px)] leading-[0.95]`}>Help to get a job<span className="text-ink">.</span></span>
+                  <span className="mt-3 block max-w-[40ch] text-base leading-7">When you finish, we help you prepare and find a job that uses your new skills.</span>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium">Ask about job support <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={1.75} /></span>
+                </span>
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
         <ol data-rule className="mt-12 border-t border-line lg:mt-16">
           {WHY.map((w, i) => {
             const open = why === i

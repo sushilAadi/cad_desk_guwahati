@@ -1,3 +1,4 @@
+import { getFlags } from "@/lib/flags"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function AppreciationPage({ params }: { params: Promise<{ id: string }> }) {
+  const flags = await getFlags()
   const u = await find((await params).id)
   if (!u) notFound()
   const courses = await getPublicCourses()
@@ -35,7 +37,7 @@ export default async function AppreciationPage({ params }: { params: Promise<{ i
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader groups={groups} totalCount={courses.length} />
+      <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} />
       <div className="relative bg-paper-card">
         <FrameLines />
         <FrameStrips />

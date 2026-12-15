@@ -1,4 +1,5 @@
-import { MapPin, Mail, Phone, Star } from "lucide-react"
+import Link from "next/link"
+import { BriefcaseBusiness, CalendarCheck, MapPin, Mail, Phone, Star } from "lucide-react"
 import {
   SITE_ADDRESS_SHORT,
   SITE_CONTACT_PHONE,
@@ -11,7 +12,7 @@ import {
 const LINK = "items-center gap-1.5 whitespace-nowrap transition-colors hover:text-white"
 
 /** Slim bar above the header: call, email, where we are, and the Google rating. It scrolls away; the header below stays pinned. */
-export function TopBar() {
+export function TopBar({ demo = false, internship = false, job = false }: { demo?: boolean; internship?: boolean; job?: boolean }) {
   return (
     <div className="w-full bg-night text-sm font-medium text-white/80 md:text-[15px]">
       <div className="mx-auto flex min-h-11 w-full max-w-[1640px] items-center justify-between gap-x-6 gap-y-1 px-5 md:px-[60px] lg:px-[100px]">
@@ -25,7 +26,26 @@ export function TopBar() {
             {SITE_EMAIL}
           </a>
         </div>
-        <div className="flex items-center gap-x-5">
+        <div className="flex items-center gap-x-3 md:gap-x-5">
+          {internship || job ? (
+            <Link
+              href="/enquiry?from=/top-bar-career"
+              className="hidden h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#e6fa55] px-3.5 text-sm font-medium text-[#111] transition-colors hover:bg-white lg:inline-flex"
+            >
+              <BriefcaseBusiness className="h-4 w-4" strokeWidth={1.75} />
+              {internship && job ? "Internship + job support" : internship ? "Internship available" : "Help to get a job"}
+            </Link>
+          ) : null}
+          {demo ? (
+            <Link
+              href="/enquiry?type=demo&from=/top-bar"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#b42318]"
+            >
+              <CalendarCheck className="h-4 w-4" strokeWidth={1.75} />
+              <span className="sm:hidden">Free demo</span>
+              <span className="hidden sm:inline">Book a free demo class</span>
+            </Link>
+          ) : null}
           <a href={SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} hidden xl:inline-flex`}>
             <MapPin className="h-4 w-4" strokeWidth={1.75} />
             {SITE_ADDRESS_SHORT}

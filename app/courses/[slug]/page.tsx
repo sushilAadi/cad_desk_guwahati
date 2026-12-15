@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { ViewTransition } from "react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { BadgeCheck, Clock, Languages, Layers, MapPin, Monitor, ArrowRight, Gauge, FileText } from "lucide-react"
+import { BadgeCheck, BriefcaseBusiness, Clock, Languages, Layers, MapPin, Monitor, ArrowRight, Gauge, FileText } from "lucide-react"
 import { FrameLines, FrameStrips } from "@/components/home/frame-lines"
 import { CourseBanner } from "@/components/home/course-banner"
 import { ModuleTopics } from "@/components/home/module-topics"
@@ -107,7 +107,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader groups={groups} totalCount={courses.length} />
+      <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} />
       <div className="relative bg-paper-card">
       <FrameLines />
       <FrameStrips />
@@ -173,6 +173,21 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
               <Row icon={MapPin} k="Centre" v="Noonmati, Guwahati" />
               {course.certification && <Row icon={BadgeCheck} k="Certificate" v="Upon completion of the course" />}
             </ul>
+
+            {flags.internship || flags.job_help ? (
+              <div className="mt-6 grid gap-2">
+                {flags.internship ? (
+                  <p className="flex items-center gap-2 rounded-xl bg-[#e6fa55] px-4 py-3 text-sm font-medium text-[#111]">
+                    <BriefcaseBusiness className="h-4 w-4 shrink-0" strokeWidth={1.75} /> Internship available with this course
+                  </p>
+                ) : null}
+                {flags.job_help ? (
+                  <p className="flex items-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-medium text-white">
+                    <BadgeCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} /> We help you get a job after the course
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             {flags.demo_class || flags.ask_fee ? (
               <div className="mt-6 grid gap-3">

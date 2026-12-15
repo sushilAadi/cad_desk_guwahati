@@ -1,3 +1,4 @@
+import { getFlags } from "@/lib/flags"
 import { SiteHeader } from "@/components/nav/site-header"
 import { Storefront } from "@/components/home/storefront"
 import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
@@ -7,6 +8,7 @@ import { FAQ, ORG_LD, SITE_NAME } from "@/lib/site"
 export const revalidate = 300
 
 export default async function Home() {
+  const flags = await getFlags()
   const [courses, universities] = await Promise.all([getPublicCourses(), getUniversities()])
   const groups = groupByCategory(courses)
 
@@ -38,8 +40,8 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader groups={groups} totalCount={courses.length} />
-      <Storefront groups={groups} universities={universities} />
+      <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} />
+      <Storefront groups={groups} universities={universities} internship={flags.internship} job={flags.job_help} />
 
       <script
         type="application/ld+json"
