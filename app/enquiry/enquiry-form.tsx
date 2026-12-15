@@ -207,7 +207,7 @@ function EnquiryFormInner({
             <label htmlFor="phone" className={LABEL}>Mobile number <span className="text-brand">*</span></label>
             <div className="relative">
               <span aria-hidden className="pointer-events-none absolute left-3.5 top-[calc(0.375rem+0.8rem)] text-base text-ink-3">+91</span>
-              <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" defaultValue={v?.phone ?? me?.phone} readOnly={!!me} aria-invalid={!!err.phone} aria-describedby={err.phone ? "phone-err" : "phone-hint"} className={`${INPUT} pl-12`} />
+              <input id="phone" name="phone" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="10-digit Indian mobile number starting with 6, 7, 8 or 9" onInput={(e) => { e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(-10) }} autoComplete="tel-national" placeholder="98765 43210" defaultValue={v?.phone ?? me?.phone} readOnly={!!me} aria-invalid={!!err.phone} aria-describedby={err.phone ? "phone-err" : "phone-hint"} className={`${INPUT} pl-12`} />
             </div>
             {err.phone ? <Err id="phone-err">{err.phone}</Err> : <p id="phone-hint" className={HINT}>We will call or WhatsApp this number.</p>}
           </div>
