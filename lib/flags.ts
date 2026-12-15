@@ -18,3 +18,15 @@ export async function getFlags(): Promise<Record<FlagKey, boolean>> {
   for (const r of data ?? []) if (r.key in out) out[r.key as FlagKey] = r.enabled
   return out
 }
+
+/** Number settings in /admin/settings. Missing row or no DB = the default. */
+export const NUMBERS = {
+  class_reminder_gap_days: { label: "Days between missed-class reminders", help: "After a missed-class reminder, the button for that student stays grey for this many days", min: 1, max: 30, default: 3 },
+} as const
+
+export type NumberKey = keyof typeof NUMBERS
+
+export async function getNumber(key: NumberKey): Promise<number> {
+  const { data } = (await getSupabaseAdmin()?.from("site_settings").select("value").eq("key", key).maybeSingle()) ?? {}
+  return data?.value ?? NUMBERS[key].default
+}

@@ -42,7 +42,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             counts={r.counts}
             query={query}
             pageSize={LEADS_PAGE_SIZE}
-            courseOptions={catalogue.map((c) => c.title).sort()}
+            courseOptions={[...new Set(catalogue.map((c) => c.title))].sort()}
             fromOptions={r.fromOptions}
           />
         </>

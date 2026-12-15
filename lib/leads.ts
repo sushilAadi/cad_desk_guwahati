@@ -42,7 +42,7 @@ export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
 
   let list = db
     .from("enquiries")
-    .select("id, name, phone, email, course, courses, qualification, batch_time, channel, request_type, source_page, status, admin_note, escalation_note, created_at", { count: "exact" })
+    .select("id, name, phone, email, course, courses, qualification, batch_time, channel, request_type, source_page, status, admin_note, escalation_note, created_at, class_reminded_at, fee_due, fee_remind_on, fee_reminded_at", { count: "exact" })
   if (f.type) list = list.eq("request_type", f.type)
   if (f.status) list = list.eq("status", f.status)
   if (f.period) list = list.gte("created_at", new Date(Date.now() - Number(f.period) * 86400000).toISOString())

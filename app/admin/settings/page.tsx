@@ -1,14 +1,16 @@
 import type { Metadata } from "next"
 
-import { FLAGS, getFlags, type FlagKey } from "@/lib/flags"
+import { FLAGS, NUMBERS, getFlags, getNumber, type FlagKey, type NumberKey } from "@/lib/flags"
 
 import { FlagToggle } from "./flag-toggle"
+import { NumberSetting } from "./number-setting"
 
 export const metadata: Metadata = { title: "Settings | Admin" }
 export const dynamic = "force-dynamic"
 
 export default async function SettingsPage() {
-  const flags = await getFlags()
+  const keys = Object.keys(NUMBERS) as NumberKey[]
+  const [flags, numbers] = await Promise.all([getFlags(), Promise.all(keys.map(getNumber))])
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
@@ -18,6 +20,9 @@ export default async function SettingsPage() {
       <ul className="max-w-2xl divide-y rounded-xl border">
         {(Object.keys(FLAGS) as FlagKey[]).map((k) => (
           <FlagToggle key={k} k={k} label={FLAGS[k].label} help={FLAGS[k].help} enabled={flags[k]} />
+        ))}
+        {keys.map((k, i) => (
+          <NumberSetting key={k} k={k} label={NUMBERS[k].label} help={NUMBERS[k].help} value={numbers[i]} min={NUMBERS[k].min} max={NUMBERS[k].max} />
         ))}
       </ul>
     </div>

@@ -6,7 +6,9 @@ import { ChevronLeft, ChevronRight, Phone, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
-import { setNote, setStatus } from "./actions"
+import { istDatePlus } from "@/lib/reminders"
+
+import { setFee, setNote, setStatus } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 export type LeadItem = {
@@ -25,10 +27,18 @@ export type LeadItem = {
   admin_note: string | null
   escalation_note: string | null
   created_at: string
+  class_reminded_at: string | null
+  fee_due: number | null
+  fee_remind_on: string | null
+  fee_reminded_at: string | null
+  class_reminder_count?: number
+  fee_reminder_count?: number
+  fee_paid_at?: string | null
+  fee_paid_amount?: number | null
 }
 
 // whole status box is coloured by meaning
-const TONE: Record<LeadStatus, string> = {
+export const TONE: Record<LeadStatus, string> = {
   New: "bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-900/40 dark:text-amber-100",
   "No Answer": "bg-orange-100 text-orange-950 border-orange-300 dark:bg-orange-900/40 dark:text-orange-100",
   "Call Back": "bg-yellow-100 text-yellow-950 border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-100",
@@ -172,6 +182,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
 
 function Row({ lead }: { lead: LeadItem }) {
   const [pending, start] = useTransition()
+  const [askFee, setAskFee] = useState(false)
   const [note, setNoteText] = useState(lead.admin_note ?? "")
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -234,7 +245,11 @@ function Row({ lead }: { lead: LeadItem }) {
       <td className={cell}>
           <select
             value={lead.status}
-            onChange={(e) => run(() => setStatus(lead.id, e.target.value as LeadStatus))}
+            onChange={(e) => {
+              const s = e.target.value as LeadStatus
+              run(() => setStatus(lead.id, s))
+              setAskFee(s === "Enrolled" && !lead.fee_due)
+            }}
             className={`h-8 w-44 rounded-md border px-2 text-sm font-medium ${TONE[lead.status]}`}
             aria-label={`Status for ${lead.name}`}
           >
@@ -242,6 +257,7 @@ function Row({ lead }: { lead: LeadItem }) {
               <option key={s} value={s}>{STATUS_LABEL[s]}</option>
             ))}
           </select>
+          {askFee ? <FeeForm lead={lead} title="Any pending fee?" done={() => setAskFee(false)} /> : null}
       </td>
       <td className={cell}>
         <textarea
@@ -265,5 +281,45 @@ function Row({ lead }: { lead: LeadItem }) {
         </a>
       </td>
     </tr>
+  )
+}
+
+/** Amount + remind date. Saving 0 or empty clears the fee. */
+export function FeeForm({ lead, title, done }: { lead: LeadItem; title: string; done: () => void }) {
+  const [amount, setAmount] = useState(lead.fee_due ? String(lead.fee_due) : "")
+  const [date, setDate] = useState(lead.fee_remind_on ?? istDatePlus(15))
+  const [pending, start] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+  const save = () =>
+    start(async () => {
+      setError(null)
+      try {
+        await setFee(lead.id, Number(amount) || 0, date)
+        done()
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Couldn't save")
+      }
+    })
+
+  return (
+    <div className="mt-2 flex w-56 flex-col gap-2 rounded-md border p-2">
+      <p className="text-xs font-medium">{title}</p>
+      <label className="flex items-center gap-1 text-sm">
+        <span className="text-muted-foreground">₹</span>
+        <input type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" aria-label="Pending fee in rupees" className={`${field} h-8 w-full`} />
+      </label>
+      <label className="flex flex-col gap-1 text-xs">
+        <span className="text-muted-foreground">Remind on</span>
+        <span className="flex gap-1">
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} h-8 flex-1`} />
+          <button type="button" onClick={() => setDate(istDatePlus(15))} className="hover:bg-muted h-8 rounded-md border px-2 whitespace-nowrap">15 days</button>
+        </span>
+      </label>
+      {error ? <p className="text-destructive text-xs">{error}</p> : null}
+      <div className="flex gap-2">
+        <button type="button" disabled={pending} onClick={save} className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs font-medium disabled:opacity-50">Save</button>
+        <button type="button" disabled={pending} onClick={done} className="hover:bg-muted h-8 rounded-md border px-3 text-xs font-medium">{lead.fee_due ? "Cancel" : "No fee pending"}</button>
+      </div>
+    </div>
   )
 }

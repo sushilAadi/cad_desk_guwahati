@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
+  BellRing,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -18,6 +19,7 @@ const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/leads", label: "Leads", icon: Users },
   { href: "/admin/students", label: "Students", icon: UserCheck },
+  { href: "/admin/reminders", label: "Reminders", icon: BellRing },
   { href: "/admin/reviews", label: "Reviews", icon: MessageSquareQuote },
   { href: "/admin/universities", label: "Universities", icon: GraduationCap },
   { href: "/admin/settings", label: "Settings", icon: Settings },
