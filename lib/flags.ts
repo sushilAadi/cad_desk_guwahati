@@ -9,7 +9,7 @@ export const FLAGS = {
   job_help: { label: "Job referrals", help: "Highlights job referrals in the top bar, home page and course pages" },
   whatsapp_bot: { label: "WhatsApp auto-reply bot", help: "Your WhatsApp on the phone works normally either way. Off: the website only reads messages (for student verification) and never replies. On: the website also sends an automatic bot reply to everyone who messages 86382 70013", defaultOff: true },
   referral: { label: "Referral offer", help: "On: students who joined a course can share their code, and new students can enter it. Off (paused): the code box and the Invite a friend card are hidden and no new codes are accepted. Rewards already earned can still be given on the Leads page", defaultOff: true, group: "referral" },
-  lead_alert: { label: "New lead alert on WhatsApp", help: "On: every new lead (website form or WhatsApp bot) sends a short WhatsApp message to the office number below, so staff can call fast. Needs the office number to be set", defaultOff: true },
+  lead_alert: { label: "New lead alert on WhatsApp", help: "On: every new lead (website form or WhatsApp bot) sends a WhatsApp message to the office number below, so staff can call fast (about Rs 0.12 per lead, paid to Meta). Off: no alert messages are sent, so nothing is charged. Leads are still saved either way" },
   auto_cleanup: { label: "Automatic data cleanup", help: "Every morning, deletes the people listed under 'Automatic cleanup' below once their date has passed (rules are in the Privacy Policy). Off: nothing is deleted, the list only shows who would be", defaultOff: true },
 } as const
 
