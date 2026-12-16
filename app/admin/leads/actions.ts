@@ -89,6 +89,8 @@ export async function markRewardGiven(id: string) {
   const db = await admin()
   const { data: lead } = await db.from("enquiries").select("phone, status, course_fee, fee_due, referral_reward, reward_given_at, referred_by").eq("id", id).single()
   if (!lead?.referred_by) throw new Error("This lead was not referred")
+  const { data: referrer } = await db.from("students").select("status").eq("id", lead.referred_by).maybeSingle()
+  if (!referrer || referrer.status === "blocked") throw new Error("The student who referred is blocked or deleted")
   // one reward per friend: no other enquiry from the same number already got one
   const [{ count: samePhone }, { count: given }, cap] = await Promise.all([
     db.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", lead.phone).not("reward_given_at", "is", null),

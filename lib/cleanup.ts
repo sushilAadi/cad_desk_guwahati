@@ -2,6 +2,7 @@ import "server-only"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { retention, addMonths, type RetLead, type RetStudent } from "@/lib/retention"
+import { seenPhoneHash } from "@/lib/referral-seen"
 
 type Db = NonNullable<ReturnType<typeof getSupabaseAdmin>>
 
@@ -84,6 +85,10 @@ async function deletePerson(db: Db, phone: string, now = false): Promise<true | 
   const r = retention((leads ?? []) as RetLead[], (stu ?? null) as RetStudent)
   if (r.keep) return r.reason
   if (!now && r.deleteOn > new Date()) return "Not due yet"
+
+  // remember (as a one-way code) that this number was a student, so it can't use a referral code as a "new" student later
+  const { error: he } = await db.from("referral_seen_phones").upsert({ phone_hash: seenPhoneHash(phone) })
+  if (he) throw new Error(`referral_seen_phones: ${he.message}`)
 
   if (stu) {
     await db.from("reviews").delete().eq("student_id", stu.id).neq("status", "approved")

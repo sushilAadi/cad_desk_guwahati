@@ -9,6 +9,7 @@ import { SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 import { newVerifyCode } from "@/lib/student"
 import { DEMO_SLOTS, demoDayOk, demoFollowUp, shortDay } from "@/lib/followup"
 import { JOINED_STATUSES, parseReferralCode } from "@/lib/referral"
+import { seenPhoneHash } from "@/lib/referral-seen"
 
 export type EnquiryValues = {
   type: string
@@ -158,14 +159,18 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   let referredBy: string | null = null
   if (refCode && (await getReferral()).on) {
     const refErr = (msg: string): EnquiryState => ({ ok: false, errors: { ref: msg }, values })
+    // "new number" first, so a known number can't be used to find out which codes are real
+    const [{ count: before }, { data: seen }] = await Promise.all([
+      supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone),
+      supabase.from("referral_seen_phones").select("phone_hash").eq("phone_hash", seenPhoneHash(phone)).maybeSingle(),
+    ])
+    if (hasLogin || before || seen) return refErr("Referral codes are only for new students, and we already have this number. Please leave the code empty.")
     const { data: friend } = await supabase.from("students").select("id, phone, status").eq("code", refCode).maybeSingle()
     const { count: friendJoined } = friend
       ? await supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", friend.phone).in("status", JOINED_STATUSES)
       : { count: 0 }
     if (!friend || friend.status === "blocked" || !friendJoined) return refErr("This referral code isn't active. Check it with your friend, or leave it empty.")
-    if (friend.phone === phone) return refErr("You can't use your own code. Please leave it empty.")
-    const { count: before } = await supabase.from("enquiries").select("id", { count: "exact", head: true }).eq("phone", phone)
-    if (hasLogin || before) return refErr("Referral codes are only for new students, and we already have this number. Please leave the code empty.")
+    if (friend.phone === phone) return refErr("You can't use your own code. Please leave it empty.") // unreachable (own number has a login), kept as a guard
     referredBy = friend.id
   }
 

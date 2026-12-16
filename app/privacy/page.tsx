@@ -148,6 +148,7 @@ export default function PrivacyPolicyPage() {
             <li>Enquiries that never become an admission: deleted 2 years after our last contact.</li>
             <li>WhatsApp chat records: deleted after 1 year.</li>
             <li>For tax and accounts, we keep a record of each fee paid (amount, date and course), with your name and phone number removed.</li>
+            <li>So a referral code can&apos;t be used twice for the same person, we keep a one-way scrambled code made from your phone number after deleting your data. It does not store the number itself and is only used to check referral codes.</li>
             <li>An approved review stays on our website after your account is deleted, unless you ask us to remove it.</li>
             <li>Sign-in codes expire after 24 hours; PIN links expire after 30 minutes.</li>
           </ul>
