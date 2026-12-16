@@ -1,6 +1,7 @@
 import "server-only"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { alertNewLead } from "@/lib/lead-alert"
 import { sendWhatsAppTemplate } from "@/lib/whatsapp/send"
 
 export interface LeadContext {
@@ -58,6 +59,7 @@ export async function captureLead(
     return { success: false, error: "Could not save the enquiry — please try again." }
   }
 
+  alertNewLead({ name: fields.name, phone: ctx.waPhone, courses: courses.map((c) => c.title).join(", "), source: "WhatsApp bot" })
   return { success: true, leadId: data.id }
 }
 
@@ -130,6 +132,7 @@ export async function requestCallback(
     .single()
 
   if (error) return { success: false, error: "Could not save the callback request." }
+  alertNewLead({ name: fields.name ?? "WhatsApp lead", phone: ctx.waPhone, courses: "Callback request", source: "WhatsApp bot" })
   return { success: true, leadId: data.id }
 }
 

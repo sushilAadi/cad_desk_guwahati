@@ -9,6 +9,7 @@ export const FLAGS = {
   job_help: { label: "Job referrals", help: "Highlights job referrals in the top bar, home page and course pages" },
   whatsapp_bot: { label: "WhatsApp auto-reply bot", help: "Your WhatsApp on the phone works normally either way. Off: the website only reads messages (for student verification) and never replies. On: the website also sends an automatic bot reply to everyone who messages 86382 70013", defaultOff: true },
   referral: { label: "Referral offer", help: "On: students who joined a course can share their code, and new students can enter it. Off (paused): the code box and the Invite a friend card are hidden and no new codes are accepted. Rewards already earned can still be given on the Leads page", defaultOff: true, group: "referral" },
+  lead_alert: { label: "New lead alert on WhatsApp", help: "On: every new lead (website form or WhatsApp bot) sends a short WhatsApp message to the office number below, so staff can call fast. Needs the office number to be set", defaultOff: true },
   auto_cleanup: { label: "Automatic data cleanup", help: "Every morning, deletes the people listed under 'Automatic cleanup' below once their date has passed (rules are in the Privacy Policy). Off: nothing is deleted, the list only shows who would be", defaultOff: true },
 } as const
 
@@ -24,6 +25,7 @@ export async function getFlags(): Promise<Record<FlagKey, boolean>> {
 /** Number settings in /admin/settings. Missing row or no DB = the default. */
 export const NUMBERS = {
   class_reminder_gap_days: { label: "Days between missed-class reminders", help: "After a missed-class reminder, the button for that student stays grey for this many days", min: 1, max: 30, default: 3, unit: "days" },
+  office_alert_phone: { label: "Office number for new lead alerts", help: "10-digit mobile that gets a WhatsApp message for every new lead. Empty = no alerts", min: 0, max: 919999999999, default: 0, unit: "", phone: true },
   referral_percent: { label: "New student's discount", help: "% off the course fee for a new student who joins with a code. The Leads page works out the amount", min: 0, max: 50, default: 0, unit: "%", group: "referral" },
   referrer_reward_percent: { label: "Reward for the student who invited", help: "% of the friend's course fee (after discount). Given at the centre once the friend has paid at least half. Can be the same as the discount or different", min: 0, max: 50, default: 0, unit: "%", group: "referral" },
   referral_max_friends: { label: "Rewards per student", help: "A student gets rewards for at most this many friends. Friends after that still get their discount. 0 = no limit", min: 0, max: 100, default: 5, unit: "friends", group: "referral" },

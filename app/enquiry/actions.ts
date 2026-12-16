@@ -9,6 +9,7 @@ import { SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 import { newVerifyCode } from "@/lib/student"
 import { DEMO_SLOTS, demoDayOk, demoFollowUp, shortDay } from "@/lib/followup"
 import { JOINED_STATUSES, parseReferralCode } from "@/lib/referral"
+import { alertNewLead, indianMobile } from "@/lib/lead-alert"
 import { seenPhoneHash } from "@/lib/referral-seen"
 
 export type EnquiryValues = {
@@ -52,14 +53,6 @@ function tooMany(ip: string) {
   }
   h.n += 1
   return h.n > MAX_PER_WINDOW
-}
-
-/** Indian mobile: accepts 99999 00000, +91 99999 00000, 099999 00000. Returns the 10 digits, or null. */
-function indianMobile(raw: string): string | null {
-  let d = raw.replace(/\D/g, "")
-  if (d.length === 12 && d.startsWith("91")) d = d.slice(2)
-  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1)
-  return /^[6-9]\d{9}$/.test(d) ? d : null
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -208,6 +201,8 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     console.error("[enquiry-form] insert failed:", error.code, error.message) // no personal details in the log
     return failed
   }
+
+  alertNewLead({ name: values.name, phone, courses: chosen.map((c) => c.title).join(", "), source: values.type === "demo" ? "Website demo booking" : "Website form" })
 
   // Lets them make a student login in one tap: send "Verify CDG 1234" on WhatsApp.
   return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify(saved?.id ?? null), demo }

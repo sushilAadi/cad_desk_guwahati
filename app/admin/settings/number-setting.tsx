@@ -7,21 +7,22 @@ import type { NumberKey } from "@/lib/flags"
 
 import { setNumber } from "./actions"
 
-export function NumberSetting({ k, label, help, value, min, max, unit }: { k: NumberKey; label: string; help: string; value: number; min: number; max: number; unit: string }) {
-  const [v, setV] = useState(String(value))
-  const [saved, setSaved] = useState(value)
+export function NumberSetting({ k, label, help, value, min, max, unit, phone }: { k: NumberKey; label: string; help: string; value: number; min: number; max: number; unit: string; phone?: boolean }) {
+  const shown = phone ? (value ? String(value).slice(2) : "") : String(value) // phone: 10 digits, stored as 91XXXXXXXXXX
+  const [v, setV] = useState(shown)
+  const [saved, setSaved] = useState(shown)
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [justSaved, setJustSaved] = useState(false)
-  const changed = v.trim() !== "" && Number(v) !== saved
+  const changed = phone ? v.trim() !== saved : v.trim() !== "" && v.trim() !== saved
 
   const save = () => {
     if (!changed) return
     start(async () => {
       setError(null)
       try {
-        await setNumber(k, Number(v))
-        setSaved(Number(v))
+        await setNumber(k, v)
+        setSaved(v.trim())
         setJustSaved(true)
         setTimeout(() => setJustSaved(false), 2500)
       } catch (e) {
@@ -39,16 +40,15 @@ export function NumberSetting({ k, label, help, value, min, max, unit }: { k: Nu
       </div>
       <label className="flex shrink-0 items-center gap-2 text-sm">
         <input
-          type="number"
+          type={phone ? "tel" : "number"}
           inputMode="numeric"
-          min={min}
-          max={max}
+          {...(phone ? { maxLength: 14, placeholder: "10-digit mobile" } : { min, max })}
           value={v}
           disabled={pending}
           onChange={(e) => (setV(e.target.value), setJustSaved(false))}
           onKeyDown={(e) => e.key === "Enter" && save()}
           aria-label={label}
-          className="border-input bg-background h-9 w-16 rounded-md border px-2 text-right tabular-nums"
+          className={`border-input bg-background h-9 rounded-md border px-2 text-right tabular-nums ${phone ? "w-40" : "w-16"}`}
         />
         {unit}
         {justSaved && !changed ? (

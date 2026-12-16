@@ -17,7 +17,7 @@ export default async function SettingsPage() {
   const isRef = (v: object) => "group" in v && v.group === "referral"
   const flagKeys = Object.keys(FLAGS) as FlagKey[]
   const flagRow = (k: FlagKey) => <FlagToggle key={k} k={k} label={FLAGS[k].label} help={FLAGS[k].help} enabled={flags[k]} />
-  const numberRow = (k: NumberKey) => <NumberSetting key={k} k={k} label={NUMBERS[k].label} help={NUMBERS[k].help} value={numbers[keys.indexOf(k)]} min={NUMBERS[k].min} max={NUMBERS[k].max} unit={NUMBERS[k].unit} />
+  const numberRow = (k: NumberKey) => <NumberSetting key={k} k={k} label={NUMBERS[k].label} help={NUMBERS[k].help} value={numbers[keys.indexOf(k)]} min={NUMBERS[k].min} max={NUMBERS[k].max} unit={NUMBERS[k].unit} phone={"phone" in NUMBERS[k]} />
   const fmt = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
