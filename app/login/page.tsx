@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { LookDefault } from "@/components/nav/look-default"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
@@ -32,6 +33,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
+      <LookDefault />
       <div className="flex w-full max-w-sm flex-col gap-6 rounded-xl border p-8">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-semibold tracking-tight">Admin login</h1>

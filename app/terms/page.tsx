@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { LookDefault } from "@/components/nav/look-default"
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 export default function TermsOfServicePage() {
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
+      <LookDefault />
       <h1 className="text-2xl font-semibold tracking-tight">Terms of Service</h1>
       <p className="text-muted-foreground mt-2 text-sm">Last updated: December 2026</p>
 

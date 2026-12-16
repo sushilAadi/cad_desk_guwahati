@@ -57,6 +57,8 @@ export const metadata: Metadata = {
     "IT training institute Noonmati",
   ],
   alternates: { canonical: "/" },
+  // Google Search Console "HTML tag" code, set in Vercel; no tag when empty
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION },
   openGraph: {
     type: "website",
     siteName: "CAD Desk Guwahati",
