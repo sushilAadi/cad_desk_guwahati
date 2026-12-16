@@ -7,12 +7,9 @@ import { SquareDashed } from "lucide-react"
 export function FrameToggle() {
   const [on, setOn] = useState(true)
   useEffect(() => {
-    try {
-      const off = localStorage.getItem("frame") === "off"
-      document.documentElement.dataset.frame = off ? "off" : "on"
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read after hydration to avoid a server/client mismatch
-      setOn(!off)
-    } catch {}
+    // the header script already applied the visitor's choice or the admin default
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read after hydration to avoid a server/client mismatch
+    setOn(document.documentElement.dataset.frame !== "off")
   }, [])
   const toggle = () => {
     const next = !on

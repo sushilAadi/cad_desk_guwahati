@@ -41,7 +41,7 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} />
+      <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} dark={flags.dark_default} frame={flags.frame_default} />
       <Storefront groups={groups} universities={universities} reviews={reviews} internship={flags.internship} job={flags.job_help} />
 
       <script

@@ -14,7 +14,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const [courses, flags] = await Promise.all([getPublicCourses(), getFlags()])
   return (
     <div className="min-h-screen bg-paper text-ink">
-      <SiteHeader groups={groupByCategory(courses)} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} />
+      <SiteHeader groups={groupByCategory(courses)} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} dark={flags.dark_default} frame={flags.frame_default} />
       <main className="relative bg-paper-card">
         <FrameLines />
         <FrameStrips />

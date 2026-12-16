@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { Moon, Sun } from "lucide-react"
 
-/** Switches light/dark. Dark is the default; the choice is remembered in this browser (see the script in app/layout.tsx). */
+/** Switches light/dark. The default is set in Admin > Settings (script in SiteHeader); the visitor's choice is remembered in this browser. */
 export function ThemeToggle() {
   const [dark, setDark] = useState(false)
   useEffect(() => {

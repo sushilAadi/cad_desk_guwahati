@@ -17,6 +17,7 @@ import { StudentBadge } from "@/components/nav/student-badge"
 import { FrameToggle } from "@/components/nav/frame-toggle"
 import { ThemeToggle } from "@/components/nav/theme-toggle"
 import { MobileNavDrawer } from "@/components/nav/mobile-nav-drawer"
+import { InlineScript } from "@/components/inline-script"
 import type { PublicCourse } from "@/lib/public-courses"
 
 interface CategoryGroup {
@@ -29,7 +30,7 @@ interface SiteHeaderProps {
   totalCount: number
 }
 
-export function SiteHeader({ groups, totalCount, demo = false, internship = false, job = false }: SiteHeaderProps & { demo?: boolean; internship?: boolean; job?: boolean }) {
+export function SiteHeader({ groups, totalCount, demo = false, internship = false, job = false, dark = true, frame = true }: SiteHeaderProps & { demo?: boolean; internship?: boolean; job?: boolean; dark?: boolean; frame?: boolean }) {
   const router = useRouter()
   const megaMenuItems = [
     {
@@ -56,6 +57,8 @@ export function SiteHeader({ groups, totalCount, demo = false, internship = fals
   return (
     // the top bar and the header pin together as one block
     <div data-site-header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-50 w-full">
+    {/* Admin's default look (Settings), unless this visitor picked their own with the toggles */}
+    <InlineScript html={`try{var d=document.documentElement,t=localStorage.getItem("theme"),f=localStorage.getItem("frame");d.classList.toggle("dark",t?t==="dark":${dark});d.dataset.frame=f||"${frame ? "on" : "off"}"}catch(e){}`} />
     <TopBar demo={demo} internship={internship} job={job} />
     <header className="relative w-full border-b border-line bg-paper">
       <MotionNavigationMenu topGap={0} roundedStyle="none">
