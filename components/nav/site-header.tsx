@@ -85,7 +85,7 @@ export function SiteHeader({ groups, totalCount, demo = false, internship = fals
             >
               Enquire
             </Link>
-            <MobileNavDrawer groups={groups} totalCount={totalCount} />
+            <MobileNavDrawer groups={groups} totalCount={totalCount} demo={demo} internship={internship} job={job} />
           </div>
         </NavigationBar>
 

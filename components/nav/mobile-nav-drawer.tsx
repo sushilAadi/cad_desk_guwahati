@@ -11,6 +11,7 @@ import {
   UserCheck,
   Building2,
   BriefcaseBusiness,
+  CalendarCheck,
 } from "lucide-react"
 import Link from "next/link"
 import type { PublicCourse } from "@/lib/public-courses"
@@ -33,6 +34,9 @@ interface CategoryGroup {
 interface MobileNavDrawerProps {
   groups: CategoryGroup[]
   totalCount: number
+  demo?: boolean
+  internship?: boolean
+  job?: boolean
 }
 
 function whatsappLinkFor(courseTitle: string) {
@@ -40,7 +44,7 @@ function whatsappLinkFor(courseTitle: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
 }
 
-export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
+export function MobileNavDrawer({ groups, totalCount, demo = false, internship = false, job = false }: MobileNavDrawerProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [openCategory, setOpenCategory] = useState<string | null>(null)
   const [openSection, setOpenSection] = useState<"register" | "contact" | null>(null)
@@ -231,6 +235,26 @@ export function MobileNavDrawer({ groups, totalCount }: MobileNavDrawerProps) {
                     )}
                   </AnimatePresence>
                 </div>
+
+                {/* Same switches as the top bar (Settings): free demo, internship, job referrals */}
+                {demo ? (
+                  <Link href="/enquiry?type=demo&from=/mobile-menu" onClick={() => setIsOpen(false)} className="flex items-center gap-3 border-b border-line px-4 py-3.5 hover:bg-paper-raised">
+                    <CalendarCheck className="h-4 w-4 shrink-0 text-brand" />
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs font-extrabold text-ink">Book a free demo class</span>
+                      <span className="block text-xs text-ink-3">Pick a day and time that suits you</span>
+                    </div>
+                  </Link>
+                ) : null}
+                {internship || job ? (
+                  <Link href={`/enquiry?type=${internship ? "internship" : "job"}&from=/mobile-menu-career`} onClick={() => setIsOpen(false)} className="flex items-center gap-3 border-b border-line px-4 py-3.5 hover:bg-paper-raised">
+                    <GraduationCap className="h-4 w-4 shrink-0 text-amber-600" />
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-xs font-extrabold text-ink">{internship && job ? "Internship + job referrals" : internship ? "Internship available" : "Job referrals"}</span>
+                      <span className="block text-xs text-ink-3">For students who learn with us</span>
+                    </div>
+                  </Link>
+                ) : null}
 
                 {/* Hire students: plain link */}
                 <Link href="/hire" onClick={() => setIsOpen(false)} className="flex items-center gap-3 border-b border-line px-4 py-3.5 hover:bg-paper-raised">
