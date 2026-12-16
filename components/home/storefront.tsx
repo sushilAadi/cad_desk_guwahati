@@ -782,6 +782,29 @@ export function Storefront({ groups, universities = [], reviews = [], mode = "ho
               </p>
             )}
         </div>
+
+        {/* plain links to every course: the grid above only renders one track, so search engines would miss the rest */}
+        {page && (
+          <nav aria-label="All courses" className="mt-20 border-t border-line pt-10">
+            <h2 className={`${DISPLAY} text-3xl text-ink`}>All courses<span className="text-brand">.</span></h2>
+            <div className="mt-6 columns-1 gap-8 sm:columns-2 lg:columns-3 xl:columns-5">
+              {groups.map((g) => (
+                <div key={g.category} className="mb-8 break-inside-avoid">
+                  <h3 className="text-xs uppercase tracking-[0.12em] text-ink-3">{g.category}</h3>
+                  <ul className="mt-3">
+                    {g.courses.map((c) => (
+                      <li key={c.id}>
+                        <Link href={`/courses/${slugs.get(c.id)}`} prefetch={false} className="block py-1 text-sm leading-5 text-ink-2 hover:text-ink hover:underline">
+                          {c.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </nav>
+        )}
       </section>
       )}
 
