@@ -59,7 +59,7 @@ export async function captureLead(
     return { success: false, error: "Could not save the enquiry — please try again." }
   }
 
-  alertNewLead({ name: fields.name, phone: ctx.waPhone, courses: courses.map((c) => c.title).join(", "), source: "WhatsApp bot" })
+  alertNewLead({ kind: "WhatsApp enquiry", name: fields.name, phone: ctx.waPhone, courses: courses.map((c) => c.title).join(", "), source: "WhatsApp" })
   return { success: true, leadId: data.id }
 }
 
@@ -132,7 +132,7 @@ export async function requestCallback(
     .single()
 
   if (error) return { success: false, error: "Could not save the callback request." }
-  alertNewLead({ name: fields.name ?? "WhatsApp lead", phone: ctx.waPhone, courses: "Callback request", source: "WhatsApp bot" })
+  alertNewLead({ kind: "callback request", name: fields.name ?? "WhatsApp lead", phone: ctx.waPhone, courses: "Not chosen", source: "WhatsApp" })
   return { success: true, leadId: data.id }
 }
 

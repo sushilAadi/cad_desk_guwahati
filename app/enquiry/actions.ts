@@ -202,7 +202,9 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     return failed
   }
 
-  alertNewLead({ name: values.name, phone, courses: chosen.map((c) => c.title).join(", "), source: values.type === "demo" ? "Website demo booking" : "Website form" })
+  const kind = { register: "registration", demo: "free demo class booking", internship: "internship request", job: "job referral request" }[values.type as string] ?? "enquiry"
+  const courseText = chosen.map((c) => c.title).join(", ") + (demo ? ` (demo ${demo})` : "")
+  alertNewLead({ kind, name: values.name, phone, courses: courseText, source: "Website form" })
 
   // Lets them make a student login in one tap: send "Verify CDG 1234" on WhatsApp.
   return { ok: true, name: values.name, phone: mobile, type: values.type, verify: await verify(saved?.id ?? null), demo }
