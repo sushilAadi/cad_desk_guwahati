@@ -2,7 +2,6 @@ import "server-only"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { alertNewLead } from "@/lib/lead-alert"
-import { sendWhatsAppTemplate } from "@/lib/whatsapp/send"
 
 export interface LeadContext {
   waPhone: string
@@ -70,28 +69,7 @@ export async function requestCallback(
   const supabase = getSupabaseAdmin()
   if (!supabase) return { success: false, error: "The course database isn't configured right now." }
 
-  // Ping the institute's own WhatsApp number the same way flagUnmatchedCourse
-  // does, so a callback request is never just a silent database row -- staff
-  // get an immediate heads-up even if they don't have the admin panel open.
-  const alertNumber = process.env.INSTITUTE_ALERT_WHATSAPP_NUMBER
-  const templateName = process.env.INSTITUTE_CALLBACK_ALERT_TEMPLATE_NAME
-
-  let whatsappAlertSent = false
-  let whatsappAlertError: string | null = null
-
-  if (alertNumber && templateName) {
-    const result = await sendWhatsAppTemplate(alertNumber, templateName, "en", [
-      fields.name?.trim() || "Unknown",
-      ctx.waPhone,
-      fields.note?.slice(0, 200) || "No additional details",
-    ])
-    whatsappAlertSent = result.ok
-    if (!result.ok) whatsappAlertError = result.error ?? "Unknown send error"
-  } else {
-    whatsappAlertError = "INSTITUTE_ALERT_WHATSAPP_NUMBER or INSTITUTE_CALLBACK_ALERT_TEMPLATE_NAME not configured"
-  }
-
-  if (whatsappAlertError) console.error("[leads] institute callback alert failed:", whatsappAlertError)
+  // Office alert: alertNewLead (new_lead_alert) below, for a new row only.
 
   const { data: existing } = await supabase
     .from("enquiries")
@@ -107,8 +85,6 @@ export async function requestCallback(
       .update({
         callback_requested: true,
         escalation_note: fields.note ?? null,
-        whatsapp_alert_sent: whatsappAlertSent,
-        whatsapp_alert_error: whatsappAlertError,
       })
       .eq("id", existing.id)
     if (error) return { success: false, error: "Could not flag the callback." }
@@ -125,8 +101,6 @@ export async function requestCallback(
       name: fields.name ?? "WhatsApp lead",
       callback_requested: true,
       escalation_note: fields.note ?? null,
-      whatsapp_alert_sent: whatsappAlertSent,
-      whatsapp_alert_error: whatsappAlertError,
     })
     .select("id")
     .single()
@@ -136,13 +110,7 @@ export async function requestCallback(
   return { success: true, leadId: data.id }
 }
 
-/**
- * Logs a "bot couldn't confirm this course exists" moment and pings the
- * institute's own WhatsApp number so staff can call the student directly --
- * the student may never call in themselves, so this makes sure the lead
- * isn't silently lost. Uses an approved template because the institute
- * number won't generally have messaged the bot in the last 24h.
- */
+/** Logs a "bot couldn't confirm this course exists" moment (no WhatsApp alert; office alerts are only new_lead_alert). */
 export async function flagUnmatchedCourse(
   ctx: LeadContext,
   fields: { name?: string | null; queryText: string }
@@ -150,30 +118,10 @@ export async function flagUnmatchedCourse(
   const supabase = getSupabaseAdmin()
   if (!supabase) return { success: false, error: "The course database isn't configured right now." }
 
-  const alertNumber = process.env.INSTITUTE_ALERT_WHATSAPP_NUMBER
-  const templateName = process.env.INSTITUTE_ALERT_TEMPLATE_NAME
-
-  let whatsappAlertSent = false
-  let whatsappAlertError: string | null = null
-
-  if (alertNumber && templateName) {
-    const result = await sendWhatsAppTemplate(alertNumber, templateName, "en", [
-      fields.name?.trim() || "Unknown",
-      ctx.waPhone,
-      fields.queryText.slice(0, 200),
-    ])
-    whatsappAlertSent = result.ok
-    if (!result.ok) whatsappAlertError = result.error ?? "Unknown send error"
-  } else {
-    whatsappAlertError = "INSTITUTE_ALERT_WHATSAPP_NUMBER or INSTITUTE_ALERT_TEMPLATE_NAME not configured"
-  }
-
   const { error } = await supabase.from("unmatched_queries").insert({
     phone: ctx.waPhone,
     name: fields.name?.trim() || null,
     query_text: fields.queryText.slice(0, 500),
-    whatsapp_alert_sent: whatsappAlertSent,
-    whatsapp_alert_error: whatsappAlertError,
   })
 
   if (error) {
@@ -181,7 +129,6 @@ export async function flagUnmatchedCourse(
     return { success: false, error: "Could not log the unmatched query." }
   }
 
-  if (whatsappAlertError) console.error("[leads] institute alert send failed:", whatsappAlertError)
 
   return { success: true }
 }
