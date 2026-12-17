@@ -1117,13 +1117,16 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
           <h2 id="h-reviews" className={`${DISPLAY} text-[clamp(40px,5vw,72px)] leading-[0.95] text-ink`}>In their words<span className="text-brand">.</span></h2>
           <div className="mt-10 flex flex-col overflow-hidden rounded-3xl border border-line bg-paper-card md:flex-row">
             <a href={SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-5 border-b border-line p-6 md:w-60 md:flex-col md:justify-center md:gap-2 md:border-r md:border-b-0 md:p-8 md:text-center">
+              <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-black/5 bg-white shadow-md md:mb-2 md:size-20">
+                <GoogleG className="size-10 md:size-12" />
+              </span>
               <span className="text-[64px] font-medium leading-none tracking-tight text-ink tabular-nums md:text-[80px]">{(rating ?? SITE_RATING).score}</span>
               <span className="flex flex-col gap-1.5 md:items-center">
                 <span className="flex gap-0.5" role="img" aria-label={`${(rating ?? SITE_RATING).score} out of 5 stars`}>
                   {[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className="size-4 fill-[#fbbc04] text-[#fbbc04]" />)}
                 </span>
                 <span className="font-medium text-ink">{(rating ?? SITE_RATING).reviews}+ reviews</span>
-                <span className="inline-flex items-center gap-1.5 text-sm text-ink-3"><GoogleG className="size-4" /> on Google</span>
+                <span className="text-sm text-ink-3">on Google</span>
               </span>
             </a>
             <ReviewMarquee>
@@ -1147,14 +1150,14 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
                   </div>
                 )
                 return (
-                  <li key={`${r.id}-${i}`} aria-hidden={i >= reviews.length || undefined} className={`relative flex w-[200px] shrink-0 flex-col gap-3 rounded-2xl p-4 sm:w-[225px] ${v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "border border-line bg-paper text-ink" : "bg-ink/[0.04] text-ink"}`}>
+                  <li key={`${r.id}-${i}`} aria-hidden={i >= reviews.length || undefined} className={`relative flex w-[85%] shrink-0 flex-col gap-2.5 rounded-2xl p-4 sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] ${v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "border border-line bg-paper text-ink" : "bg-ink/[0.04] text-ink"}`}>
                     {r.source === "google" && (
                       <span aria-hidden className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-xl border border-black/5 bg-white shadow-sm">
                         <GoogleG className="size-5" />
                       </span>
                     )}
                     <div className="min-h-9 pr-11">{v === 2 ? who : stars}</div>
-                    <p className="flex-1 text-[13px] leading-relaxed">{v === 0 ? <Quote aria-hidden className="mr-1 inline size-4 -translate-y-0.5 text-brand" strokeWidth={2} /> : null}{r.body}</p>
+                    <p className="flex-1 text-[13px] leading-snug">{v === 0 ? <Quote aria-hidden className="mr-1 inline size-4 -translate-y-0.5 text-brand" strokeWidth={2} /> : null}{r.body}</p>
                     {v === 2 ? stars : who}
                   </li>
                 )
