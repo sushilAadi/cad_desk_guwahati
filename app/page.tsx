@@ -4,13 +4,14 @@ import { Storefront } from "@/components/home/storefront"
 import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
 import { getUniversities } from "@/lib/universities-server"
 import { approvedReviews } from "@/lib/reviews"
+import { googleRating } from "@/lib/google-places"
 import { FAQ, ORG_LD, SITE_NAME } from "@/lib/site"
 
 export const revalidate = 300
 
 export default async function Home() {
   const flags = await getFlags()
-  const [courses, universities, reviews] = await Promise.all([getPublicCourses(), getUniversities(), approvedReviews()])
+  const [courses, universities, reviews, rating] = await Promise.all([getPublicCourses(), getUniversities(), approvedReviews(12), googleRating()])
   const groups = groupByCategory(courses)
 
   const provider = { "@id": ORG_LD["@id"] }
@@ -42,7 +43,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       <SiteHeader groups={groups} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} dark={flags.dark_default} frame={flags.frame_default} />
-      <Storefront groups={groups} universities={universities} reviews={reviews} internship={flags.internship} job={flags.job_help} />
+      <Storefront groups={groups} universities={universities} reviews={reviews} rating={rating} internship={flags.internship} job={flags.job_help} />
 
       <script
         type="application/ld+json"

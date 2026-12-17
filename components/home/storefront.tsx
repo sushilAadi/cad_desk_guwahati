@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "motion/react"
 import type { University } from "@/lib/universities"
 import type { Review } from "@/lib/reviews"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
-import { CAD_DESK_NETWORK, FAQ, SITE_MAPS_URL } from "@/lib/site"
+import { CAD_DESK_NETWORK, FAQ, SITE_MAPS_URL, SITE_RATING } from "@/lib/site"
 import { GoogleG } from "@/components/icons/google"
 import { ArrowRight, Check, ChevronDown, Plus, Search, X, BriefcaseBusiness, Quote, Star } from "lucide-react"
 import { COVER_COLORS, CoverBook, sharedImages } from "@/components/home/course-cover"
@@ -443,7 +443,7 @@ function StickyBar({ target, title, index, total, dark = false, size = "clamp(26
   )
 }
 
-export function Storefront({ groups, universities = [], reviews = [], mode = "home", internship = false, job = false }: { groups: Groups; universities?: University[]; reviews?: Review[]; mode?: "home" | "catalogue"; internship?: boolean; job?: boolean }) {
+export function Storefront({ groups, universities = [], reviews = [], rating, mode = "home", internship = false, job = false }: { groups: Groups; universities?: University[]; reviews?: Review[]; rating?: { score: string; reviews: number }; mode?: "home" | "catalogue"; internship?: boolean; job?: boolean }) {
   const UNIVERSITIES = universities
   const uniStrip = useDragMarquee()
   const page = mode === "catalogue" // /courses: just the catalogue, centred
@@ -1059,32 +1059,48 @@ export function Storefront({ groups, universities = [], reviews = [], mode = "ho
       <section id="reviews" aria-labelledby="h-reviews" className={`${GUTTER} border-t border-line py-16 lg:py-24`}>
         <div>
           <h2 id="h-reviews" className={`${DISPLAY} text-[clamp(40px,5vw,72px)] leading-[0.95] text-ink`}>In their words<span className="text-brand">.</span></h2>
-          <p className="mt-4 max-w-[560px] text-ink-2">Real students, real batches. Reviews come from students&apos; own profiles and from Google, and we check each one before it appears here.</p>
-          <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-            {reviews.map((r, i) => (
-              <li key={r.id} className={`relative flex flex-col rounded-2xl border p-6 transition-transform duration-300 hover:-translate-y-1 lg:p-7 ${i === 0 ? "border-[#d4e84a] bg-[#e6fa55] text-[#111]" : "border-line bg-paper-card text-ink"} ${i % 3 === 1 ? "lg:mt-8" : ""}`}>
-                <div className="flex items-start justify-between gap-3">
-                  <Quote aria-hidden className={`size-9 ${i === 0 ? "text-[#111]/70" : "text-brand"}`} strokeWidth={1.5} />
-                  {r.source === "google" && (
-                    <a href={r.author_url ?? SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#3c4043] shadow-sm">
-                      <GoogleG className="size-3.5" /> Google review
-                    </a>
-                  )}
-                </div>
-                <p className="mt-4 flex-1 text-[17px] leading-relaxed">{r.body}</p>
-                <div className="mt-6 flex items-center gap-3 border-t border-current/15 pt-4">
-                  <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === 0 ? "bg-[#111] text-[#e6fa55]" : "bg-brand text-white"}`}>{r.name[0]}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{r.name}</p>
-                    {r.course && <p className={`truncate text-sm ${i === 0 ? "text-[#111]/70" : "text-ink-3"}`}>{r.course}</p>}
-                  </div>
-                  <span className="flex" role="img" aria-label={`${r.rating} out of 5 stars`}>
-                    {[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className={`size-3.5 ${n <= r.rating ? (i === 0 ? "fill-[#111] text-[#111]" : "fill-brand text-brand") : "opacity-25"}`} />)}
+          <div className="mt-10 flex flex-col overflow-hidden rounded-3xl border border-line bg-paper-card md:flex-row">
+            <a href={SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className="flex shrink-0 items-center gap-5 border-b border-line p-6 md:w-60 md:flex-col md:justify-center md:gap-2 md:border-r md:border-b-0 md:p-8 md:text-center">
+              <span className="text-[64px] font-medium leading-none tracking-tight text-ink tabular-nums md:text-[80px]">{(rating ?? SITE_RATING).score}</span>
+              <span className="flex flex-col gap-1.5 md:items-center">
+                <span className="flex gap-0.5" role="img" aria-label={`${(rating ?? SITE_RATING).score} out of 5 stars`}>
+                  {[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className="size-4 fill-[#fbbc04] text-[#fbbc04]" />)}
+                </span>
+                <span className="font-medium text-ink">{(rating ?? SITE_RATING).reviews}+ reviews</span>
+                <span className="inline-flex items-center gap-1.5 text-sm text-ink-3"><GoogleG className="size-4" /> on Google</span>
+              </span>
+            </a>
+            <ul className="flex min-w-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto p-4 md:p-5 [scrollbar-width:thin]">
+              {reviews.map((r, i) => {
+                const v = i % 3 // three card looks, so the row doesn't feel repetitive
+                const stars = (
+                  <span className="flex gap-0.5" role="img" aria-label={`${r.rating} out of 5 stars`}>
+                    {[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className={`size-3.5 ${n <= r.rating ? "fill-[#fbbc04] text-[#fbbc04]" : "text-ink-3 opacity-30"}`} />)}
                   </span>
-                </div>
-              </li>
-            ))}
-          </ul>
+                )
+                const avatar = <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${v === 1 ? "bg-[#111] text-[#e6fa55]" : "bg-brand text-white"}`}>{r.name[0]}</span>
+                const who = (
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {avatar}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{r.name}</p>
+                      <p className={`flex items-center gap-1 truncate text-xs ${v === 1 ? "text-[#111]/60" : "text-ink-3"}`}>
+                        {r.source === "google" ? <><GoogleG className="size-3" /> Google review</> : (r.course ?? "Student")}
+                      </p>
+                    </div>
+                  </div>
+                )
+                return (
+                  <li key={r.id} className={`flex w-[280px] shrink-0 snap-start flex-col gap-4 rounded-2xl p-5 sm:w-[320px] ${v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "border border-line bg-paper text-ink" : "bg-ink/[0.04] text-ink"}`}>
+                    {v === 2 ? who : stars}
+                    <p className="line-clamp-5 flex-1 text-[15px] leading-relaxed" title={r.body}>{v === 0 ? <Quote aria-hidden className="mr-1 inline size-4 -translate-y-0.5 text-brand" strokeWidth={2} /> : null}{r.body}</p>
+                    {v === 2 ? stars : who}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+          <p className="mt-4 text-sm text-ink-3">From students&apos; own profiles and from Google. We check each one before it appears here.</p>
         </div>
       </section>
       )}
