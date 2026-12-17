@@ -75,6 +75,8 @@ export const metadata: Metadata = {
     images: ["/images/hero/categories-collage.webp"],
   },
   robots: { index: true, follow: true },
+  // iPhone "Add to Home Screen": open full-screen with the site name
+  appleWebApp: { capable: true, title: "CAD Desk", statusBarStyle: "black-translucent" },
 };
 
 export default function RootLayout({
