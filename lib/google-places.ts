@@ -21,15 +21,17 @@ async function placeId(key: string): Promise<string | null> {
     body: JSON.stringify({ textQuery: "CAD Desk Guwahati Noonmati" }),
     ...DAY,
   })
-  if (!r.ok) return null
+  if (!r.ok) return console.error("[google places] search", r.status, (await r.text()).slice(0, 300)), null
   const { places = [] } = (await r.json()) as { places?: { id: string; googleMapsUri?: string }[] }
-  return places.find((p) => cid && p.googleMapsUri?.includes(cid))?.id ?? null
+  const id = places.find((p) => cid && p.googleMapsUri?.includes(cid))?.id ?? null
+  if (!id) console.error("[google places] listing not found in search", places.map((p) => p.googleMapsUri).join(" "))
+  return id
 }
 
 /** One Places API call, cached by Next for a day, so the site asks Google at most about once a day. Never throws. */
 async function place(): Promise<Place | null> {
   const key = process.env.GOOGLE_PLACES_KEY
-  if (!key) return null
+  if (!key) return console.error("[google places] GOOGLE_PLACES_KEY is not set"), null
   try {
     const id = await placeId(key)
     if (!id) return null
@@ -37,8 +39,10 @@ async function place(): Promise<Place | null> {
       headers: { "X-Goog-Api-Key": key, "X-Goog-FieldMask": "rating,userRatingCount,reviews" },
       ...DAY,
     })
-    return r.ok ? ((await r.json()) as Place) : null
-  } catch {
+    if (!r.ok) return console.error("[google places] details", r.status, (await r.text()).slice(0, 300)), null
+    return (await r.json()) as Place
+  } catch (e) {
+    console.error("[google places]", e instanceof Error ? e.message : e)
     return null
   }
 }
