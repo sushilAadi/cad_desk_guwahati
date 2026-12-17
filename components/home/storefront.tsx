@@ -1143,16 +1143,16 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
                     <div className={`relative flex flex-1 flex-col gap-2 rounded-[22px] rounded-bl-[6px] p-4 ${bubble}`}>
                       <div className="flex items-center justify-between gap-2">
                         {stars}
-                        {r.source === "google" ? <GoogleG className="size-5 shrink-0" /> : null}
+                        {r.source === "google" ? <GoogleG className="size-8 shrink-0" /> : null}
                       </div>
                       <p className="text-[13px] leading-snug">{r.body}</p>
                       <span aria-hidden className={`absolute -bottom-2 left-0 size-4 [clip-path:polygon(0_0,100%_0,0_100%)] ${bubble}`} />
                     </div>
-                    <div className="flex min-w-0 items-center gap-2.5 pl-1">
+                    <div className="flex min-w-0 items-center gap-2.5 pb-1 pl-1">
                       <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-paper">{r.name[0]}</span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-ink">{r.name}</p>
-                        <p className="truncate text-xs text-ink-3">{r.source === "google" ? "Google review" : (r.course ?? "Student")}</p>
+                        <p className="truncate text-sm leading-5 font-medium text-ink">{r.name}</p>
+                        <p className="truncate text-xs leading-5 text-ink-3">{r.source === "google" ? "Google review" : (r.course ?? "Student")}</p>
                       </div>
                     </div>
                   </li>
