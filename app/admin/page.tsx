@@ -67,11 +67,19 @@ export default async function AdminDashboardPage() {
             )}
           </div>
           <div className="flex items-end justify-between gap-4">
-            <span className="text-3xl font-medium tracking-tight tabular-nums">₹{fees.total.toLocaleString("en-IN")}</span>
+            <span className="text-3xl font-medium tracking-tight tabular-nums text-rose-600">₹{fees.total.toLocaleString("en-IN")}</span>
             <span className="text-muted-foreground text-sm tabular-nums">
               {fees.students} {fees.students === 1 ? "student" : "students"}
             </span>
           </div>
+          <dl className="grid grid-cols-3 overflow-hidden rounded-lg border text-sm tabular-nums">
+            {([["Total fee", fees.fee, ""], ["Paid", fees.paid, "text-emerald-700 dark:text-emerald-400"], ["Pending", fees.total, "text-rose-600"]] as const).map(([label, n, tone], i) => (
+              <div key={label} className={`px-3 py-2 ${i ? "border-l" : ""}`}>
+                <dt className="text-muted-foreground text-xs">{label}</dt>
+                <dd className={`font-semibold ${tone}`}>₹{n.toLocaleString("en-IN")}</dd>
+              </div>
+            ))}
+          </dl>
           <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
             Open reminders <ArrowRight className="size-3" />
           </span>

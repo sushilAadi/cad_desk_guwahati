@@ -226,6 +226,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
 function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
   const [pending, start] = useTransition()
   const [askFee, setAskFee] = useState(false)
+  const [leaving, setLeaving] = useState<LeadStatus | null>(null) // waiting for "Yes, change" to leave Enrolled
   const [note, setNoteText] = useState(lead.admin_note ?? "")
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -297,8 +298,10 @@ function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
             value={lead.status}
             onChange={(e) => {
               const s = e.target.value as LeadStatus
+              // leaving Enrolled is easy to do by mistake: ask first
+              if (lead.status === "Enrolled") return setLeaving(s)
               run(() => setStatus(lead.id, s))
-              setAskFee(s === "Enrolled" && (!lead.fee_due || (!!lead.referrer && !lead.course_fee)))
+              setAskFee(s === "Enrolled")
             }}
             className={`h-8 w-44 rounded-md border px-2 text-sm font-medium ${TONE[lead.status]}`}
             aria-label={`Status for ${lead.name}`}
@@ -307,7 +310,24 @@ function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
               <option key={s} value={s}>{STATUS_LABEL[s]}</option>
             ))}
           </select>
-          {askFee ? <FeeForm lead={lead} title="Any pending fee?" referral={referral} done={() => setAskFee(false)} /> : null}
+          {leaving ? (
+            <div className="mt-2 flex w-64 flex-col gap-2 rounded-md border border-rose-300 bg-rose-50 p-2 text-xs dark:bg-rose-950/30">
+              <p>Change from Enrolled to {STATUS_LABEL[leaving]}? The fee details stay saved.</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => (run(() => setStatus(lead.id, leaving)), setLeaving(null), setAskFee(false))} className="h-8 rounded-md bg-rose-600 px-3 font-medium text-white hover:bg-rose-700">Yes, change</button>
+                <button type="button" onClick={() => setLeaving(null)} className="hover:bg-muted h-8 rounded-md border px-3 font-medium">Keep Enrolled</button>
+              </div>
+            </div>
+          ) : null}
+          {askFee ? (
+            <FeeForm lead={lead} title="Course fee" referral={referral} done={() => setAskFee(false)} />
+          ) : lead.status === "Enrolled" && (lead.course_fee || lead.fee_due) ? (
+            <button type="button" onClick={() => setAskFee(true)} title="Edit fee" className="mt-2 block w-64 text-left">
+              <FeeCard total={lead.course_fee ?? lead.fee_due ?? 0} paid={Math.max(0, (lead.course_fee ?? 0) - (lead.fee_due ?? 0))} pending={lead.fee_due ?? 0} />
+            </button>
+          ) : lead.status === "Enrolled" ? (
+            <button type="button" onClick={() => setAskFee(true)} className="mt-2 block h-8 w-64 rounded-md border border-dashed text-xs font-medium hover:bg-muted">+ Add course fee</button>
+          ) : null}
           {!(CLOSED_STATUSES as readonly string[]).includes(lead.status) ? <FollowUp lead={lead} run={run} /> : null}
       </td>
       <td className={cell}>
@@ -416,18 +436,35 @@ function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>
   )
 }
 
-/** Amount + remind date. Saving 0 or empty clears the fee. */
+const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`
+
+/** Total / Paid / Pending tiles. */
+export function FeeCard({ total, paid, pending }: { total: number; paid: number; pending: number }) {
+  return (
+    <dl className="grid grid-cols-3 overflow-hidden rounded-md border text-xs tabular-nums">
+      {([["Total fee", total, ""], ["Paid", paid, "text-emerald-700 dark:text-emerald-400"], ["Pending", pending, pending ? "text-rose-600" : ""]] as const).map(([label, n, tone], i) => (
+        <div key={label} className={`px-2 py-1.5 ${i ? "border-l" : ""}`}>
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className={`font-semibold ${tone}`}>{rs(n)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Total fee + paid; pending is worked out. Saving with no total clears the fee. */
 export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: LeadItem; title: string; done: () => void; referral?: Referral }) {
-  const [amount, setAmount] = useState(lead.fee_due ? String(lead.fee_due) : "")
+  const startTotal = lead.course_fee ?? lead.fee_due ?? 0
+  const [courseFee, setCourseFee] = useState(startTotal ? String(startTotal) : "")
+  const [paidIn, setPaidIn] = useState(startTotal ? String(startTotal - Math.min(lead.fee_due ?? 0, startTotal)) : "")
   const [date, setDate] = useState(lead.fee_remind_on ?? istDatePlus(15))
-  // referred lead: the full course fee too, so the reward can wait until half of it is paid
   const isRef = !!lead.referrer
   const locked = !!lead.reward_given_at // reward given: course fee can't change any more
-  const [courseFee, setCourseFee] = useState(lead.course_fee ? String(lead.course_fee) : "")
   const [base, setBase] = useState<number | null>(null) // fee before the friend's discount, after "Take X% off"
   const p = referral.friend
   const cf = Number(courseFee) || 0
-  const due = Number(amount) || 0
+  const paidNum = Number(paidIn) || 0
+  const due = Math.max(0, cf - paidNum)
   const paid = paidSoFar(cf, due)
   const reward = Math.round((cf * referral.reward) / 100)
   const [pending, start] = useTransition()
@@ -436,7 +473,8 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
     start(async () => {
       setError(null)
       try {
-        await setFee(lead.id, amount.trim() === "" ? null : due, date, isRef && !locked ? cf : undefined)
+        if (paidNum > cf) throw new Error("Paid can't be more than the total fee")
+        await setFee(lead.id, cf ? due : null, date, cf || isRef ? cf : undefined)
         done()
       } catch (e) {
         setError(e instanceof Error ? e.message : "Couldn't save")
@@ -444,48 +482,48 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
     })
 
   return (
-    <div className="mt-2 flex w-60 flex-col gap-2 rounded-md border p-2">
+    <div className="mt-2 flex w-64 flex-col gap-2 rounded-md border p-2">
       <p className="text-xs font-medium">{title}</p>
       {isRef ? (
         <div className="flex flex-col gap-1 rounded-md bg-emerald-50 p-2 text-xs text-emerald-950 dark:bg-emerald-900/30 dark:text-emerald-100">
           <p className="flex items-center gap-1 font-medium"><Gift className="size-3.5" /> Referred by {lead.referrer!.name}{p ? `: ${p}% off` : ""}</p>
-          <label className="flex items-center gap-1">
-            <span className="w-20 shrink-0">Course fee ₹</span>
-            <input type="number" inputMode="numeric" min={0} value={courseFee} disabled={locked} onChange={(e) => (setCourseFee(e.target.value), setBase(null))} placeholder="Full fee" aria-label="Course fee in rupees" className={`${field} h-8 w-full text-foreground`} />
-          </label>
           {locked ? (
-            <p>Reward already given, so the course fee is locked.</p>
+            <p>Reward already given, so the total fee is locked.</p>
           ) : !p ? null : base === null ? (
             <button type="button" disabled={!cf} onClick={() => (setBase(cf), setCourseFee(String(cf - Math.round((cf * p) / 100))))} className="h-7 rounded-md border border-emerald-300 bg-white font-medium hover:bg-emerald-100 disabled:opacity-50 dark:bg-transparent">
-              Take {p}% off
+              Take {p}% off the total
             </button>
           ) : (
             <p className="tabular-nums">
-              ₹{base.toLocaleString("en-IN")} − {p}% = ₹{cf.toLocaleString("en-IN")} ·{" "}
+              {rs(base)} − {p}% = {rs(cf)} ·{" "}
               <button type="button" onClick={() => (setCourseFee(String(base)), setBase(null))} className="underline underline-offset-2">undo</button>
             </p>
           )}
         </div>
       ) : null}
-      <label className="flex items-center gap-1 text-sm">
-        <span className="text-muted-foreground text-xs whitespace-nowrap">{isRef ? "Still to pay ₹" : "₹"}</span>
-        <input type="number" inputMode="numeric" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={isRef ? "Type 0 if paid in full" : "Amount"} aria-label="Pending fee in rupees" className={`${field} h-8 w-full`} />
-      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-muted-foreground">Total fee ₹</span>
+          <input type="number" inputMode="numeric" min={0} value={courseFee} disabled={locked} onChange={(e) => (setCourseFee(e.target.value), setBase(null))} placeholder="Full fee" aria-label="Total course fee in rupees" className={`${field} h-8 w-full`} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-muted-foreground">Paid ₹</span>
+          <input type="number" inputMode="numeric" min={0} value={paidIn} onChange={(e) => setPaidIn(e.target.value)} placeholder="0" aria-label="Fee paid in rupees" className={`${field} h-8 w-full`} />
+        </label>
+      </div>
+      {cf ? <FeeCard total={cf} paid={Math.min(paidNum, cf)} pending={due} /> : null}
       {isRef && cf ? (
-        <div className="text-xs tabular-nums">
-          <p>Paid ₹{paid.paid.toLocaleString("en-IN")} of ₹{cf.toLocaleString("en-IN")} ({paid.paidPct}%)</p>
-          <p className="text-muted-foreground">
-            {lead.reward_given_at
-              ? "Reward given"
-              : referral.reward
-              ? `Reward for ${lead.referrer!.name}: ₹${reward.toLocaleString("en-IN")} (${referral.reward}%), ${paid.paidPct >= REWARD_PAID_PERCENT ? "unlocked once you save" : `unlocks at ${REWARD_PAID_PERCENT}% paid`}`
-              : `No reward for ${lead.referrer!.name} (0% in Settings)`}
-          </p>
-        </div>
+        <p className="text-muted-foreground text-xs tabular-nums">
+          {lead.reward_given_at
+            ? "Reward given"
+            : referral.reward
+            ? `Reward for ${lead.referrer!.name}: ${rs(reward)} (${referral.reward}%), ${paid.paidPct >= REWARD_PAID_PERCENT ? "unlocked once you save" : `unlocks at ${REWARD_PAID_PERCENT}% paid`}`
+            : `No reward for ${lead.referrer!.name} (0% in Settings)`}
+        </p>
       ) : null}
       {due ? (
         <label className="flex flex-col gap-1 text-xs">
-          <span className="text-muted-foreground">Remind on</span>
+          <span className="text-muted-foreground">Remind about pending fee on</span>
           <span className="flex gap-1">
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} h-8 flex-1`} />
             <button type="button" onClick={() => setDate(istDatePlus(15))} className="hover:bg-muted h-8 rounded-md border px-2 whitespace-nowrap">15 days</button>
@@ -495,7 +533,7 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
       {error ? <p className="text-destructive text-xs">{error}</p> : null}
       <div className="flex gap-2">
         <button type="button" disabled={pending} onClick={save} className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs font-medium disabled:opacity-50">Save</button>
-        <button type="button" disabled={pending} onClick={done} className="hover:bg-muted h-8 rounded-md border px-3 text-xs font-medium">{lead.fee_due || isRef ? "Cancel" : "No fee pending"}</button>
+        <button type="button" disabled={pending} onClick={done} className="hover:bg-muted h-8 rounded-md border px-3 text-xs font-medium">{lead.fee_due || isRef ? "Cancel" : "Skip"}</button>
       </div>
     </div>
   )

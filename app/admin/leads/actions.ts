@@ -61,7 +61,7 @@ export async function setNote(id: string, note: string) {
 
 /**
  * Pending fee for an enrolled student. amount 0 / empty clears it.
- * courseFee (referred leads only): the full fee after the referral discount. The referrer's reward is worked out here,
+ * courseFee: this student's total fee (after any referral discount), so Total / Paid / Pending can be shown. The referrer's reward is worked out here,
  * from the reward % in Settings, and is locked once the reward has been given.
  */
 export async function setFee(id: string, amount: number | null, remindOn: string, courseFee?: number) {
@@ -76,8 +76,9 @@ export async function setFee(id: string, amount: number | null, remindOn: string
     if (fee > cf) throw new Error("Pending fee can't be more than the course fee")
     const db = await admin()
     const { data: lead } = await db.from("enquiries").select("referred_by, reward_given_at").eq("id", id).single()
+    // this student's own fee only (the course price in the catalogue never changes here); locked once a referral reward is given
+    if (!lead?.reward_given_at) patch.course_fee = cf
     if (lead?.referred_by && !lead.reward_given_at) {
-      patch.course_fee = cf
       patch.referral_reward = Math.round((cf * (await getNumber("referrer_reward_percent"))) / 100)
     }
   }

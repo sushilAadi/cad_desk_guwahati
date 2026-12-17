@@ -107,11 +107,17 @@ export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
 
 /** Pending fees across all leads (any status, so a Completed course with money owed still counts). */
 export async function getFeeSummary() {
-  const { data } = (await getSupabaseAdmin()?.from("enquiries").select("phone, fee_due, fee_remind_on").not("fee_due", "is", null).limit(5000)) ?? {}
+  const { data } = (await getSupabaseAdmin()?.from("enquiries").select("phone, fee_due, fee_remind_on, course_fee").or("fee_due.not.is.null,course_fee.not.is.null").limit(5000)) ?? {}
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
-  const rows = data ?? []
+  const all = data ?? []
+  const rows = all.filter((r) => r.fee_due != null)
+  // a lead with only a pending amount (no total saved) counts that amount as its total
+  const fee = all.reduce((t, r) => t + Math.max(r.course_fee ?? 0, r.fee_due ?? 0), 0)
+  const total = rows.reduce((t, r) => t + (r.fee_due ?? 0), 0)
   return {
-    total: rows.reduce((t, r) => t + (r.fee_due ?? 0), 0),
+    total,
+    fee,
+    paid: fee - total,
     students: new Set(rows.map((r) => r.phone.replace(/\D/g, "").slice(-10))).size,
     dueNow: rows.filter((r) => r.fee_remind_on && r.fee_remind_on <= today).length,
   }
