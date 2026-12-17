@@ -5,7 +5,7 @@ import { Check, EyeOff, Star, Trash2 } from "lucide-react"
 
 import { GoogleG } from "@/components/icons/google"
 
-import { deleteReview, setReview } from "./actions"
+import { deleteReview, fetchGoogleReviews, setReview } from "./actions"
 
 export type AdminReview = { id: string; name: string; course: string | null; rating: number; body: string; status: "pending" | "approved" | "hidden"; updated_at: string; source?: "student" | "google"; author_url?: string | null; published_at?: string | null; phone: string | null; studied: "Learning" | "Completed" | null }
 
@@ -18,15 +18,30 @@ export function ReviewList({ rows }: { rows: AdminReview[] }) {
   const [pending, start] = useTransition()
   const shown = rows.filter((r) => r.status === tab)
   const run = (fn: () => Promise<void>) => start(async () => { await fn(); setSure(null) })
+  const [got, setGot] = useState<string | null>(null)
+  const getGoogle = () =>
+    start(async () => {
+      try {
+        const n = await fetchGoogleReviews()
+        setGot(n ? `${n} new Google ${n === 1 ? "review" : "reviews"} added to Waiting` : "No new Google reviews (Google sends the latest 5)")
+        if (n) setTab("pending")
+      } catch (e) {
+        setGot(e instanceof Error ? e.message : "Couldn't reach Google")
+      }
+    })
 
   return (
     <>
+      <div className="flex flex-wrap items-center gap-3">
       <div role="tablist" className="flex w-fit gap-1 rounded-lg border p-1 text-sm">
         {TABS.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="rounded-md px-3 py-1.5 aria-selected:bg-muted aria-selected:font-medium">
             {label} <span className="text-muted-foreground tabular-nums">{rows.filter((r) => r.status === k).length}</span>
           </button>
         ))}
+      </div>
+        <button type="button" disabled={pending} onClick={getGoogle} className={`${BTN} hover:bg-muted`}><GoogleG />Get Google reviews now</button>
+        {got && <span className="text-muted-foreground text-sm">{got}</span>}
       </div>
 
       <div className="overflow-hidden rounded-xl border">

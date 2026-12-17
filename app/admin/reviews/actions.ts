@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 
 import { getSupabaseAuth, isAdmin } from "@/lib/supabase/auth"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { syncGoogleReviews } from "@/lib/google-places"
 
 async function admin() {
   const auth = await getSupabaseAuth()
@@ -32,4 +33,12 @@ export async function deleteReview(id: string) {
   const { error } = await (await admin()).from("reviews").delete().eq("id", id)
   if (error) throw new Error(error.message)
   done()
+}
+
+/** Same import the morning job does, on demand. Returns how many new reviews came in. */
+export async function fetchGoogleReviews() {
+  await admin()
+  const added = await syncGoogleReviews()
+  done()
+  return added
 }
