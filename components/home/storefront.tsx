@@ -443,6 +443,62 @@ function StickyBar({ target, title, index, total, dark = false, size = "clamp(26
   )
 }
 
+/**
+ * Reviews row that drifts left on its own like a marquee. The list is passed twice so it loops without a gap.
+ * Stops while the mouse is over it; drag with the mouse (or swipe on a phone) to move it by hand.
+ * People who ask their device for less motion get a still row they can drag.
+ */
+function ReviewMarquee({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null)
+  const state = useRef({ hover: false, drag: false, startX: 0, startLeft: 0, pos: 0 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    let raf = 0
+    let last = performance.now()
+    const tick = (now: number) => {
+      const st = state.current
+      const half = el.scrollWidth / 2
+      if (!st.hover && !st.drag) st.pos += ((now - last) / 1000) * 40 // 40px a second
+      else st.pos = el.scrollLeft
+      if (st.pos >= half) st.pos -= half
+      el.scrollLeft = st.pos
+      last = now
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  const st = state.current
+  return (
+    <ul
+      ref={ref}
+      onPointerEnter={(e) => e.pointerType === "mouse" && (st.hover = true)}
+      onPointerLeave={() => ((st.hover = false), (st.drag = false))}
+      onPointerDown={(e) => {
+        if (e.pointerType !== "mouse") return
+        st.drag = true
+        st.startX = e.clientX
+        st.startLeft = ref.current!.scrollLeft
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        if (!st.drag) return
+        const el = ref.current!
+        let left = st.startLeft - (e.clientX - st.startX)
+        const half = el.scrollWidth / 2
+        if (left < 0) (left += half), (st.startLeft += half) // keep looping while dragging
+        if (left >= half) (left -= half), (st.startLeft -= half)
+        el.scrollLeft = left
+      }}
+      onPointerUp={() => (st.drag = false)}
+      className="flex min-w-0 flex-1 cursor-grab touch-pan-x select-none gap-4 overflow-x-auto p-4 active:cursor-grabbing md:p-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {children}
+    </ul>
+  )
+}
+
 export function Storefront({ groups, universities = [], reviews = [], rating, mode = "home", internship = false, job = false }: { groups: Groups; universities?: University[]; reviews?: Review[]; rating?: { score: string; reviews: number }; mode?: "home" | "catalogue"; internship?: boolean; job?: boolean }) {
   const UNIVERSITIES = universities
   const uniStrip = useDragMarquee()
@@ -1070,8 +1126,8 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
                 <span className="inline-flex items-center gap-1.5 text-sm text-ink-3"><GoogleG className="size-4" /> on Google</span>
               </span>
             </a>
-            <ul className="flex min-w-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto p-4 md:p-5 [scrollbar-width:thin]">
-              {reviews.map((r, i) => {
+            <ReviewMarquee>
+              {[...reviews, ...reviews].map((r, i) => {
                 const v = i % 3 // three card looks, so the row doesn't feel repetitive
                 const stars = (
                   <span className="flex gap-0.5" role="img" aria-label={`${r.rating} out of 5 stars`}>
@@ -1091,14 +1147,14 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
                   </div>
                 )
                 return (
-                  <li key={r.id} className={`flex w-[280px] shrink-0 snap-start flex-col gap-4 rounded-2xl p-5 sm:w-[320px] ${v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "border border-line bg-paper text-ink" : "bg-ink/[0.04] text-ink"}`}>
+                  <li key={`${r.id}-${i}`} aria-hidden={i >= reviews.length || undefined} className={`flex w-[280px] shrink-0 flex-col gap-4 rounded-2xl p-5 sm:w-[320px] ${v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "border border-line bg-paper text-ink" : "bg-ink/[0.04] text-ink"}`}>
                     {v === 2 ? who : stars}
-                    <p className="line-clamp-5 flex-1 text-[15px] leading-relaxed" title={r.body}>{v === 0 ? <Quote aria-hidden className="mr-1 inline size-4 -translate-y-0.5 text-brand" strokeWidth={2} /> : null}{r.body}</p>
+                    <p className="flex-1 text-[15px] leading-relaxed">{v === 0 ? <Quote aria-hidden className="mr-1 inline size-4 -translate-y-0.5 text-brand" strokeWidth={2} /> : null}{r.body}</p>
                     {v === 2 ? stars : who}
                   </li>
                 )
               })}
-            </ul>
+            </ReviewMarquee>
           </div>
           <p className="mt-4 text-sm text-ink-3">From students&apos; own profiles and from Google. We check each one before it appears here.</p>
         </div>
