@@ -6,8 +6,8 @@ import {
   SITE_CONTACT_PHONE_DISPLAY,
   SITE_EMAIL,
   SITE_MAPS_URL,
-  SITE_RATING,
 } from "@/lib/site"
+import { GoogleRatingScore } from "@/components/nav/google-rating"
 
 const LINK = "items-center gap-1.5 whitespace-nowrap transition-colors hover:text-white"
 
@@ -50,9 +50,9 @@ export function TopBar({ demo = false, internship = false, job = false }: { demo
             <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span className="truncate">{SITE_ADDRESS_SHORT}</span>
           </a>
-          <a href={SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} inline-flex shrink-0`} aria-label={`Rated ${SITE_RATING.score} out of 5 on Google`}>
+          <a href={SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} inline-flex shrink-0`} title="Our rating on Google">
             <Star className="h-4 w-4 fill-[#ffb400] text-[#ffb400]" strokeWidth={1.5} />
-            <span className="font-medium text-white">{SITE_RATING.score}</span>
+            <GoogleRatingScore />
             <span className="hidden sm:inline">on Google</span>
           </a>
         </div>

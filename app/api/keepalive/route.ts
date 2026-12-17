@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { getFlags } from "@/lib/flags"
 import { runCleanup } from "@/lib/cleanup"
+import { syncGoogleReviews } from "@/lib/google-places"
 
 // Called twice a day by Vercel Cron (see vercel.json) so the free Supabase
 // project never sits idle for 7 days and gets paused. Reads one id only.
@@ -24,12 +25,14 @@ export async function GET(req: NextRequest) {
 
   // Morning run also does the data cleanup (deletes only when the admin setting is on).
   if (req.nextUrl.searchParams.get("t") === "am") {
+    // new Google reviews wait in Admin > Reviews; a Google hiccup must not stop the cleanup
+    const google = await syncGoogleReviews().catch((e) => (console.error("[google reviews]", e instanceof Error ? e.message : e), "failed"))
     try {
       const cleanup = await runCleanup((await getFlags()).auto_cleanup)
-      return NextResponse.json({ ok: true, cleanup })
+      return NextResponse.json({ ok: true, cleanup, google })
     } catch (e) {
       console.error("[cleanup]", e instanceof Error ? e.message : e)
-      return NextResponse.json({ ok: true, cleanup: "failed" })
+      return NextResponse.json({ ok: true, cleanup: "failed", google })
     }
   }
 

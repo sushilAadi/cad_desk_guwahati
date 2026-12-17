@@ -3,9 +3,11 @@
 import { useState, useTransition } from "react"
 import { Check, EyeOff, Star, Trash2 } from "lucide-react"
 
+import { GoogleG } from "@/components/icons/google"
+
 import { deleteReview, setReview } from "./actions"
 
-export type AdminReview = { id: string; name: string; course: string | null; rating: number; body: string; status: "pending" | "approved" | "hidden"; updated_at: string; phone: string | null; studied: "Learning" | "Completed" | null }
+export type AdminReview = { id: string; name: string; course: string | null; rating: number; body: string; status: "pending" | "approved" | "hidden"; updated_at: string; source?: "student" | "google"; author_url?: string | null; published_at?: string | null; phone: string | null; studied: "Learning" | "Completed" | null }
 
 const TABS = [["pending", "Waiting"], ["approved", "Live"], ["hidden", "Hidden"]] as const
 const BTN = "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm font-medium transition-colors disabled:opacity-50"
@@ -44,12 +46,21 @@ export function ReviewList({ rows }: { rows: AdminReview[] }) {
                 return (
                   <tr key={r.id} className={`bg-background hover:bg-muted/40 transition-colors ${pending ? "opacity-60" : ""}`}>
                     <td className={cell}>
+                      {r.source === "google" ? (
+                        <>
+                          <p className="flex items-center gap-1.5 font-medium"><GoogleG />{r.name}</p>
+                          <p className="text-muted-foreground text-xs">Google review{r.author_url ? <> · <a href={r.author_url} target="_blank" rel="noreferrer" className="underline underline-offset-2">profile</a></> : null}</p>
+                        </>
+                      ) : (
+                        <>
                       <p className="font-medium">{r.name}</p>
                       <p className="text-muted-foreground text-xs">{r.course ?? "No course"}</p>
                       {r.phone && <p className="text-muted-foreground mt-1 text-xs tabular-nums">+91 {r.phone.slice(-10, -5)} {r.phone.slice(-5)}</p>}
                       <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium ${r.studied === "Completed" ? "bg-blue-100 text-blue-800" : r.studied === "Learning" ? "bg-emerald-100 text-emerald-800" : r.phone ? "bg-red-100 text-red-800" : "bg-muted text-muted-foreground"}`}>
                         {r.studied ?? (r.phone ? "Not a student yet" : "Account deleted")}
                       </span>
+                        </>
+                      )}
                     </td>
                     <td className={`${cell} whitespace-nowrap`}>
                       <span className="flex" aria-label={`${r.rating} out of 5`}>
@@ -57,12 +68,12 @@ export function ReviewList({ rows }: { rows: AdminReview[] }) {
                       </span>
                     </td>
                     <td className={`${cell} leading-relaxed`}>{r.body}</td>
-                    <td className={`${cell} whitespace-nowrap tabular-nums`}>{new Date(r.updated_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td>
+                    <td className={`${cell} whitespace-nowrap tabular-nums`}>{new Date(r.published_at ?? r.updated_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td>
                     <td className={cell}>
                       <div className="flex flex-wrap gap-2">
                         {r.status !== "approved" && <button disabled={pending} onClick={() => run(() => setReview(r.id, "approved"))} className={`${BTN} border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}><Check className="size-4" />Approve</button>}
                         {r.status !== "hidden" && <button disabled={pending} onClick={() => run(() => setReview(r.id, "hidden"))} className={`${BTN} hover:bg-muted`}><EyeOff className="size-4" />Hide</button>}
-                        {sure === r.id ? (
+                        {r.source === "google" ? null : sure === r.id ? (
                           <button disabled={pending} onClick={() => run(() => deleteReview(r.id))} className={`${BTN} border-red-600 bg-red-600 text-white hover:bg-red-700`}><Trash2 className="size-4" />Tap again to delete</button>
                         ) : (
                           <button disabled={pending} onClick={() => setSure(r.id)} className={`${BTN} border-red-200 text-red-700 hover:bg-red-50`}><Trash2 className="size-4" />Delete</button>

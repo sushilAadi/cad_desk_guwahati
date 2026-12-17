@@ -12,7 +12,8 @@ import { AnimatePresence, motion } from "motion/react"
 import type { University } from "@/lib/universities"
 import type { Review } from "@/lib/reviews"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
-import { CAD_DESK_NETWORK, FAQ } from "@/lib/site"
+import { CAD_DESK_NETWORK, FAQ, SITE_MAPS_URL } from "@/lib/site"
+import { GoogleG } from "@/components/icons/google"
 import { ArrowRight, Check, ChevronDown, Plus, Search, X, BriefcaseBusiness, Quote, Star } from "lucide-react"
 import { COVER_COLORS, CoverBook, sharedImages } from "@/components/home/course-cover"
 import type { PublicCourse } from "@/lib/public-courses"
@@ -1058,11 +1059,18 @@ export function Storefront({ groups, universities = [], reviews = [], mode = "ho
       <section id="reviews" aria-labelledby="h-reviews" className={`${GUTTER} border-t border-line py-16 lg:py-24`}>
         <div>
           <h2 id="h-reviews" className={`${DISPLAY} text-[clamp(40px,5vw,72px)] leading-[0.95] text-ink`}>In their words<span className="text-brand">.</span></h2>
-          <p className="mt-4 max-w-[560px] text-ink-2">Real students, real batches. Every review is written from the student&apos;s own profile and checked by us before it appears here.</p>
+          <p className="mt-4 max-w-[560px] text-ink-2">Real students, real batches. Reviews come from students&apos; own profiles and from Google, and we check each one before it appears here.</p>
           <ul className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {reviews.map((r, i) => (
               <li key={r.id} className={`relative flex flex-col rounded-2xl border p-6 transition-transform duration-300 hover:-translate-y-1 lg:p-7 ${i === 0 ? "border-[#d4e84a] bg-[#e6fa55] text-[#111]" : "border-line bg-paper-card text-ink"} ${i % 3 === 1 ? "lg:mt-8" : ""}`}>
-                <Quote aria-hidden className={`size-9 ${i === 0 ? "text-[#111]/70" : "text-brand"}`} strokeWidth={1.5} />
+                <div className="flex items-start justify-between gap-3">
+                  <Quote aria-hidden className={`size-9 ${i === 0 ? "text-[#111]/70" : "text-brand"}`} strokeWidth={1.5} />
+                  {r.source === "google" && (
+                    <a href={r.author_url ?? SITE_MAPS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#3c4043] shadow-sm">
+                      <GoogleG className="size-3.5" /> Google review
+                    </a>
+                  )}
+                </div>
                 <p className="mt-4 flex-1 text-[17px] leading-relaxed">{r.body}</p>
                 <div className="mt-6 flex items-center gap-3 border-t border-current/15 pt-4">
                   <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === 0 ? "bg-[#111] text-[#e6fa55]" : "bg-brand text-white"}`}>{r.name[0]}</span>
