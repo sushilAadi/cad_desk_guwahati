@@ -1134,7 +1134,7 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
                     {[1, 2, 3, 4, 5].map((n) => <Star key={n} aria-hidden className={`size-3.5 ${n <= r.rating ? "fill-[#fbbc04] text-[#fbbc04]" : "text-ink-3 opacity-30"}`} />)}
                   </span>
                 )
-                const avatar = <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${v === 1 ? "bg-[#111] text-[#e6fa55]" : "bg-brand text-white"}`}>{r.name[0]}</span>
+                const avatar = <span aria-hidden className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${v === 1 ? "bg-[#111] text-[#e6fa55]" : "bg-brand text-white"}`}>{r.name[0]}</span>
                 const who = (
                   <div className="flex min-w-0 items-center gap-2.5">
                     {avatar}
@@ -1147,9 +1147,14 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
                   </div>
                 )
                 return (
-                  <li key={`${r.id}-${i}`} aria-hidden={i >= reviews.length || undefined} className={`flex w-[280px] shrink-0 flex-col gap-4 rounded-2xl p-5 sm:w-[320px] ${v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "border border-line bg-paper text-ink" : "bg-ink/[0.04] text-ink"}`}>
-                    {v === 2 ? who : stars}
-                    <p className="flex-1 text-[15px] leading-relaxed">{v === 0 ? <Quote aria-hidden className="mr-1 inline size-4 -translate-y-0.5 text-brand" strokeWidth={2} /> : null}{r.body}</p>
+                  <li key={`${r.id}-${i}`} aria-hidden={i >= reviews.length || undefined} className={`relative flex w-[200px] shrink-0 flex-col gap-3 rounded-2xl p-4 sm:w-[225px] ${v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "border border-line bg-paper text-ink" : "bg-ink/[0.04] text-ink"}`}>
+                    {r.source === "google" && (
+                      <span aria-hidden className="absolute top-3 right-3 flex size-9 items-center justify-center rounded-xl border border-black/5 bg-white shadow-sm">
+                        <GoogleG className="size-5" />
+                      </span>
+                    )}
+                    <div className="min-h-9 pr-11">{v === 2 ? who : stars}</div>
+                    <p className="flex-1 text-[13px] leading-relaxed">{v === 0 ? <Quote aria-hidden className="mr-1 inline size-4 -translate-y-0.5 text-brand" strokeWidth={2} /> : null}{r.body}</p>
                     {v === 2 ? stars : who}
                   </li>
                 )
