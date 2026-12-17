@@ -640,13 +640,13 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
       </section>
 
       {/* Universities strip: bold title, then logo + name pairs drifting past on the white sheet; the full grid is further down */}
-      <section id="universities" aria-label="Universities we have trained students at" className={`${GUTTER} scroll-mt-[var(--site-header)] pb-10 pt-12 lg:pb-14 lg:pt-16`}>
+      <section id="universities" aria-label="Universities and colleges we have trained students at" className={`${GUTTER} scroll-mt-[var(--site-header)] pb-10 pt-12 lg:pb-14 lg:pt-16`}>
         <Note>/ 02 · trust · who we have taught</Note>
         <div data-rule className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
           <h2 className={`${DISPLAY} text-[clamp(36px,5vw,72px)] leading-[0.95] text-ink`}>
-            Trusted by <span className="text-brand">Assam&apos;s</span> universities<span className="text-brand">.</span>
+            Trusted by <span className="text-brand">Assam&apos;s</span> campuses<span className="text-brand">.</span>
           </h2>
-          <ScrollRevealText end={0.5} text="We have trained students at these universities and received letters of appreciation." className="max-w-[38ch] text-base leading-7 text-ink-2" />
+          <ScrollRevealText end={0.5} text="We have trained students at these universities and colleges and received letters of appreciation." className="max-w-[38ch] text-base leading-7 text-ink-2" />
         </div>
         <div ref={uniStrip} data-rule className="uni-marquee mt-8 border-y border-line py-6 lg:mt-10">
           <ul className="uni-track flex w-max items-center">
