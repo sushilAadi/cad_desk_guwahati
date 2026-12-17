@@ -1139,14 +1139,13 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
                 const bubble = v === 1 ? "bg-[#e6fa55] text-[#111]" : v === 2 ? "bg-brand text-white" : "bg-ink/[0.06] text-ink"
                 return (
                   <li key={`${r.id}-${i}`} aria-hidden={i >= reviews.length || undefined} className="flex w-[85%] shrink-0 flex-col gap-3 sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]">
-                    {/* chat bubble: square corner + little tail at the bottom left, pointing at the writer */}
-                    <div className={`relative flex flex-1 flex-col gap-2 rounded-[22px] rounded-bl-[6px] p-4 ${bubble}`}>
+                    {/* chat bubble: the sharp bottom-left corner points at the writer below */}
+                    <div className={`flex flex-1 flex-col gap-2 rounded-[22px] rounded-bl-[4px] p-4 ${bubble}`}>
                       <div className="flex items-center justify-between gap-2">
                         {stars}
                         {r.source === "google" ? <GoogleG className="size-8 shrink-0" /> : null}
                       </div>
                       <p className="text-[13px] leading-snug">{r.body}</p>
-                      <span aria-hidden className={`absolute -bottom-2 left-0 size-4 [clip-path:polygon(0_0,100%_0,0_100%)] ${bubble}`} />
                     </div>
                     <div className="flex min-w-0 items-center gap-2.5 pb-1 pl-1">
                       <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-paper">{r.name[0]}</span>
