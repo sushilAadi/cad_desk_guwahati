@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { CalendarClock, ChevronLeft, ChevronRight, Gift, Phone, PhoneCall, Search } from "lucide-react"
+import { CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Phone, PhoneCall, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
@@ -105,6 +105,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q])
 
+  const enrolledTab = !query.due && query.status === "Enrolled"
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const first = total ? (query.page - 1) * pageSize + 1 : 0
   const last = Math.min(total, query.page * pageSize)
@@ -125,15 +126,23 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
           <button
             key={v}
             type="button"
-            onClick={() => nav({ type: v, due: "" })}
-            aria-current={!query.due && query.type === v ? "page" : undefined}
+            onClick={() => nav({ type: v, due: "", status: "" })}
+            aria-current={!query.due && !enrolledTab && query.type === v ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-              !query.due && query.type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
+              !query.due && !enrolledTab && query.type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
             }`}
           >
             {label} <span className="text-muted-foreground ml-1 text-xs tabular-nums">{counts[v] ?? 0}</span>
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => nav(enrolledTab ? { status: "" } : { status: "Enrolled", type: "", due: "" })}
+          aria-current={enrolledTab ? "page" : undefined}
+          className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${enrolledTab ? "border-emerald-600 text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"}`}
+        >
+          <GraduationCap className="size-4" /> Enrolled <span className="text-muted-foreground ml-1 text-xs tabular-nums">{counts.enrolled ?? 0}</span>
+        </button>
       </nav>
       {query.due ? (
         <div className="border-b bg-rose-50 px-4 py-3 text-sm dark:bg-rose-950/20">
