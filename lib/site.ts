@@ -18,7 +18,7 @@ export const SITE_MAPS_URL = "https://maps.google.com/?cid=10340600818948127133"
 // Backup only: the top bar shows the live Google rating (lib/google-places.ts) and falls back to this.
 export const SITE_RATING = { score: "4.9", reviews: 121 }
 // Google Maps Place ID of the centre (not secret). Empty = found by search and checked against the cid in SITE_MAPS_URL.
-export const SITE_PLACE_ID = ""
+export const SITE_PLACE_ID = "ChIJ4xeAspdZWjcRnTmEcagxgY8" // CAD DESK GUWAHATI, same listing as the cid above
 
 // National figures published by CAD Desk India (the franchisor) at caddeskindia.com. They describe the whole network,
 // NOT this centre, and are always shown labelled that way. Re-check them before changing; the franchisor's own pages
