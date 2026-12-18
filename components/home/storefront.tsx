@@ -12,7 +12,7 @@ import { AnimatePresence, motion } from "motion/react"
 import type { University } from "@/lib/universities"
 import type { Review } from "@/lib/reviews"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
-import { CAD_DESK_NETWORK, FAQ, SITE_MAPS_URL, SITE_RATING } from "@/lib/site"
+import { CAD_DESK_NETWORK, FAQ, SITE_MAPS_URL, SITE_RATING, SITE_CONTACT_PHONE, SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
 import { GoogleG } from "@/components/icons/google"
 import { ArrowRight, Check, ChevronDown, Plus, Search, X, BriefcaseBusiness, Star } from "lucide-react"
 import { COVER_COLORS, CoverBook, sharedImages } from "@/components/home/course-cover"
@@ -1105,6 +1105,11 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
               <span className="text-xs text-white/70">Step {i + 1}</span>
               <p className={`${DISPLAY} mt-8 text-3xl leading-none`}>{st.title}</p>
               <p className="mt-3 text-base leading-7 text-white/75">{st.text}</p>
+              {i === 1 && (
+                <a href={`tel:${SITE_CONTACT_PHONE}`} className="mt-4 inline-block text-lg font-medium text-brand underline-offset-4 hover:underline">
+                  {SITE_CONTACT_PHONE_DISPLAY}
+                </a>
+              )}
             </li>
           ))}
         </ol>
