@@ -30,6 +30,7 @@ export async function setStudent(id: string, key: keyof typeof ALLOWED, value: s
   const { error } = await db.from("students").update({ [key]: value, updated_at: new Date().toISOString() }).eq("id", id)
   if (error) throw new Error(error.message)
   revalidatePath("/admin", "layout")
+  revalidatePath("/hire") // approvals/blocks show on the public hire page straight away
 }
 
 /** Fresh set-PIN link; the admin sends it from the 86382 70013 WhatsApp app. Returns a wa.me link. */
