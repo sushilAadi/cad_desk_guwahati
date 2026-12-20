@@ -133,3 +133,9 @@ export async function markFeePaid(id: string) {
   if (error) throw new Error(error.message)
   await update(id, { fee_due: null, fee_remind_on: null, fee_paid_at: paidAt, fee_paid_amount: lead.fee_due })
 }
+
+/** Courses the student actually joined. Empty list clears it. */
+export async function setEnrolledCourses(id: string, names: string[]) {
+  const clean = [...new Set(names.map((n) => n.trim().slice(0, 120)).filter(Boolean))].slice(0, 30)
+  await update(id, { enrolled_courses: clean.length ? clean : null })
+}

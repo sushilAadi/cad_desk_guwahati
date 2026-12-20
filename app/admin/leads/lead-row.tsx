@@ -13,7 +13,7 @@ import { paidSoFar, REWARD_PAID_PERCENT, rewardState } from "@/lib/referral"
 export type Referral = { on: boolean; friend: number; reward: number; cap: number } // same shape as getReferral() in lib/flags (server-only)
 const NO_REFERRAL: Referral = { on: false, friend: 0, reward: 0, cap: 0 }
 
-import { markRewardGiven, setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
+import { markRewardGiven, setEnrolledCourses, setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 export type LeadItem = {
@@ -49,6 +49,7 @@ export type LeadItem = {
   referrer?: { name: string; code: number } | null
   referred_by?: string | null
   course_fee?: number | null
+  enrolled_courses?: string[] | null
   referral_reward?: number | null
   reward_given_at?: string | null
   referrer_rewards?: number // rewards already given to the same referrer
@@ -197,7 +198,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
           </thead>
           <tbody>
             {leads.map((l) => (
-              <Row key={l.id} lead={l} referral={referral} />
+              <Row key={l.id} lead={l} referral={referral} courseOptions={courseOptions} />
             ))}
             {!leads.length ? (
               <tr>
@@ -223,7 +224,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
   )
 }
 
-function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
+function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Referral; courseOptions: string[] }) {
   const [pending, start] = useTransition()
   const [askFee, setAskFee] = useState(false)
   const [leaving, setLeaving] = useState<LeadStatus | null>(null) // waiting for "Yes, change" to leave Enrolled
@@ -319,6 +320,7 @@ function Row({ lead, referral }: { lead: LeadItem; referral: Referral }) {
               </div>
             </div>
           ) : null}
+          {lead.status === "Enrolled" ? <EnrolledCourses lead={lead} courseOptions={courseOptions} run={run} /> : null}
           {askFee ? (
             <FeeForm lead={lead} title="Course fee" referral={referral} done={() => setAskFee(false)} />
           ) : lead.status === "Enrolled" && (lead.course_fee || lead.fee_due) ? (
@@ -535,6 +537,50 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
         <button type="button" disabled={pending} onClick={save} className="bg-primary text-primary-foreground hover:bg-primary/90 h-8 rounded-md px-3 text-xs font-medium disabled:opacity-50">Save</button>
         <button type="button" disabled={pending} onClick={done} className="hover:bg-muted h-8 rounded-md border px-3 text-xs font-medium">{lead.fee_due || isRef ? "Cancel" : "Skip"}</button>
       </div>
+    </div>
+  )
+}
+
+/** Which courses the student really joined: ticks for what they asked for (plus any added), and a box to add another. */
+function EnrolledCourses({ lead, courseOptions, run }: { lead: LeadItem; courseOptions: string[]; run: (fn: () => Promise<void>) => void }) {
+  const asked = lead.courses?.map((c) => c.name ?? "").filter(Boolean) ?? (lead.course ? [lead.course] : [])
+  const saved = lead.enrolled_courses
+  const [picked, setPicked] = useState<string[]>(saved ?? asked)
+  const [extra, setExtra] = useState("")
+  const list = [...new Set([...asked, ...(saved ?? []), ...picked])]
+  const save = (next: string[]) => (setPicked(next), run(() => setEnrolledCourses(lead.id, next)))
+  const add = () => {
+    const name = extra.trim()
+    if (name && !picked.includes(name)) save([...picked, name])
+    setExtra("")
+  }
+  return (
+    <div className="mt-2 w-64 rounded-md border p-2 text-xs">
+      <p className="mb-1 font-medium">
+        Joined courses {saved ? `(${saved.length} of ${list.length})` : <span className="text-amber-700 dark:text-amber-300">- tick and save</span>}
+      </p>
+      {list.map((c) => (
+        <label key={c} className="flex items-center gap-2 py-0.5">
+          <input type="checkbox" checked={picked.includes(c)} onChange={(e) => save(e.target.checked ? [...picked, c] : picked.filter((x) => x !== c))} />
+          <span className={picked.includes(c) ? "" : "text-muted-foreground line-through"}>{c}</span>
+          {!asked.includes(c) ? <span className="text-muted-foreground">(added)</span> : null}
+        </label>
+      ))}
+      <div className="mt-1 flex gap-1">
+        <input
+          value={extra}
+          onChange={(e) => setExtra(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+          list={`courses-${lead.id}`}
+          placeholder="Add another course"
+          className="h-7 min-w-0 flex-1 rounded border px-2"
+        />
+        <datalist id={`courses-${lead.id}`}>
+          {courseOptions.map((c) => <option key={c} value={c} />)}
+        </datalist>
+        <button type="button" onClick={add} className="hover:bg-muted h-7 rounded border px-2 font-medium">Add</button>
+      </div>
+      {!saved ? <button type="button" onClick={() => save(picked)} className="mt-1 h-7 w-full rounded bg-emerald-600 font-medium text-white hover:bg-emerald-700">Save these</button> : null}
     </div>
   )
 }

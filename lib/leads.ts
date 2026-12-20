@@ -38,7 +38,7 @@ export function parseLeadQuery(sp: Record<string, string | string[] | undefined>
 }
 
 /** New columns read with every lead, plus who referred them. */
-export const LEAD_EXTRA = "follow_up_on, demo_on, demo_slot, called_at, messaged_at, recontacted_at, referred_by, course_fee, referral_reward, reward_given_at, referrer:students!referred_by(name, code)"
+export const LEAD_EXTRA = "enrolled_courses, follow_up_on, demo_on, demo_slot, called_at, messaged_at, recontacted_at, referred_by, course_fee, referral_reward, reward_given_at, referrer:students!referred_by(name, code)"
 
 /** "Today's calls": still open, and either never called (Pending) or the next-call date is today or earlier. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
