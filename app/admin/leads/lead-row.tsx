@@ -559,7 +559,13 @@ function JoinedSummary({ lead }: { lead: LeadItem }) {
           ))}
         </div>
       ) : null}
-      {dropped.length ? <p className="text-muted-foreground line-through">Not joined: {dropped.join(", ")}</p> : null}
+      {dropped.length ? (
+        <div className="flex flex-wrap gap-1">
+          {dropped.map((c) => (
+            <span key={c} title="Not joined" className="bg-muted text-muted-foreground rounded-md border px-1.5 py-0.5 line-through">{c}</span>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }
