@@ -264,6 +264,7 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
             >
               {courses}
             </button>
+            {lead.status === "Enrolled" && lead.enrolled_courses ? <JoinedSummary lead={lead} /> : null}
             {lead.qualification || lead.batch_time ? (
               <p className="text-muted-foreground text-xs">{[lead.qualification, lead.batch_time].filter(Boolean).join(" · ")}</p>
             ) : null}
@@ -320,7 +321,6 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
               </div>
             </div>
           ) : null}
-          {lead.status === "Enrolled" ? <EnrolledCourses lead={lead} courseOptions={courseOptions} run={run} /> : null}
           {askFee ? (
             <FeeForm lead={lead} title="Course fee" referral={referral} done={() => setAskFee(false)} />
           ) : lead.status === "Enrolled" && (lead.course_fee || lead.fee_due) ? (
@@ -341,6 +341,7 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
           rows={1}
           className="border-input bg-background w-48 resize-y rounded-md border px-2 py-1 text-sm"
         />
+        {lead.status === "Enrolled" ? <EnrolledCourses lead={lead} courseOptions={courseOptions} run={run} /> : null}
         {error ? <p className="text-destructive text-xs">{error}</p> : null}
       </td>
       <td className={cell}>
@@ -541,46 +542,69 @@ export function FeeForm({ lead, title, done, referral = NO_REFERRAL }: { lead: L
   )
 }
 
-/** Which courses the student really joined: ticks for what they asked for (plus any added), and a box to add another. */
+function askedCourses(lead: LeadItem) {
+  return lead.courses?.map((c) => c.name ?? "").filter(Boolean) ?? (lead.course ? [lead.course] : [])
+}
+
+/** Under the name, after the admin saved: what the student joined and what they dropped. */
+function JoinedSummary({ lead }: { lead: LeadItem }) {
+  const joined = lead.enrolled_courses ?? []
+  const dropped = askedCourses(lead).filter((c) => !joined.includes(c))
+  return (
+    <div className="mt-1 space-y-0.5 text-xs">
+      {joined.length ? <p className="text-emerald-700 dark:text-emerald-300">Joined: {joined.join(", ")}</p> : null}
+      {dropped.length ? <p className="text-muted-foreground line-through">Not joined: {dropped.join(", ")}</p> : null}
+    </div>
+  )
+}
+
+/** Which courses the student really joined: ticks for what they asked for (plus any added), a small search list to add another, then Save. */
 function EnrolledCourses({ lead, courseOptions, run }: { lead: LeadItem; courseOptions: string[]; run: (fn: () => Promise<void>) => void }) {
-  const asked = lead.courses?.map((c) => c.name ?? "").filter(Boolean) ?? (lead.course ? [lead.course] : [])
+  const asked = askedCourses(lead)
   const saved = lead.enrolled_courses
   const [picked, setPicked] = useState<string[]>(saved ?? asked)
   const [extra, setExtra] = useState("")
   const list = [...new Set([...asked, ...(saved ?? []), ...picked])]
-  const save = (next: string[]) => (setPicked(next), run(() => setEnrolledCourses(lead.id, next)))
-  const add = () => {
-    const name = extra.trim()
-    if (name && !picked.includes(name)) save([...picked, name])
+  const changed = !saved || [...picked].sort().join("|") !== [...saved].sort().join("|")
+  const add = (name: string) => {
+    name = name.trim()
+    if (name && !picked.includes(name)) setPicked([...picked, name])
     setExtra("")
   }
+  const matches = extra.trim() ? courseOptions.filter((c) => c.toLowerCase().includes(extra.trim().toLowerCase()) && !picked.includes(c)) : []
   return (
-    <div className="mt-2 w-64 rounded-md border p-2 text-xs">
-      <p className="mb-1 font-medium">
-        Joined courses {saved ? `(${saved.length} of ${list.length})` : <span className="text-amber-700 dark:text-amber-300">- tick and save</span>}
-      </p>
+    <div className="mt-2 w-48 rounded-md border p-2 text-xs">
+      <p className="mb-1 font-medium">Joined courses</p>
       {list.map((c) => (
         <label key={c} className="flex items-center gap-2 py-0.5">
-          <input type="checkbox" checked={picked.includes(c)} onChange={(e) => save(e.target.checked ? [...picked, c] : picked.filter((x) => x !== c))} />
+          <input type="checkbox" checked={picked.includes(c)} onChange={(e) => setPicked(e.target.checked ? [...picked, c] : picked.filter((x) => x !== c))} />
           <span className={picked.includes(c) ? "" : "text-muted-foreground line-through"}>{c}</span>
-          {!asked.includes(c) ? <span className="text-muted-foreground">(added)</span> : null}
         </label>
       ))}
       <div className="mt-1 flex gap-1">
         <input
           value={extra}
           onChange={(e) => setExtra(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
-          list={`courses-${lead.id}`}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add(extra))}
           placeholder="Add another course"
           className="h-7 min-w-0 flex-1 rounded border px-2"
         />
-        <datalist id={`courses-${lead.id}`}>
-          {courseOptions.map((c) => <option key={c} value={c} />)}
-        </datalist>
-        <button type="button" onClick={add} className="hover:bg-muted h-7 rounded border px-2 font-medium">Add</button>
+        <button type="button" onClick={() => add(extra)} className="hover:bg-muted h-7 rounded border px-2 font-medium">Add</button>
       </div>
-      {!saved ? <button type="button" onClick={() => save(picked)} className="mt-1 h-7 w-full rounded bg-emerald-600 font-medium text-white hover:bg-emerald-700">Save these</button> : null}
+      {matches.length ? (
+        <ul className="bg-background mt-1 max-h-32 overflow-y-auto rounded border">
+          {matches.map((c) => (
+            <li key={c}>
+              <button type="button" onClick={() => add(c)} className="hover:bg-muted w-full px-2 py-1 text-left">{c}</button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {changed ? (
+        <button type="button" onClick={() => run(() => setEnrolledCourses(lead.id, picked))} className="mt-2 h-7 w-full rounded bg-emerald-600 font-medium text-white hover:bg-emerald-700">Save</button>
+      ) : (
+        <p className="text-muted-foreground mt-1">Saved</p>
+      )}
     </div>
   )
 }
