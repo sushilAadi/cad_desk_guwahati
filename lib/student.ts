@@ -218,7 +218,7 @@ export async function saveStudentPhoto(id: string, file: File): Promise<string |
   const opts = { public: true, fileSizeLimit: 1024 * 1024, allowedMimeTypes: ["image/webp"] }
   const made = await db.storage.createBucket(PHOTO_BUCKET, opts)
   if (made.error) await db.storage.updateBucket(PHOTO_BUCKET, opts) // older buckets only allowed JPEG
-  let body = Buffer.from(await file.arrayBuffer())
+  let body: Buffer = Buffer.from(await file.arrayBuffer())
   // already WebP from the browser: store as is (no second compression). Otherwise convert once at high quality.
   if (file.type !== "image/webp") {
     // loaded only here: a top-level import crashed every page that uses this file when sharp failed to load
