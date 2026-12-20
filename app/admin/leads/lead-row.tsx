@@ -552,7 +552,13 @@ function JoinedSummary({ lead }: { lead: LeadItem }) {
   const dropped = askedCourses(lead).filter((c) => !joined.includes(c))
   return (
     <div className="mt-1 space-y-0.5 text-xs">
-      {joined.length ? <p className="text-emerald-700 dark:text-emerald-300">Joined: {joined.join(", ")}</p> : null}
+      {joined.length ? (
+        <div className="flex flex-wrap gap-1">
+          {joined.map((c) => (
+            <span key={c} className="rounded-md border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-emerald-950 dark:bg-emerald-900/40 dark:text-emerald-100">{c}</span>
+          ))}
+        </div>
+      ) : null}
       {dropped.length ? <p className="text-muted-foreground line-through">Not joined: {dropped.join(", ")}</p> : null}
     </div>
   )
