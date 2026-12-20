@@ -576,7 +576,12 @@ function EnrolledCourses({ lead, courseOptions, run }: { lead: LeadItem; courseO
   if (!editing && saved)
     return (
       <div className="mt-2 flex w-48 items-start gap-1 text-xs">
-        <p className="flex-1"><span className="font-medium">Joined:</span> {saved.join(", ") || "none"}</p>
+        <div className="flex flex-1 flex-wrap gap-1">
+          <span className="w-full font-medium">Joined</span>
+          {saved.length ? saved.map((c) => (
+            <span key={c} className="rounded-md border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-emerald-950 dark:bg-emerald-900/40 dark:text-emerald-100">{c}</span>
+          )) : <span className="text-muted-foreground">None</span>}
+        </div>
         <button type="button" onClick={() => (setPicked(saved), setEditing(true))} aria-label="Edit joined courses" title="Edit" className="hover:bg-muted rounded p-1">
           <Pencil className="size-3.5" />
         </button>
