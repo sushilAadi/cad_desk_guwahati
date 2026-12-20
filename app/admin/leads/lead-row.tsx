@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Phone, PhoneCall, Search } from "lucide-react"
+import { CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Pencil, Phone, PhoneCall, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
@@ -564,6 +564,7 @@ function EnrolledCourses({ lead, courseOptions, run }: { lead: LeadItem; courseO
   const saved = lead.enrolled_courses
   const [picked, setPicked] = useState<string[]>(saved ?? asked)
   const [extra, setExtra] = useState("")
+  const [editing, setEditing] = useState(!saved)
   const list = [...new Set([...asked, ...(saved ?? []), ...picked])]
   const changed = !saved || [...picked].sort().join("|") !== [...saved].sort().join("|")
   const add = (name: string) => {
@@ -572,6 +573,15 @@ function EnrolledCourses({ lead, courseOptions, run }: { lead: LeadItem; courseO
     setExtra("")
   }
   const matches = extra.trim() ? courseOptions.filter((c) => c.toLowerCase().includes(extra.trim().toLowerCase()) && !picked.includes(c)) : []
+  if (!editing && saved)
+    return (
+      <div className="mt-2 flex w-48 items-start gap-1 text-xs">
+        <p className="flex-1"><span className="font-medium">Joined:</span> {saved.join(", ") || "none"}</p>
+        <button type="button" onClick={() => (setPicked(saved), setEditing(true))} aria-label="Edit joined courses" title="Edit" className="hover:bg-muted rounded p-1">
+          <Pencil className="size-3.5" />
+        </button>
+      </div>
+    )
   return (
     <div className="mt-2 w-48 rounded-md border p-2 text-xs">
       <p className="mb-1 font-medium">Joined courses</p>
@@ -600,11 +610,10 @@ function EnrolledCourses({ lead, courseOptions, run }: { lead: LeadItem; courseO
           ))}
         </ul>
       ) : null}
-      {changed ? (
-        <button type="button" onClick={() => run(() => setEnrolledCourses(lead.id, picked))} className="mt-2 h-7 w-full rounded bg-emerald-600 font-medium text-white hover:bg-emerald-700">Save</button>
-      ) : (
-        <p className="text-muted-foreground mt-1">Saved</p>
-      )}
+      <div className="mt-2 flex gap-1">
+        <button type="button" onClick={() => (changed ? run(() => setEnrolledCourses(lead.id, picked)) : null, setEditing(false))} className="h-7 flex-1 rounded bg-emerald-600 font-medium text-white hover:bg-emerald-700">Save</button>
+        {saved ? <button type="button" onClick={() => setEditing(false)} className="hover:bg-muted h-7 rounded border px-2 font-medium">Cancel</button> : null}
+      </div>
     </div>
   )
 }
