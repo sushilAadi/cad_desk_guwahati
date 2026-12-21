@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Pencil, Phone, PhoneCall, Search } from "lucide-react"
+import { Trash2, CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Pencil, Phone, PhoneCall, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
@@ -13,7 +13,7 @@ import { paidSoFar, REWARD_PAID_PERCENT, rewardState } from "@/lib/referral"
 export type Referral = { on: boolean; friend: number; reward: number; cap: number } // same shape as getReferral() in lib/flags (server-only)
 const NO_REFERRAL: Referral = { on: false, friend: 0, reward: 0, cap: 0 }
 
-import { markRewardGiven, setEnrolledCourses, setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
+import { deleteLead, markRewardGiven, setEnrolledCourses, setFee, setFollowUp, setNote, setStatus, touchContact } from "./actions"
 import { WhatsAppIcon } from "@/components/icons/whatsapp"
 
 export type LeadItem = {
@@ -231,6 +231,7 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
   const [note, setNoteText] = useState(lead.admin_note ?? "")
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
+  const [sureDel, setSureDel] = useState(false)
   const run = (fn: () => Promise<void>) =>
     start(async () => {
       setError(null)
@@ -355,6 +356,14 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
           <WhatsAppIcon className="size-4" /> WhatsApp
         </a>
         {lead.messaged_at ? <p className="text-muted-foreground mt-1 text-xs whitespace-nowrap">{lastMessaged(lead.messaged_at)}</p> : null}
+        <button
+          disabled={pending}
+          onClick={() => (sureDel ? run(() => deleteLead(lead.id)) : setSureDel(true))}
+          onBlur={() => setSureDel(false)}
+          className={`mt-2 inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm whitespace-nowrap transition-colors ${sureDel ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : "border-red-200 text-red-700 hover:bg-red-50"}`}
+        >
+          <Trash2 className="size-4" /> {sureDel ? "Tap again to delete" : "Delete"}
+        </button>
       </td>
     </tr>
   )

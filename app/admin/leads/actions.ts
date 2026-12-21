@@ -139,3 +139,10 @@ export async function setEnrolledCourses(id: string, names: string[]) {
   const clean = [...new Set(names.map((n) => n.trim().slice(0, 120)).filter(Boolean))].slice(0, 30)
   await update(id, { enrolled_courses: clean.length ? clean : null })
 }
+
+export async function deleteLead(id: string) {
+  const db = await admin()
+  const { error } = await db.from("enquiries").delete().eq("id", id)
+  if (error) throw new Error(error.message)
+  revalidatePath("/admin", "layout")
+}

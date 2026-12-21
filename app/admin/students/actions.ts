@@ -42,3 +42,14 @@ export async function pinLinkMessage(id: string) {
   const text = `Hi ${s.name}, tap this link to set your CAD Desk student PIN (works once, for 30 minutes):\n${link}`
   return `https://wa.me/${s.phone}?text=${encodeURIComponent(text)}`
 }
+
+/** Same steps as lib/cleanup deletePerson for the student part; leads stay. */
+export async function deleteStudent(id: string) {
+  const db = await admin()
+  await db.from("reviews").delete().eq("student_id", id).neq("status", "approved")
+  await db.storage.from("student-photos").remove([`${id}.webp`, `${id}.jpg`])
+  const { error } = await db.from("students").delete().eq("id", id)
+  if (error) throw new Error(error.message)
+  revalidatePath("/admin", "layout")
+  revalidatePath("/hire")
+}
