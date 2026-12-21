@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Trash2, CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Pencil, Phone, PhoneCall, Search } from "lucide-react"
+import { Trash2, CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Pencil, PhoneCall, Search } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
@@ -191,7 +191,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
           <caption className="sr-only">Leads</caption>
           <thead className="bg-muted text-muted-foreground text-xs">
             <tr>
-              {["Student", "Type", "Phone", "Came in", "Status", "Note", "Chat"].map((h) => (
+              {["Student", "Type", "Came in", "Status", "Note", "Action"].map((h) => (
                 <th key={h} scope="col" className={`border-r border-b px-3 py-2.5 font-medium last:border-r-0 ${h === "Student" ? "w-[300px] min-w-[300px]" : ""}`}>{h}</th>
               ))}
             </tr>
@@ -202,7 +202,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
             ))}
             {!leads.length ? (
               <tr>
-                <td colSpan={7} className="text-muted-foreground p-8 text-center">No leads match</td>
+                <td colSpan={6} className="text-muted-foreground p-8 text-center">No leads match</td>
               </tr>
             ) : null}
           </tbody>
@@ -255,7 +255,12 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
             {lead.name.slice(0, 2).toUpperCase()}
           </span>
           <div className="min-w-0">
-            <p className="font-medium">{lead.name}</p>
+            <p className="font-medium">
+              {lead.name}{" "}
+              <a href={`tel:+${digits}`} onClick={() => run(() => touchContact(lead.id, "call"))} className="text-muted-foreground font-normal tabular-nums underline-offset-2 hover:underline">({phoneText(digits)})</a>
+            </p>
+            {lead.email ? <p className="text-muted-foreground text-xs">{lead.email}</p> : null}
+            {lead.called_at ? <p className="text-muted-foreground text-xs">{lastMessaged(lead.called_at).replace("Messaged", "Called")}</p> : null}
             <button
               type="button"
               onClick={() => setOpen(!open)}
@@ -283,13 +288,6 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
         <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${lead.request_type === "register" ? "bg-primary text-primary-foreground" : lead.request_type === "internship" ? "bg-lime-100 text-lime-950 dark:bg-lime-900/40 dark:text-lime-100" : lead.request_type === "job" ? "bg-rose-100 text-rose-950 dark:bg-rose-900/40 dark:text-rose-100" : lead.request_type === "demo" ? "bg-sky-100 text-sky-950 dark:bg-sky-900/40 dark:text-sky-100" : "bg-muted"}`}>
           {{ register: "Registration", demo: "Demo class", internship: "Internship", job: "Job referral", enquiry: "Enquiry" }[lead.request_type]}
         </span>
-      </td>
-      <td className={`${cell} whitespace-nowrap`}>
-        <a href={`tel:+${digits}`} onClick={() => run(() => touchContact(lead.id, "call"))} className="inline-flex items-center gap-1.5 font-medium tabular-nums underline-offset-2 hover:underline">
-          <Phone className="text-muted-foreground size-3.5" /> {phoneText(digits)}
-        </a>
-        {lead.email ? <p className="text-muted-foreground text-xs">{lead.email}</p> : null}
-        {lead.called_at ? <p className="text-muted-foreground text-xs">{lastMessaged(lead.called_at).replace("Messaged", "Called")}</p> : null}
       </td>
       <td className={`${cell} whitespace-nowrap`}>
         <p className="tabular-nums">{when(lead.created_at)}</p>
@@ -360,9 +358,11 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
           disabled={pending}
           onClick={() => (sureDel ? run(() => deleteLead(lead.id)) : setSureDel(true))}
           onBlur={() => setSureDel(false)}
-          className={`mt-2 inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm whitespace-nowrap transition-colors ${sureDel ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : "border-red-200 text-red-700 hover:bg-red-50"}`}
+          title={sureDel ? "Tap again to delete" : "Delete lead"}
+          aria-label={sureDel ? "Tap again to delete" : "Delete lead"}
+          className={`ml-2 inline-grid size-8 place-items-center rounded-md border align-top transition-colors ${sureDel ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : "border-red-200 text-red-600 hover:bg-red-50"}`}
         >
-          <Trash2 className="size-4" /> {sureDel ? "Tap again to delete" : "Delete"}
+          <Trash2 className="size-4" />
         </button>
       </td>
     </tr>

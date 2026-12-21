@@ -82,9 +82,11 @@ function Row({ s }: { s: Student }) {
           disabled={pending}
           onClick={() => (sure ? start(() => deleteStudent(s.id)) : setSure(true))}
           onBlur={() => setSure(false)}
-          className={`mt-2 inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${sure ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : "border-red-200 text-red-700 hover:bg-red-50"}`}
+          title={sure ? "Tap again to delete" : "Delete student"}
+          aria-label={sure ? "Tap again to delete" : "Delete student"}
+          className={`ml-2 inline-grid size-7 place-items-center rounded-md border align-top transition-colors disabled:opacity-50 ${sure ? "border-red-600 bg-red-600 text-white hover:bg-red-700" : "border-red-200 text-red-600 hover:bg-red-50"}`}
         >
-          <Trash2 className="size-3.5" /> {sure ? "Tap again to delete" : "Delete"}
+          <Trash2 className="size-3.5" />
         </button>
       </td>
     </tr>
