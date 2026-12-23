@@ -237,6 +237,20 @@ const RANK = { Enrolled: 0, Completed: 1, Requested: 2 } as const
 
 export type MyCourse = { id: string; name: string; status: "Requested" | "Enrolled" | "Completed"; date: string }
 
+/** WhatsApp sign-up funnel for admin: asked for a code -> verified (account made) -> set a PIN. */
+export async function signupCounts() {
+  const db = getSupabaseAdmin()
+  if (!db) return { started: 0, accounts: 0, pinSet: 0 }
+  // ponytail: reads up to 1000 rows of each (Supabase cap); move to a SQL count(distinct) if sign-ups pass that
+  const [codes, students] = await Promise.all([db.from("student_verify").select("phone"), db.from("students").select("phone, pin_hash")])
+  const made = students.data ?? []
+  return {
+    started: new Set([...(codes.data ?? []), ...made].map((r) => r.phone)).size,
+    accounts: made.length,
+    pinSet: made.filter((s) => s.pin_hash).length,
+  }
+}
+
 /** Courses from this phone's website enquiries. A lead marked Enrolled in admin shows as Enrolled; Lost / Wrong number are hidden. */
 /** Only students with a course marked Learning or Completed may write a review. */
 export async function canReview(phone: string): Promise<boolean> {

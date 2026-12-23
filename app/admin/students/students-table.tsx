@@ -20,7 +20,7 @@ const needsYou = (s: Student) => s.internship === "requested" || s.internship ==
 const BTN = "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
 const PRIMARY = "rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
 
-function Row({ s }: { s: Student }) {
+function Row({ s, hasPin }: { s: Student; hasPin: boolean }) {
   const [pending, start] = useTransition()
   const [sure, setSure] = useState(false)
   const set = (key: Parameters<typeof setStudent>[1], v: string | boolean) => start(() => setStudent(s.id, key, v))
@@ -70,6 +70,7 @@ function Row({ s }: { s: Student }) {
         </label>
       </td>
       <td className="px-3 py-3">
+        <div className={`mb-1.5 text-xs font-medium ${hasPin ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600"}`}>{hasPin ? "PIN set" : "PIN not set"}</div>
         <button
           disabled={pending}
           title="Use when the student lost or changed their phone. Open this on the phone with 86382 70013."
@@ -93,7 +94,7 @@ function Row({ s }: { s: Student }) {
   )
 }
 
-export function StudentsTable({ students }: { students: Student[] }) {
+export function StudentsTable({ students, pinIds }: { students: Student[]; pinIds: string[] }) {
   const waiting = students.filter(needsYou)
   const [tab, setTab] = useState<"requests" | "all">(waiting.length ? "requests" : "all")
   const [q, setQ] = useState("")
@@ -135,7 +136,7 @@ export function StudentsTable({ students }: { students: Student[] }) {
             </tr>
           </thead>
           <tbody>
-            {rows.length ? rows.map((s) => <Row key={s.id} s={s} />) : (
+            {rows.length ? rows.map((s) => <Row key={s.id} s={s} hasPin={pinIds.includes(s.id)} />) : (
               <tr><td colSpan={6} className="text-muted-foreground px-3 py-8 text-center text-sm">{tab === "requests" ? "No requests waiting." : "No students yet."}</td></tr>
             )}
           </tbody>

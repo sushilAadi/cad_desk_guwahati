@@ -13,6 +13,9 @@ export default async function StudentsPage() {
     ? await db.from("students").select(STUDENT_FIELDS).order("updated_at", { ascending: false }).limit(1000)
     : { data: [], error: null }
 
+  const { data: withPin } = db ? await db.from("students").select("id").not("pin_hash", "is", null) : { data: [] }
+  const pinIds = (withPin ?? []).map((s) => s.id as string)
+
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
@@ -21,7 +24,7 @@ export default async function StudentsPage() {
           Student logins, made by the students themselves on WhatsApp. You only decide internships and job referrals.
         </p>
       </div>
-      {error ? <p className="text-destructive text-sm">Couldn&apos;t load students ({error.message})</p> : <StudentsTable students={(data ?? []) as Student[]} />}
+      {error ? <p className="text-destructive text-sm">Couldn&apos;t load students ({error.message})</p> : <StudentsTable students={(data ?? []) as Student[]} pinIds={pinIds} />}
     </div>
   )
 }

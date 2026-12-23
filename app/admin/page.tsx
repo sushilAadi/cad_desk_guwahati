@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card"
 import { getAdminDashboardData } from "@/lib/queries"
 import { getFeeSummary } from "@/lib/leads"
+import { signupCounts } from "@/lib/student"
 
 // Reads live data from Supabase on every request — this page should never
 // be statically prerendered, since the numbers change as leads come in.
@@ -31,7 +32,7 @@ export default async function AdminDashboardPage() {
     recentLeads,
     stats,
   } = await getAdminDashboardData()
-  const fees = await getFeeSummary()
+  const [fees, signups] = await Promise.all([getFeeSummary(), signupCounts()])
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-6">
@@ -82,6 +83,24 @@ export default async function AdminDashboardPage() {
           </dl>
           <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
             Open reminders <ArrowRight className="size-3" />
+          </span>
+        </Link>
+
+        <Link
+          href="/admin/students"
+          className="bg-card hover:bg-muted/40 col-span-2 flex flex-col justify-between gap-3 rounded-xl border p-5 transition-colors"
+        >
+          <span className="text-muted-foreground text-sm">Student sign-ups on WhatsApp</span>
+          <dl className="grid grid-cols-3 overflow-hidden rounded-lg border tabular-nums">
+            {([["Registered", signups.started], ["Account made", signups.accounts], ["PIN set", signups.pinSet]] as const).map(([label, n], i) => (
+              <div key={label} className={`px-3 py-2 ${i ? "border-l" : ""}`}>
+                <dt className="text-muted-foreground text-xs">{label}</dt>
+                <dd className="text-3xl font-medium tracking-tight">{n}</dd>
+              </div>
+            ))}
+          </dl>
+          <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+            {signups.accounts - signups.pinSet} still to set a PIN. Open students <ArrowRight className="size-3" />
           </span>
         </Link>
       </div>
