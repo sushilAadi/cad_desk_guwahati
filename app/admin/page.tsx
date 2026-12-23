@@ -49,7 +49,7 @@ export default async function AdminDashboardPage() {
         <p className="text-muted-foreground text-sm">Enquiries from the website and WhatsApp across {totalCourses} courses, and fees still to collect</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Enquiries" value={stats.totalLeads30d.toLocaleString("en-IN")} hint="last 30 days" />
         <StatCard label="Today" value={stats.todayLeads.toString()} hint="new enquiries" />
         <StatCard label="Call back requests" value={stats.callbackRequests30d.toString()} hint="last 30 days" />
