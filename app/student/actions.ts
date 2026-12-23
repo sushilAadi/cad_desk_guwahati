@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import { publicName } from "@/lib/hire"
+import { cleanName } from "@/lib/clean-name"
 import {
   checkPin,
   currentStudent,
@@ -88,9 +89,9 @@ export async function setPin(token: string, _: Msg, fd: FormData): Promise<Msg> 
 export async function saveDetails(_: Msg, fd: FormData): Promise<Msg> {
   const me = await currentStudent()
   if (!me) redirect("/student")
-  const name = field(fd, "name", 80)
+  const name = cleanName(field(fd, "name", 80))
   const email = field(fd, "email", 120)
-  if (name.length < 2) return { error: "Please enter your name." }
+  if (!name) return { error: "Please enter your real name, letters only." }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: "That email address doesn't look right." }
   await getSupabaseAdmin()!
     .from("students")

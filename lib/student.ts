@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from 
 import { cookies } from "next/headers"
 
 import { getSupabaseAdmin } from "@/lib/supabase/server"
+import { cleanName } from "@/lib/clean-name"
 import { SITE_URL } from "@/lib/site"
 
 export const SESSION_COOKIE = "cd_student"
@@ -168,7 +169,7 @@ export async function studentWhatsAppReply(from: string, text: string, waName: s
         .from("students")
         .insert({
           phone,
-          name: lead?.name || waName || "Student",
+          name: cleanName(lead?.name) || cleanName(waName) || "Student",
           email: lead?.email ?? null,
           course: lead?.course ?? null,
           qualification: lead?.qualification ?? null,

@@ -1,5 +1,6 @@
 "use server"
 
+import { cleanName } from "@/lib/clean-name"
 import { createHash } from "node:crypto"
 import { headers } from "next/headers"
 import { getFlags, getReferral } from "@/lib/flags"
@@ -82,7 +83,9 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
   }
 
   const errors: Record<string, string> = {}
-  if (values.name.length < 2) errors.name = "Please enter the student's name."
+  const realName = cleanName(values.name)
+  if (!realName) errors.name = "Please enter the student's name, letters only."
+  else values.name = realName
   const mobile = indianMobile(values.phone)
   if (!mobile) errors.phone = "Enter a 10-digit mobile number, for example 99999 00000."
   if (values.email && !EMAIL.test(values.email)) errors.email = "That email address doesn't look right."
@@ -201,6 +204,9 @@ export async function submitEnquiry(_prev: EnquiryState, formData: FormData): Pr
     console.error("[enquiry-form] insert failed:", error.code, error.message) // no personal details in the log
     return failed
   }
+
+  // an account made before this form, with no usable WhatsApp name, takes the name typed here
+  await supabase.from("students").update({ name: values.name }).eq("phone", phone).eq("name", "Student")
 
   const kind = { register: "registration", demo: "free demo class booking", internship: "internship request", job: "job referral request" }[values.type as string] ?? "enquiry"
   const courseText = chosen.map((c) => c.title).join(", ") + (demo ? ` (demo ${demo})` : "")
