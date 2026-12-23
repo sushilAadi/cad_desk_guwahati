@@ -2,6 +2,7 @@
 
 import Script from "next/script"
 import { usePathname } from "next/navigation"
+import { useEffect } from "react"
 
 // Set in Vercel (Project > Settings > Environment Variables). Unset = nothing loads.
 const GA = process.env.NEXT_PUBLIC_GA_ID?.match(/^G-[A-Z0-9]+$/)?.[0]
@@ -17,6 +18,21 @@ declare global {
 /** Google Analytics and Meta Pixel on public pages only (never the student or staff pages). */
 export function Analytics() {
   const path = usePathname()
+
+  // One listener for every WhatsApp and phone link on the site. gtag only exists on pages that loaded it.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (/^\/(admin|student|login|auth)(\/|$)/.test(window.location.pathname)) return
+      const href = (e.target as Element).closest?.("a")?.getAttribute("href") ?? ""
+      const event = href.startsWith("tel:") ? "call_click" : href.startsWith("https://wa.me/") ? "whatsapp_click" : null
+      if (!event) return
+      window.gtag?.("event", event, { page: window.location.pathname })
+      window.fbq?.("track", "Contact")
+    }
+    document.addEventListener("click", onClick, true)
+    return () => document.removeEventListener("click", onClick, true)
+  }, [])
+
   if (/^\/(admin|student|login|auth)(\/|$)/.test(path)) return null
   return (
     <>
