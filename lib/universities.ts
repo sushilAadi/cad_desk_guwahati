@@ -17,17 +17,14 @@ export type University = {
 const local = (id: string) => `/images/universities/${id}.webp`
 
 export const FALLBACK_UNIVERSITIES: University[] = [
-  { id: "iitg", name: "Indian Institute of Technology Guwahati", short: "IIT Guwahati", place: "Guwahati" },
-  { id: "nits", name: "National Institute of Technology Silchar", short: "NIT Silchar", place: "Silchar" },
-  { id: "iiitg", name: "Indian Institute of Information Technology Guwahati", short: "IIIT Guwahati", place: "Guwahati" },
-  { id: "tezu", name: "Tezpur University", short: "Tezpur University", place: "Tezpur" },
-  { id: "astu", name: "Assam Science and Technology University", short: "ASTU", place: "Guwahati" },
-  { id: "guist", dark: true, name: "Gauhati University, Institute of Science and Technology", short: "GUIST", place: "Guwahati" },
-  { id: "duiet", name: "Dibrugarh University, Institute of Engineering and Technology", short: "DUIET", place: "Dibrugarh" },
-  { id: "aus", name: "Assam University, Triguna Sen School of Technology", short: "Assam University", place: "Silchar" },
-  { id: "adbu", name: "Assam Don Bosco University", short: "ADBU", place: "Guwahati" },
-  { id: "adtu", name: "Assam down town University", short: "AdtU", place: "Guwahati" },
-].map((u) => ({ ...u, logo: local(u.id) }))
+  { id: "kaziranga", name: "The Assam Kaziranga University", short: "Kaziranga University", place: "Jorhat" },
+  { id: "gimt", name: "Girijananda Chowdhury Institute of Management and Technology", short: "GIMT", place: "Guwahati" },
+  { id: "golaghat", name: "Golaghat Engineering College", short: "Golaghat Engg. College", place: "Golaghat" },
+  { id: "rist", name: "Regional Institute of Science and Technology", short: "RIST", place: "Meghalaya" },
+  { id: "bongaigaon", name: "Bongaigaon Polytechnic", short: "Bongaigaon Polytechnic", place: "Bongaigaon" },
+  { id: "udalguri", name: "Udalguri Polytechnic", short: "Udalguri Polytechnic", place: "Bhergaon" },
+  { id: "morigaon", name: "Morigaon Polytechnic", short: "Morigaon Polytechnic", place: "Morigaon" },
+].map((u) => ({ ...u, logo: local(u.id), letter: `/images/appreciation/${u.id}.webp` }))
 
 /** Row shape in the `universities` table. */
 export type UniversityRow = {

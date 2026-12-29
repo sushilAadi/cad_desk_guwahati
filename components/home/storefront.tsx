@@ -10,6 +10,7 @@ import { RibbonTwist } from "@/components/home/ribbon-twist"
 import { useResponsive } from "@/components/ui/use-responsive"
 import { AnimatePresence, motion } from "motion/react"
 import type { University } from "@/lib/universities"
+import { LetterDrawer } from "@/components/home/letter-drawer"
 import type { Review } from "@/lib/reviews"
 import { ScrollRevealText } from "@/components/ui/scroll-reveal-text"
 import { CAD_DESK_NETWORK, FAQ, SITE_MAPS_URL, SITE_RATING, SITE_CONTACT_PHONE, SITE_CONTACT_PHONE_DISPLAY } from "@/lib/site"
@@ -171,8 +172,8 @@ function useDragMarquee() {
   return ref
 }
 
-/** A university tile. Hovering any tile reports it so a popover can show; with a letter it is also a link to the full letter. */
-function UniTile({ u, className, children, onPeek }: { u: University; className: string; children: React.ReactNode; onPeek: (p: { id: string; x: number; y: number } | null) => void }) {
+/** A university tile. Hovering any tile reports it so a popover can show; with a letter, a click opens it in the side panel (the href stays for new tabs and search engines). */
+function UniTile({ u, className, children, onPeek, onOpen }: { u: University; className: string; children: React.ReactNode; onPeek: (p: { id: string; x: number; y: number } | null) => void; onOpen: (id: string) => void }) {
   const show = (e: React.SyntheticEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     onPeek({ id: u.id, x: r.left + r.width / 2, y: r.bottom })
@@ -180,8 +181,14 @@ function UniTile({ u, className, children, onPeek }: { u: University; className:
   const hide = () => onPeek(null)
   if (!u.letter)
     return <div tabIndex={0} aria-label={u.name} className={`group ${className}`} onMouseEnter={show} onFocus={show} onMouseLeave={hide} onBlur={hide}>{children}</div>
+  const open = (e: React.MouseEvent) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return
+    e.preventDefault()
+    hide()
+    onOpen(u.id)
+  }
   return (
-    <Link href={`/appreciation/${u.id}`} aria-label={`Read the appreciation letter from ${u.name}`} className={`group cursor-pointer ${className}`} onMouseEnter={show} onFocus={show} onMouseLeave={hide} onBlur={hide}>
+    <Link onClick={open} aria-haspopup="dialog" href={`/appreciation/${u.id}`} aria-label={`Read the appreciation letter from ${u.name}`} className={`group cursor-pointer ${className}`} onMouseEnter={show} onFocus={show} onMouseLeave={hide} onBlur={hide}>
       {children}
     </Link>
   )
@@ -548,6 +555,7 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
   }, [])
   const bw = useResponsive({ sm: 120, lg: 96, xl: 128, "2xl": 175 }) // each book + its count must fit its own column
   const [peek, setPeek] = useState<{ id: string; x: number; y: number } | null>(null) // letter preview under the hovered university
+  const [openLetter, setOpenLetter] = useState<string | null>(null)
   const peekUni = peek ? UNIVERSITIES.find((u) => u.id === peek.id) : undefined
   const [seed, setSeed] = useState(1) // bumps on every tab change so the books reveal in a new random order
   const [why, setWhy] = useState(0)
@@ -652,7 +660,7 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
           <ul className="uni-track flex w-max items-center">
             {[...UNIVERSITIES, ...UNIVERSITIES].map((u, i) => (
               <li key={`${u.id}-${i}`} inert={i >= UNIVERSITIES.length || undefined} className="shrink-0">
-                <UniTile u={u} onPeek={setPeek} className="flex items-center gap-4 pr-12 outline-none md:pr-16">
+                <UniTile u={u} onPeek={setPeek} onOpen={setOpenLetter} className="flex items-center gap-4 pr-12 outline-none md:pr-16">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={u.logo}
@@ -1212,7 +1220,7 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
       {/* University popover: name plus the appreciation letter (or the logo until a letter is added). Fixed so the scrolling strip's clipping can't hide it.
           It fades and rises in, glides from tile to tile, and fades the content when the university changes. */}
       <AnimatePresence>
-        {peek && peekUni && (
+        {peek && peekUni && !openLetter && (
           <motion.div
             key="uni-pop"
             aria-hidden
@@ -1247,6 +1255,10 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
             </AnimatePresence>
           </motion.div>
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {openLetter && <LetterDrawer list={UNIVERSITIES.filter((u) => u.letter)} id={openLetter} onSelect={setOpenLetter} onClose={() => (setPeek(null), setOpenLetter(null))} />}
       </AnimatePresence>
 
       {/* Your list: appears once something is added */}
