@@ -2,6 +2,7 @@ export type LeadStatus =
   | "New"
   | "No Answer"
   | "Call Back"
+  | "Join Later"
   | "Contacted"
   | "Counseling Scheduled"
   | "Enrolled"
@@ -15,6 +16,7 @@ export const LEAD_STATUSES: LeadStatus[] = [
   "New",
   "No Answer",
   "Call Back",
+  "Join Later",
   "Contacted",
   "Counseling Scheduled",
   "Enrolled",
@@ -28,6 +30,7 @@ export const STATUS_LABEL: Record<LeadStatus, string> = {
   New: "Pending",
   "No Answer": "No answer",
   "Call Back": "Call back later",
+  "Join Later": "Contacted, joining later",
   Contacted: "Contacted",
   "Counseling Scheduled": "Counselling scheduled",
   Enrolled: "Enrolled",

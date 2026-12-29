@@ -16,10 +16,10 @@ export function CallsTable({ leads }: { leads: LeadItem[] }) {
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full min-w-[800px] border-separate border-spacing-0 text-left text-sm">
-        <caption className="sr-only">Calls / joining later</caption>
+        <caption className="sr-only">Joining later</caption>
         <thead className="bg-muted text-muted-foreground text-xs">
           <tr>
-            {["Student", "Call date", "Status", "Note", "Contact"].map((h) => (
+            {["Student", "Joining date", "Status", "Note", "Contact"].map((h) => (
               <th key={h} scope="col" className="border-r border-b px-3 py-2.5 font-medium last:border-r-0">{h}</th>
             ))}
           </tr>
@@ -28,7 +28,7 @@ export function CallsTable({ leads }: { leads: LeadItem[] }) {
           {leads.map((l) => <Row key={l.id} lead={l} />)}
           {!leads.length ? (
             <tr>
-              <td colSpan={5} className="text-muted-foreground p-8 text-center">No call dates set</td>
+              <td colSpan={5} className="text-muted-foreground p-8 text-center">Nobody is joining later yet</td>
             </tr>
           ) : null}
         </tbody>

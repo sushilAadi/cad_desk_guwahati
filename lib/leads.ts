@@ -14,7 +14,7 @@ export type LeadsResult = {
   rows: LeadItem[]
   total: number // matching the filters
   counts: Record<string, number> // per type, unfiltered (tab numbers)
-  stats: { pending: number; enrolled: number; due: number }
+  stats: { pending: number; enrolled: number; due: number; joining: number }
   fromOptions: string[]
   error: string | null
 }
@@ -57,7 +57,7 @@ export async function countDueCalls() {
 /** One page of leads (25), filtered by the database. Counts are cheap head queries, run in parallel. */
 export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
   const db = getSupabaseAdmin()
-  const empty: LeadsResult = { rows: [], total: 0, counts: {}, stats: { pending: 0, enrolled: 0, due: 0 }, fromOptions: [], error: null }
+  const empty: LeadsResult = { rows: [], total: 0, counts: {}, stats: { pending: 0, enrolled: 0, due: 0, joining: 0 }, fromOptions: [], error: null }
   if (!db) return empty
 
   let list = db
@@ -77,13 +77,14 @@ export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
 
   const base = () => db.from("enquiries").select("id", { count: "exact", head: true })
   const [page, sources, ...c] = await Promise.all([
-    (f.due ? list.order("follow_up_on", { ascending: true, nullsFirst: true }) : list).order("created_at", { ascending: false }).range(from, from + LEADS_PAGE_SIZE - 1),
+    (f.due || f.status === "Join Later" ? list.order("follow_up_on", { ascending: true, nullsFirst: true }) : list).order("created_at", { ascending: false }).range(from, from + LEADS_PAGE_SIZE - 1),
     db.from("enquiries").select("source_page, channel").order("created_at", { ascending: false }).limit(1000),
     base(),
     ...LEAD_TYPES.map((t) => base().eq("request_type", t)),
     base().eq("status", "New"),
     base().eq("status", "Enrolled"),
     dueCalls(base()),
+    base().eq("status", "Join Later"),
   ])
 
   const n = (i: number) => c[i]?.count ?? 0
@@ -98,7 +99,7 @@ export async function queryLeads(f: LeadQuery): Promise<LeadsResult> {
     rows,
     total: page.count ?? 0,
     counts: { "": n(0), ...Object.fromEntries(LEAD_TYPES.map((t, i) => [t, n(i + 1)])) },
-    stats: { pending: n(LEAD_TYPES.length + 1), enrolled: n(LEAD_TYPES.length + 2), due: n(LEAD_TYPES.length + 3) },
+    stats: { pending: n(LEAD_TYPES.length + 1), enrolled: n(LEAD_TYPES.length + 2), due: n(LEAD_TYPES.length + 3), joining: n(LEAD_TYPES.length + 4) },
     fromOptions: [...new Set((sources.data ?? []).map((s) => s.source_page ?? s.channel))].sort(),
     // a page past the end comes back as an error from PostgREST; show an empty page, not a failure
     error: page.error && page.error.code !== "PGRST103" ? page.error.message : null,

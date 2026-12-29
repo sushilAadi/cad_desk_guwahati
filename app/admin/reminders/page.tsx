@@ -4,7 +4,6 @@ import Link from "next/link"
 import { getNumber } from "@/lib/flags"
 import { getSupabaseAdmin } from "@/lib/supabase/server"
 import type { LeadItem } from "../leads/lead-row"
-import { CLOSED_STATUSES } from "@/lib/followup"
 import { CallsTable } from "./calls-table"
 import { RemindersTable } from "./reminders-table"
 
@@ -26,13 +25,12 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
           .limit(1000)
       : Promise.resolve({ data: [], error: null }),
     getNumber("class_reminder_gap_days"),
-    // open leads with a next-call date, soonest first (e.g. "will join next month")
+    // said they will join later, soonest first
     db
       ? db
           .from("enquiries")
           .select(`${COLS}, follow_up_on`)
-          .not("follow_up_on", "is", null)
-          .not("status", "in", `(${CLOSED_STATUSES.map((s) => `"${s}"`).join(",")})`)
+          .eq("status", "Join Later")
           .order("follow_up_on")
           .limit(1000)
       : Promise.resolve({ data: [], error: null }),
@@ -44,14 +42,14 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
         <h1 className="font-[family-name:var(--font-display)] text-3xl uppercase tracking-[-0.01em]">Reminders</h1>
         <p className="text-muted-foreground text-sm">
           {calls
-            ? "People to call on a later date, soonest first. To add someone: on Leads, set Status to Call back later and pick the date."
+            ? "Students who said they will join later, soonest first. To add someone: on Leads, set Status to Contacted, joining later and pick the date."
             : "Students who are learning now (status Enrolled), plus anyone who still owes a fee, even after the course is Completed. Tap a button: WhatsApp opens with the message ready, you press send."}
         </p>
       </div>
       <nav aria-label="Reminder type" className="flex gap-4 border-b">
         {[
           { href: "/admin/reminders", label: "Class and fees", on: !calls },
-          { href: "/admin/reminders?tab=calls", label: `Calls / joining later (${later.data?.length ?? 0})`, on: calls },
+          { href: "/admin/reminders?tab=calls", label: `Joining later (${later.data?.length ?? 0})`, on: calls },
         ].map((t) => (
           <Link key={t.href} href={t.href} aria-current={t.on ? "page" : undefined} className={`-mb-px border-b-2 px-1 py-2 text-sm font-medium ${t.on ? "border-primary" : "text-muted-foreground hover:text-foreground border-transparent"}`}>
             {t.label}

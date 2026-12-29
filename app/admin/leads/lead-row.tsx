@@ -60,6 +60,7 @@ export const TONE: Record<LeadStatus, string> = {
   New: "bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-900/40 dark:text-amber-100",
   "No Answer": "bg-orange-100 text-orange-950 border-orange-300 dark:bg-orange-900/40 dark:text-orange-100",
   "Call Back": "bg-yellow-100 text-yellow-950 border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-100",
+  "Join Later": "bg-indigo-100 text-indigo-950 border-indigo-300 dark:bg-indigo-900/40 dark:text-indigo-100",
   Contacted: "bg-sky-100 text-sky-950 border-sky-300 dark:bg-sky-900/40 dark:text-sky-100",
   "Counseling Scheduled": "bg-violet-100 text-violet-950 border-violet-300 dark:bg-violet-900/40 dark:text-violet-100",
   Completed: "bg-sky-100 text-sky-950 border-sky-300 dark:bg-sky-900/40 dark:text-sky-100",
@@ -107,6 +108,7 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
   }, [q])
 
   const enrolledTab = !query.due && query.status === "Enrolled"
+  const joinTab = !query.due && query.status === "Join Later"
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const first = total ? (query.page - 1) * pageSize + 1 : 0
   const last = Math.min(total, query.page * pageSize)
@@ -128,14 +130,22 @@ export function LeadsTable({ leads, total, counts, query, pageSize, courseOption
             key={v}
             type="button"
             onClick={() => nav({ type: v, due: "", status: "" })}
-            aria-current={!query.due && !enrolledTab && query.type === v ? "page" : undefined}
+            aria-current={!query.due && !enrolledTab && !joinTab && query.type === v ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-              !query.due && !enrolledTab && query.type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
+              !query.due && !enrolledTab && !joinTab && query.type === v ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"
             }`}
           >
             {label} <span className="text-muted-foreground ml-1 text-xs tabular-nums">{counts[v] ?? 0}</span>
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => nav(joinTab ? { status: "" } : { status: "Join Later", type: "", due: "" })}
+          aria-current={joinTab ? "page" : undefined}
+          className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${joinTab ? "border-indigo-600 text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"}`}
+        >
+          <CalendarClock className="size-4" /> Joining later <span className="text-muted-foreground ml-1 text-xs tabular-nums">{counts.joining ?? 0}</span>
+        </button>
         <button
           type="button"
           onClick={() => nav(enrolledTab ? { status: "" } : { status: "Enrolled", type: "", due: "" })}
@@ -454,8 +464,9 @@ export function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promis
   const late = !!day && day <= today
   return (
     <div className="mt-2 flex w-44 flex-col gap-1 text-xs">
+      {lead.status === "Join Later" && lead.called_at ? <p className="text-muted-foreground">Contacted {dayLabel(lead.called_at)}</p> : null}
       <label className={`flex items-center gap-1 font-medium ${late ? "text-rose-700 dark:text-rose-300" : "text-muted-foreground"}`}>
-        <CalendarClock className="size-3.5" /> {day ? (day < today ? `Call was due ${dayLabel(day)}` : day === today ? "Call today" : "Next call") : "No call date"}
+        <CalendarClock className="size-3.5" /> {day ? (day < today ? `Call was due ${dayLabel(day)}` : day === today ? "Call today" : lead.status === "Join Later" ? "Joining date" : "Next call") : "No call date"}
       </label>
       <input
         key={day}
@@ -466,9 +477,9 @@ export function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promis
         className={`${field} h-8 ${late ? "border-rose-400" : ""}`}
       />
       <span className="flex gap-1">
-        {[1, 3, 7].map((n) => (
+        {(lead.status === "Join Later" ? [30, 60, 90] : [1, 3, 7]).map((n) => (
           <button key={n} type="button" onClick={() => run(() => setFollowUp(lead.id, istDatePlus(n)))} className="hover:bg-muted h-7 flex-1 rounded-md border whitespace-nowrap">
-            {n === 1 ? "Tomorrow" : `${n} days`}
+            {n === 1 ? "Tomorrow" : n >= 30 ? `${n / 30} mon` : `${n} days`}
           </button>
         ))}
       </span>

@@ -12,6 +12,8 @@ export const CLOSED_STATUSES = ["Enrolled", "Completed", "Lost", "Wrong Number"]
 export function followUpAfterStatus(status: string, current: string | null, now = new Date()): string | null | undefined {
   if ((CLOSED_STATUSES as readonly string[]).includes(status)) return null
   if (status === "No Answer") return istDatePlus(1, now)
+  // the admin then picks the real date; a month ahead meanwhile so the student is never forgotten
+  if (status === "Join Later") return current && current > istDatePlus(1, now) ? current : istDatePlus(30, now)
   if (status === "Call Back") return current ?? istDatePlus(1, now)
   return undefined
 }

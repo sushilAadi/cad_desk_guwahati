@@ -18,6 +18,7 @@ const statusVariant: Record<
   New: "secondary",
   "No Answer": "outline",
   "Call Back": "warning",
+  "Join Later": "warning",
   Contacted: "outline",
   "Counseling Scheduled": "warning",
   Enrolled: "success",

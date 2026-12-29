@@ -35,7 +35,11 @@ export async function setStatus(id: string, status: LeadStatus) {
   const db = await admin()
   const { data: lead } = await db.from("enquiries").select("follow_up_on").eq("id", id).single()
   const next = followUpAfterStatus(status, lead?.follow_up_on ?? null)
-  await update(id, next === undefined ? { status } : { status, follow_up_on: next })
+  await update(id, {
+    status,
+    ...(next === undefined ? {} : { follow_up_on: next }),
+    ...(status === "Join Later" ? { called_at: new Date().toISOString() } : {}),
+  })
 }
 
 /** Next call date (yyyy-mm-dd), or empty to clear it. */
