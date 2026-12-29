@@ -1164,7 +1164,7 @@ export function Storefront({ groups, universities = [], reviews = [], rating, mo
               })}
             </ReviewMarquee>
           </div>
-          <p className="mt-4 text-sm text-ink-3">From students&apos; own profiles and from Google. We check each one before it appears here.</p>
+          <p className="mt-4 text-sm text-ink-3">From students&apos; own profiles and from Google.</p>
         </div>
       </section>
       )}

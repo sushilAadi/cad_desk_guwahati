@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Trash2, CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Pencil, PhoneCall, Search } from "lucide-react"
+import { Trash2, CalendarClock, ChevronLeft, GraduationCap, ChevronRight, Gift, Pencil, PhoneCall, Save, Search, X } from "lucide-react"
 
 import { LEAD_STATUSES, STATUS_LABEL, type LeadStatus } from "@/lib/types"
 
@@ -229,6 +229,7 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
   const [askFee, setAskFee] = useState(false)
   const [leaving, setLeaving] = useState<LeadStatus | null>(null) // waiting for "Yes, change" to leave Enrolled
   const [note, setNoteText] = useState(lead.admin_note ?? "")
+  const [editNote, setEditNote] = useState(!lead.admin_note)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [sureDel, setSureDel] = useState(false)
@@ -332,14 +333,41 @@ function Row({ lead, referral, courseOptions }: { lead: LeadItem; referral: Refe
           {!(CLOSED_STATUSES as readonly string[]).includes(lead.status) ? <FollowUp lead={lead} run={run} /> : null}
       </td>
       <td className={cell}>
-        <textarea
-          value={note}
-          onChange={(e) => setNoteText(e.target.value)}
-          onBlur={() => note !== (lead.admin_note ?? "") && run(() => setNote(lead.id, note))}
-          placeholder="Add a note"
-          rows={1}
-          className="border-input bg-background w-48 resize-y rounded-md border px-2 py-1 text-sm"
-        />
+        {editNote ? (
+          <div className="flex items-start gap-1">
+            <textarea
+              value={note}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder="Add a note"
+              aria-label={`Note for ${lead.name}`}
+              rows={2}
+              className="border-input bg-background w-48 resize-y rounded-md border px-2 py-1 text-sm"
+            />
+            <button
+              type="button"
+              disabled={pending || (!note.trim() && !lead.admin_note)}
+              // closes only if the save worked, so typed text is never lost
+              onClick={() => run(async () => { await setNote(lead.id, note); setEditNote(!note.trim()) })}
+              aria-label="Save note"
+              title="Save note"
+              className="hover:bg-muted inline-grid size-8 place-items-center rounded-md border disabled:opacity-40"
+            >
+              <Save className="size-4" />
+            </button>
+            {lead.admin_note ? (
+              <button type="button" onClick={() => (setNoteText(lead.admin_note ?? ""), setEditNote(false))} aria-label="Cancel" title="Cancel" className="hover:bg-muted inline-grid size-8 place-items-center rounded-md border">
+                <X className="size-4" />
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="flex w-56 items-start gap-1">
+            <p className="min-w-0 flex-1 text-sm break-words whitespace-pre-wrap">{note.trim()}</p>
+            <button type="button" onClick={() => setEditNote(true)} aria-label="Edit note" title="Edit note" className="hover:bg-muted rounded p-1">
+              <Pencil className="size-3.5" />
+            </button>
+          </div>
+        )}
         {lead.status === "Enrolled" ? <EnrolledCourses lead={lead} courseOptions={courseOptions} run={run} /> : null}
         {error ? <p className="text-destructive text-xs">{error}</p> : null}
       </td>
@@ -420,7 +448,7 @@ function RewardLine({ lead, referral, openFee }: { lead: LeadItem; referral: Ref
 }
 
 /** Next-call date under the status. Red when it is today or overdue. */
-function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>) => void }) {
+export function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>) => void }) {
   const today = istDatePlus(0)
   const day = lead.follow_up_on ?? ""
   const late = !!day && day <= today
@@ -433,7 +461,7 @@ function FollowUp({ lead, run }: { lead: LeadItem; run: (fn: () => Promise<void>
         key={day}
         type="date"
         defaultValue={day}
-        onChange={(e) => run(() => setFollowUp(lead.id, e.target.value))}
+        onChange={(e) => (!e.target.value || e.target.value >= today) && run(() => setFollowUp(lead.id, e.target.value))}
         aria-label={`Next call date for ${lead.name}`}
         className={`${field} h-8 ${late ? "border-rose-400" : ""}`}
       />
