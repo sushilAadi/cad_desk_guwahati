@@ -5,7 +5,6 @@ import Link from "next/link"
 import { AnimatePresence, motion } from "motion/react"
 import { Box, Check, Link2, Maximize2, Minimize2, X } from "lucide-react"
 import { PROJECTS, shotSrc, type Project } from "@/lib/projects"
-import { WhatsAppIcon } from "@/components/icons/whatsapp"
 import { projectChat } from "@/lib/project-chat"
 import { ProjectView } from "./project-view"
 
@@ -22,7 +21,7 @@ const WALLS = [
 /** Each project goes to the shortest column. The last column starts with the client tile, so that one stays at the top right. */
 function columns(tiles: Project[], count: number) {
   const lists: Project[][] = Array.from({ length: count }, () => [])
-  const heights: number[] = lists.map((_, i) => (i === count - 1 ? 0.8 : 0))
+  const heights: number[] = lists.map((_, i) => (i === count - 1 ? 1 : 0))
   for (const p of tiles) {
     const i = heights.indexOf(Math.min(...heights))
     lists[i].push(p)
@@ -107,20 +106,13 @@ function Tile({ p, eager, show }: { p: Project; eager: boolean; show: (t: Open) 
   )
 }
 
-/** For clients: always the first tile of the last column. */
+/** For clients: first in the last column, and it stays in view while the projects scroll away behind it. Its page-coloured edge hides them there. */
 function ClientTile() {
   return (
-    <li>
-      <a href={projectChat} target="_blank" rel="noopener noreferrer" className="group flex flex-col justify-between gap-3 rounded-2xl md:aspect-[4/3] bg-paper-raised p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:p-5">
-        <span className="grid h-11 w-11 place-items-center rounded-full bg-ink text-paper transition-colors group-hover:bg-brand group-hover:text-white">
-          <WhatsAppIcon className="h-5 w-5" />
-        </span>
-        <span className="block">
-          <span className="block font-[family-name:var(--font-display)] text-3xl uppercase leading-none tracking-[-0.01em] text-ink md:text-4xl">
-            Your project<span className="text-brand"> here.</span>
-          </span>
-          <span className="mt-2 block text-xs leading-5 text-ink-2 md:text-sm">Send us your plan or idea. We take on projects too.</span>
-        </span>
+    <li className="sticky top-[var(--site-header)] z-10 -my-4 bg-paper-card py-4">
+      <a href={projectChat} target="_blank" rel="noopener noreferrer" className="group block overflow-hidden rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-brand">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/projects/your-project-here.webp" width={900} height={900} alt="Your project here. Send us your plan or idea on WhatsApp. We take on projects too." className="block h-auto w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
       </a>
     </li>
   )
