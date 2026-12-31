@@ -8,9 +8,9 @@ import { shotSrc, type Project } from "@/lib/projects"
 const DISPLAY = "font-[family-name:var(--font-display)] uppercase tracking-[-0.01em]"
 
 /** Picture or live 3D view with the project's details. wide = picture beside the details, otherwise above them. */
-export function ProjectView({ project: p, start = 0, wide = false, heading: H = "h2" }: { project: Project; start?: number; wide?: boolean; heading?: "h1" | "h2" }) {
-  const [i, setI] = useState(start)
-  const [live, setLive] = useState(false)
+export function ProjectView({ project: p, live: startLive = false, wide = false, heading: H = "h2" }: { project: Project; live?: boolean; wide?: boolean; heading?: "h1" | "h2" }) {
+  const [i, setI] = useState(0)
+  const [live, setLive] = useState(startLive)
   const stage = useRef<HTMLDivElement>(null)
   const shot = p.shots[i]
   return (
