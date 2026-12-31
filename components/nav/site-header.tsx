@@ -62,7 +62,7 @@ export function SiteHeader({ groups, totalCount, demo = false, internship = fals
     <TopBar demo={demo} internship={internship} job={job} />
     <header className="relative w-full border-b border-line bg-paper">
       <MotionNavigationMenu topGap={0} roundedStyle="none">
-        <NavigationBar className="mx-auto w-full max-w-[1640px] px-5 md:px-[60px] lg:px-[100px]">
+        <NavigationBar className="mx-auto w-full max-w-[1640px] px-5 md:px-[60px] lg:px-8 xl:px-[100px]">
           {/* Brand */}
           <Link href="/" className="flex shrink-0 items-baseline gap-2 whitespace-nowrap">
             <span className="font-sans text-lg font-medium text-ink">CAD Desk</span>
@@ -85,7 +85,7 @@ export function SiteHeader({ groups, totalCount, demo = false, internship = fals
             <FrameToggle />
             <Link
               href="/enquiry"
-              className="hidden h-9 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand/90 sm:inline-flex"
+              className="hidden h-9 items-center rounded-lg bg-brand px-4 text-sm font-medium text-white transition-colors hover:bg-brand/90 sm:inline-flex lg:hidden min-[69rem]:inline-flex"
             >
               Enquire
             </Link>
