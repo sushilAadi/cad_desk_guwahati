@@ -12,6 +12,7 @@ import {
   Building2,
   BriefcaseBusiness,
   CalendarCheck,
+  Images,
 } from "lucide-react"
 import Link from "next/link"
 import type { PublicCourse } from "@/lib/public-courses"
@@ -255,6 +256,15 @@ export function MobileNavDrawer({ groups, totalCount, demo = false, internship =
                     </div>
                   </Link>
                 ) : null}
+
+                {/* Projects: plain link */}
+                <Link href="/projects" onClick={() => setIsOpen(false)} className="flex items-center gap-3 border-b border-line px-4 py-3.5 hover:bg-paper-raised">
+                  <Images className="h-4 w-4 shrink-0 text-brand" />
+                  <div className="min-w-0 flex-1">
+                    <span className="block text-xs font-extrabold text-ink">Projects</span>
+                    <span className="block text-xs text-ink-3">3D models and walkthroughs</span>
+                  </div>
+                </Link>
 
                 {/* Hire students: plain link */}
                 <Link href="/hire" onClick={() => setIsOpen(false)} className="flex items-center gap-3 border-b border-line px-4 py-3.5 hover:bg-paper-raised">
