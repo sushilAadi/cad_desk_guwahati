@@ -64,6 +64,8 @@ button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 <nav id="mainbar" aria-label="Choose what to see"><button class="go" id="enter">Walk inside</button><button class="go" id="tour">Take the tour</button><button data-l="4" aria-pressed="true">Whole house</button><button data-l="0">Ground</button><button data-l="1">1st floor</button><button data-l="2">2nd floor</button><button data-l="3">3rd floor</button><span class="sep"></span><button id="top">From above</button><button id="front">From the street</button><button id="back">From the back</button></nav>
 <script>for(const k of['error','unhandledrejection'])addEventListener(k,()=>{const m=document.getElementById('msg');if(m)m.textContent='The model could not load. Please reload the page.'},true)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+<link rel="modulepreload" href="./plan.js"><link rel="modulepreload" href="./house.js"><link rel="modulepreload" href="./scene.js"><link rel="modulepreload" href="./outdoors.js"><link rel="modulepreload" href="./times.js"><link rel="modulepreload" href="./light.js"><link rel="modulepreload" href="./garden.js"><link rel="modulepreload" href="./furniture.js"><link rel="modulepreload" href="./materials.js"><link rel="modulepreload" href="./walk.js">
+<link rel="preload" as="fetch" crossorigin href="./light/corners.webp"><link rel="preload" as="fetch" crossorigin href="./light/level0.webp"><link rel="preload" as="fetch" crossorigin href="./light/level1.webp"><link rel="preload" as="fetch" crossorigin href="./light/level2.webp"><link rel="preload" as="fetch" crossorigin href="./light/level3.webp"><link rel="preload" as="fetch" crossorigin href="./light/level4.webp"><link rel="preload" as="fetch" crossorigin href="./light/ground.webp">
 <script type="module">
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -78,8 +80,8 @@ import { furnitureMaterials } from './furniture.js';
 import { World, BODY, place } from './walk.js';
 const $ = s => document.querySelector(s), bar = $('#mainbar'), F = P.ft, CX = 20.5, CY = 25;
 const pos = (x, y, z) => new T.Vector3((x - CX) * F, z * F, (y - CY) * F);
-const view = $('#view'), r = new T.WebGLRenderer({ antialias: true });
-r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
+const view = $('#view'), r = new T.WebGLRenderer({ antialias: devicePixelRatio < 2, powerPreference: 'high-performance' });
+const best = Math.min(devicePixelRatio, 1.75); r.setPixelRatio(best); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
 view.append(r.domElement);
 const scene = new T.Scene(), blue = new T.Color(), dark = () => document.documentElement.classList.contains('dark');
 const cam = new T.PerspectiveCamera(38, 1, 0.08, 1300), ctl = new OrbitControls(cam, r.domElement);
@@ -93,8 +95,14 @@ await useLight(S.corners, 'day');
 const SOFT = {}, soft = m => SOFT[m] ??= /glass/.test(m) ? FM[m] : lit(FM[m]); // small things: light on their corners
 const show3d = (o, shapes, mat) => { for (const m in shapes) { const q = new T.Mesh(shapes[m], mat(m)); q.castShadow = q.receiveShadow = !/glass/.test(m); o.add(q); } return o; };
 const levels = S.levels.map((l, n) => { const o = new T.Group(); show3d(o, l.flat, m => lit(M[m], glow.levels[n])); show3d(o, l.small, soft); show3d(o, l.clear, soft); scene.add(o); return o; });
+// Furniture is drawn in parts of the floor, so that parts out of sight are skipped. The parts share their points and light; only the list of triangles differs.
+const parts = shapes => Object.entries(shapes).flatMap(([m, g]) => {
+  const p = g.attributes.position, lists = Array.from({ length: 6 }, () => []), box = lists.map(() => new T.Box3()), a = new T.Vector3();
+  for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, c = (x > 20.5 * F ? 3 : 0) + (z < 25 * F - 2.5 ? 0 : z < 25 * F + 2.5 ? 1 : 2); lists[c].push(i, i + 1, i + 2); for (let k = 0; k < 3; k++) box[c].expandByPoint(a.fromBufferAttribute(p, i + k)); }
+  return lists.flatMap((l, c) => { if (!l.length) return []; const q = new T.BufferGeometry(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new T.BufferAttribute(new Uint32Array(l), 1)); q.boundingBox = box[c]; q.boundingSphere = box[c].getBoundingSphere(new T.Sphere()); return [{ m, g: q }]; });
+}), cells = S.furniture.map(parts);
 // furniture: one set for the ground floor, one set shared by the three upper floors, as on the drawing
-const furniture = [0, 1, 2, 3].map(n => { const o = show3d(new T.Group(), S.furniture[n ? 1 : 0], soft); o.position.copy(pos(0, 0, P.levels.floors[n])); levels[n].add(o); return o; });
+const furniture = [0, 1, 2, 3].map(n => { const o = new T.Group(); for (const { m, g } of cells[n ? 1 : 0]) { const q = new T.Mesh(g, soft(m)); q.castShadow = q.receiveShadow = !/glass/.test(m); o.add(q); } o.position.copy(pos(0, 0, P.levels.floors[n])); levels[n].add(o); return o; });
 const solids = [0, 1, 2, 3].flatMap(n => sets[n ? 1 : 0].blocks.map(({ b }) => ({ n, b: b.map((v, i) => i % 3 === 2 ? v + P.levels.floors[n] : v) })));
 // doors that move
 const G = outdoors(P, built.flatMap(g => g.items).filter(i => i.b && !i.slope).map(i => i.b), M, glow.ground, r); scene.add(G.site, G.plants, G.far);
@@ -112,7 +120,7 @@ function setDoor(d) { const e = d.at * d.at * (3 - 2 * d.at); if (d.kind === 'sw
 const land = new T.Mesh(new T.PlaneGeometry(400, 400), new T.ShadowMaterial({ color: '#000000', opacity: 0.28 })); land.rotation.x = -Math.PI / 2; land.position.y = -0.02; land.receiveShadow = true; scene.add(land);
 const haze = new T.Fog('#cfdfe9', 70, 900); // far things fade into the air
 let level = 4, dirty = true, fly = null, walking = false, wide = 1; // wide: how much you see while walking, 1 = normal, less = zoomed in
-sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
+sun.shadow.autoUpdate = false; let shadows = true; const shade = () => { shadows = true; dirty = true; }; // shadows are drawn again only when asked
 const tags = $('#tags');
 let marks = [];
 const go = (p, t) => { const slow = !matchMedia('(prefers-reduced-motion:reduce)').matches; fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, s: performance.now(), d: slow ? 700 : 1 }; dirty = true; };
@@ -120,7 +128,7 @@ const fit = () => { const h = view.clientHeight - bar.offsetHeight - (view.clien
 const spot = k => { const h = level === 4 ? 25 : P.levels.floors[level], t = pos(20.5, 22, level === 4 ? 24 : h), f = fit();
   const D = { angle: [0.75, 0.55, 1], front: [0.1, level === 4 ? 0.5 : 0.12, 1], back: [-0.45, 0.5, -1], top: [0, 1, 0.001], open: [0.25, 1.25, 0.75] }[k], n = new T.Vector3(...D).normalize().multiplyScalar((level === 4 ? 41 : 31) * f); go(t.clone().add(n), t); };
 function show(n) {
-  level = n; sun.shadow.needsUpdate = true; levels.forEach((g, i) => g.visible = i <= n);
+  level = n; shade(); levels.forEach((g, i) => g.visible = i <= n);
   const all = n === 4; G.far.visible = G.plants.visible = all; land.visible = !all; scene.background = all ? null : blue; scene.fog = all ? haze : null; ctl.maxPolarAngle = Math.PI * (all ? 0.41 : 0.495); ctl.maxDistance = all ? 85 : 110; document.body.classList.toggle('open', all);
   document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-pressed', +e.dataset.l === n));
   tags.textContent = ''; marks = [];
@@ -220,7 +228,7 @@ function walk(dt) {
   for (const d of D) {
     const near = Math.abs(d.z - me.z) < 3 ? away(d) : 99;
     if (near > 7) d.hold = null; if (!d.hold) { if (near < (d.kind === 'slide' ? 4 : 4.6)) d.goal = 1; else if (near > 6.5) d.goal = 0; }
-    if (d.at !== d.goal) { d.at = d.goal ? Math.min(1, d.at + dt * 1.9) : Math.max(0, d.at - dt * 1.3); setDoor(d); on = true; sun.shadow.needsUpdate = true; }
+    if (d.at !== d.goal) { d.at = d.goal ? Math.min(1, d.at + dt * 1.9) : Math.max(0, d.at - dt * 1.3); setDoor(d); on = true; if (d.at === d.goal && d.kind !== 'swing') shade(); }
   }
   for (let n = 0; n < 4; n++) furniture[n].visible = me.z < 3 || Math.abs(me.z - P.levels.floors[n]) < 9; // only what can be seen from here
   const e = eye; eye += (me.z - eye) * Math.min(1, dt * 11); if (Math.abs(eye - e) > 0.001) on = true;
@@ -233,23 +241,53 @@ let jumped = true; const aim = ([floor, name]) => { const b = bright[time][P.nam
 const calm = () => { const k = Math.pow(0.8 * T0.out / r.toneMappingExposure, 0.5); sun.intensity = T0.power * k; outside.value.setRGB(...T0.open).multiplyScalar(k); ground.value.setRGB(...T0.floor ?? [1, 1, 1]).multiplyScalar(k); sky.set(T0.fog).multiplyScalar(k); G.calm(k); }; // the bright outdoors is held back, so that windows do not burn out
 // reflections: a small picture taken all round from the middle of the room you stand in; the last few are kept
 const seen = new Map(), eyeCube = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), eyes = new T.CubeCamera(0.05, 200, eyeCube), pm = new T.PMREMGenerator(r); let here = '';
+let job = null; // a picture being made: one of its six sides per frame, so that walking into a room does not stop
+const plainAir = () => { room.on.value = 0; scene.environment = open; scene.environmentIntensity = 0.5 * T0.env; };
+function side(f) {
+  const keep = [scene.environment, scene.environmentIntensity, room.on.value, spotMark.visible, r.getRenderTarget()], t = eyeCube.texture;
+  room.on.value = 0; scene.environment = open; scene.environmentIntensity = 0.1 * T0.env; spotMark.visible = false;
+  if (eyes.coordinateSystem !== r.coordinateSystem) { eyes.coordinateSystem = r.coordinateSystem; eyes.updateCoordinateSystem(); }
+  eyes.position.copy(job.eye); eyes.updateMatrixWorld(true); t.generateMipmaps = f === 5; r.setRenderTarget(eyeCube, f); r.render(scene, eyes.children[f]); t.generateMipmaps = true;
+  r.setRenderTarget(keep[4]); [scene.environment, scene.environmentIntensity, room.on.value, spotMark.visible] = keep;
+}
 function reflect(at) {
-  const key = at ? at.join('|') : ''; if (key === here) return; here = key; room.on.value = 0; scene.environment = open; scene.environmentIntensity = 0.5 * T0.env;
-  const n = at ? P.names.indexOf(at[0]) : -1, a = n >= 0 && [...P.areas[n ? 'upper' : 'ground'], ...P.areas.all].find(a => a[0] === at[1] && me.x >= a[1] && me.x <= a[3] && me.y >= a[2] && me.y <= a[4]); if (!a || a[0] === 'Stairs') return;
-  const z = P.levels.floors[n]; room.lo.value.copy(pos(a[1], a[2], z)); room.hi.value.copy(pos(a[3], a[4], z + P.levels.clear)); room.eye.value.copy(pos((a[1] + a[3]) / 2, (a[2] + a[4]) / 2, z + 5.2));
+  const key = at ? at.join('|') : '';
+  if (key !== here) {
+    here = key; job = null;
+    const n = at ? P.names.indexOf(at[0]) : -1, a = n >= 0 && [...P.areas[n ? 'upper' : 'ground'], ...P.areas.all].find(a => a[0] === at[1] && me.x >= a[1] && me.x <= a[3] && me.y >= a[2] && me.y <= a[4]); if (!a || a[0] === 'Stairs') return plainAir();
+    const z = P.levels.floors[n]; job = { key, side: 0, lo: pos(a[1], a[2], z), hi: pos(a[3], a[4], z + P.levels.clear), eye: pos((a[1] + a[3]) / 2, (a[2] + a[4]) / 2, z + 5.2) };
+    if (jumped) plainAir();
+  }
+  if (!job) return;
   let e = seen.get(key);
   if (!e) {
-    if (seen.size > 5) { const [k, o] = seen.entries().next().value; o.dispose(); seen.delete(k); }
-    const mark = spotMark.visible; spotMark.visible = false; scene.environmentIntensity = 0.1 * T0.env; eyes.position.copy(room.eye.value); eyes.update(r, scene); spotMark.visible = mark;
+    do side(job.side++); while (jumped && job.side < 6);
+    if (job.side < 6) { dirty = true; return; }
+    if (seen.size > 7) { const [k, o] = seen.entries().next().value; o.dispose(); seen.delete(k); }
     e = pm.fromCubemap(eyeCube.texture); seen.set(key, e);
   }
-  scene.environment = e.texture; scene.environmentIntensity = 1; room.on.value = 1;
+  room.lo.value.copy(job.lo); room.hi.value.copy(job.hi); room.eye.value.copy(job.eye); job = null; scene.environment = e.texture; scene.environmentIntensity = 1; room.on.value = 1;
+}
+// from outside, only furniture on the side facing you can be seen through the windows
+const mid = new T.Vector3(), toCam = new T.Vector3();
+function facing(all) { toCam.copy(cam.position).setY(0).normalize(); for (const f of furniture) for (const q of f.children) q.visible = all || mid.copy(q.geometry.boundingSphere.center).add(f.position).setY(0).dot(toCam) > -1.5; }
+// sharpness follows the speed of the device while things move; a still picture is drawn at full sharpness
+let sharp = best, top = best, ratio = best, pace = 16, count = 0, good = 0, before = 0, still0 = 0;
+const setRatio = k => { if (Math.abs(k - ratio) > 0.01) { ratio = k; r.setPixelRatio(k); } };
+function measure(now, moving) {
+  const t = now - before; before = now;
+  if (!moving) { if (!still0) still0 = now; if (now - still0 > 350 && ratio < best - 0.01) { setRatio(best); return true; } return false; }
+  if (still0) { still0 = 0; count = 0; setRatio(sharp); return true; }
+  if (t > 1000) return true; pace += (Math.min(t, 60) - pace) * 0.12; count++;
+  if (count > 14 && pace > 24 && sharp > 0.6) { if (good < 0) top = sharp * 0.92; sharp = Math.max(0.6, sharp * 0.82); setRatio(sharp); count = 0; pace = 18; good = 0; }
+  else if (pace < 18.5) { if (++good > 240 && sharp < top - 0.01) { sharp = Math.min(top, sharp * 1.12); setRatio(sharp); good = -200; count = 0; } }
+  return true;
 }
 // ---- day, sunset, night ----
 let time = 'day', T0 = TIMES.day, asked = 'day';
 const pause = ms => new Promise(f => setTimeout(f, ms)), still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 function apply(t) {
-  time = t; T0 = TIMES[t]; sun.position.set(...T0.dir).normalize().multiplyScalar(47); sun.color.setRGB(...T0.sun); sun.shadow.needsUpdate = true; G.time(T0);
+  time = t; T0 = TIMES[t]; sun.position.set(...T0.dir).normalize().multiplyScalar(47); sun.color.setRGB(...T0.sun); shade(); G.time(T0);
   for (const [m, n] of [['shade', T0.shade], ['glow', T0.glow]]) if (SOFT[m]) SOFT[m].emissiveIntensity = n;
   for (const e of seen.values()) e.dispose(); seen.clear(); here = ' '; if (!walking) { reflect(null); r.toneMappingExposure = 0.8 * T0.out; } jumped = true; calm(); dirty = true;
   document.querySelectorAll('[data-t]').forEach(e => e.setAttribute('aria-pressed', e.dataset.t === t));
@@ -284,12 +322,16 @@ $('#tour').onclick = startTour; $('#stop').onclick = endTour;
 el.addEventListener('pointerdown', () => endTour(), true); addEventListener('keydown', e => { if (KEY[e.code] || e.code === 'Escape') endTour(); }, true);
 const v = new T.Vector3();
 const look = () => { blue.set(dark() ? '#232326' : '#e9e9ec'); planFor = null; dirty = true; }; look(); addEventListener('look', look);
+await r.compileAsync(scene, cam);
+{ const t = r.getRenderTarget(); r.setRenderTarget(eyeCube); r.compileAsync(scene, eyes.children[0] ?? cam).catch(() => {}); r.setRenderTarget(t); }
 r.setAnimationLoop(now => {
   if (walking) { const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; walk(dt); if (tour) guide(dt); }
   if (fly) { let k = Math.min(1, (now - fly.s) / fly.d); k = Math.max(0, k); const e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); if (k === 1) fly = null; ctl.update(); dirty = true; }
-  if (!dirty) return; dirty = false;
+  if (!measure(now, dirty)) return; dirty = false;
   if (walking) { cam.position.copy(pos(me.x, me.y, eye + BODY.eye)); cam.rotation.set(pitch, yaw, 0, 'YXZ'); const at = place(P, me); drawPlan(...at); reflect(at); const want = aim(at); jumped ? r.toneMappingExposure = want : r.toneMappingExposure += (want - r.toneMappingExposure) * 0.07; jumped = false; calm(); if (Math.abs(want - r.toneMappingExposure) > 0.004) dirty = true; }
-  r.render(scene, cam);
+  const outsideHouse = level === 4 && (!walking || me.z < 3);
+  if (shadows) { shadows = false; const v = furniture.map(f => f.visible); furniture.forEach(f => f.visible = true); facing(true); sun.shadow.needsUpdate = true; r.render(scene, cam); furniture.forEach((f, i) => f.visible = v[i]); facing(!outsideHouse); }
+  else { facing(!outsideHouse); r.render(scene, cam); }
   const w = view.clientWidth, h = view.clientHeight;
   const used = []; // a name is left out while it would cover another one
   for (const [e, p] of marks) {
