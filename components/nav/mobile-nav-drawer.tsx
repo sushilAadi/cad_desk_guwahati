@@ -262,7 +262,7 @@ export function MobileNavDrawer({ groups, totalCount, demo = false, internship =
                   <Images className="h-4 w-4 shrink-0 text-brand" />
                   <div className="min-w-0 flex-1">
                     <span className="block text-xs font-extrabold text-ink">Projects</span>
-                    <span className="block text-xs text-ink-3">3D models and walkthroughs</span>
+                    <span className="block text-xs text-ink-3">Student work, and projects we take on</span>
                   </div>
                 </Link>
 

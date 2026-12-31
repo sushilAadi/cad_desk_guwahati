@@ -1,6 +1,6 @@
 /**
  * Projects shown on /projects. To add one: put its pictures (webp) in public/images/projects/<slug>/ and add an entry here.
- * Every picture becomes a tile on the wall. w and h are the picture's real size in pixels, so nothing jumps while loading.
+ * The first picture is the project's tile on the wall; the rest show in its side panel. w and h are the picture's real size in pixels, so nothing jumps while loading.
  * viewer (optional) is a live 3D page in public/3d/<slug>/, loaded only when someone presses the 3D button.
  */
 export interface Shot { file: string; title: string; w: number; h: number }
@@ -32,11 +32,11 @@ export const PROJECTS: Project[] = [
     note: "Room sizes and walls follow the drawing. Furniture, colours, planting and neighbouring houses are our visualisation.",
     viewer: "/3d/4-storey-house-assam/index.html",
     shots: [
+      { file: "aerial-day.webp", title: "The house and its street", w: 1000, h: 750 },
       { file: "front-day.webp", title: "Front, morning", w: 900, h: 1125 },
       { file: "drawing-room.webp", title: "Drawing room", w: 1000, h: 750 },
       { file: "bedroom-night.webp", title: "Bedroom at night", w: 900, h: 1080 },
       { file: "roof-sunset.webp", title: "Roof terrace at sunset", w: 1000, h: 680 },
-      { file: "aerial-day.webp", title: "The house and its street", w: 1000, h: 750 },
       { file: "kitchen.webp", title: "Kitchen", w: 900, h: 1050 },
       { file: "aerial-night.webp", title: "Night view", w: 900, h: 1125 },
       { file: "dining.webp", title: "Dining", w: 1000, h: 750 },
