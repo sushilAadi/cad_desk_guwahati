@@ -10,7 +10,8 @@ export interface Project {
   category: string
   summary: string
   facts: { label: string; value: string }[]
-  software: string[]
+  /** Shown as "Made with"; leave it out to hide that line. */
+  software?: string[]
   note?: string
   viewer?: string
   shots: Shot[]
@@ -28,7 +29,6 @@ export const PROJECTS: Project[] = [
       { label: "Faces", value: "East, corner plot" },
       { label: "Built from", value: "Architect's floor plans" },
     ],
-    software: ["Blender", "Three.js"],
     note: "Room sizes and walls follow the drawing. Furniture, colours, planting and neighbouring houses are our visualisation.",
     viewer: "/3d/4-storey-house-assam/index.html",
     shots: [

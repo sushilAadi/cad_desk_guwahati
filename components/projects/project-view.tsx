@@ -59,7 +59,7 @@ export function ProjectView({ project: p, live: startLive = false, wide = false,
           </Link>
         </div>
         <dl className="mt-7 border-t border-line text-sm">
-          {[...p.facts, { label: "Made with", value: p.software.join(", ") }].map((f) => (
+          {[...p.facts, ...(p.software?.length ? [{ label: "Made with", value: p.software.join(", ") }] : [])].map((f) => (
             <div key={f.label} className="flex justify-between gap-6 border-b border-line py-3">
               <dt className="text-ink-3">{f.label}</dt>
               <dd className="text-right font-medium text-ink">{f.value}</dd>
