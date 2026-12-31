@@ -73,6 +73,7 @@ export function SiteHeader({ groups, totalCount, demo = false, internship = fals
           <NavigationMenuList className="hidden lg:flex [&_button]:whitespace-nowrap">
             <NavigationMenuItem id="courses" title="Courses" badge={`${totalCount}`} onClick={() => router.push("/courses")} />
             <NavigationMenuItem id="register" title="Registration / Enquiry" onClick={() => router.push("/enquiry")} />
+            <NavigationMenuItem id="projects" title="Projects" hasDropdown={false} onClick={() => router.push("/projects")} />
             <NavigationMenuItem id="hire" title="Hire students" hasDropdown={false} onClick={() => router.push("/hire")} />
             <NavigationMenuItem id="contact" title="Contact Us" />
           </NavigationMenuList>

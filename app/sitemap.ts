@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next"
 import { getPublicCourses } from "@/lib/public-courses"
 import { courseSlugs } from "@/lib/course-slug"
 import { getUniversities } from "@/lib/universities-server"
+import { PROJECTS } from "@/lib/projects"
 import { SITE_URL } from "@/lib/site"
 
 export const revalidate = 300
@@ -16,6 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("", 1, "weekly"),
     entry("/courses", 0.9, "weekly"),
     ...courses.map((c) => entry(`/courses/${slugs.get(c.id)}`, 0.8, "monthly")),
+    entry("/projects", 0.7, "weekly"),
+    ...PROJECTS.map((p) => entry(`/projects/${p.slug}`, 0.6, "monthly")),
     entry("/enquiry", 0.7, "monthly"),
     ...universities.filter((u) => u.letter).map((u) => entry(`/appreciation/${u.id}`, 0.5, "yearly")),
     ...["/privacy", "/terms", "/data-deletion"].map((p) => entry(p, 0.2, "yearly")),

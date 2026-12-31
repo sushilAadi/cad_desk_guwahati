@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>4-storey house, Assam</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Geist:wght@400;500;600&family=Matangi:wght@400;500&display=swap">
+<script>
+// same look as the website: follows its light/dark switch
+(()=>{let up;try{up=parent!==self&&parent.document.documentElement}catch{}
+const set=()=>{let d=false;try{d=up?up.classList.contains('dark'):localStorage.getItem('theme')==='dark'}catch{}
+document.documentElement.classList.toggle('dark',d);dispatchEvent(new Event('look'))};
+set();if(up)new MutationObserver(set).observe(up,{attributes:true,attributeFilter:['class']});else addEventListener('storage',set)})()
+</script>
+<style>
+:root{color-scheme:light;--paper:#fff;--raised:#f4f4f5;--ink:#171717;--ink-2:#525252;--line:rgba(23,23,23,.14);--brand:#d92d20}
+.dark{color-scheme:dark;--paper:#1a1a1c;--raised:#232326;--ink:#f2f2f2;--ink-2:#b8b8bc;--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--raised);color:var(--ink);font:16px/1.45 Geist,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+canvas{display:block}
+header{position:fixed;top:0;left:0;padding:18px 20px;pointer-events:none;max-width:30rem}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.05;font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.01em;margin:0 0 6px}
+header p{margin:0;font:15px/1.5 Matangi,Geist,sans-serif;color:var(--ink-2)}
+nav{position:fixed;left:0;right:0;bottom:0;padding:12px 14px 16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+button{pointer-events:auto;min-height:44px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:500 14px Geist,Arial,sans-serif;cursor:pointer}
+button:hover{background:var(--raised)}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:transparent}
+button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.sep{flex-basis:100%;height:0}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#tags div{background:var(--paper);opacity:.92;border-radius:6px;padding:2px 5px;position:absolute;left:0;top:0;text-align:center;font-size:13px;line-height:1.2;color:var(--ink);white-space:nowrap}
+#tags b{display:block;font-weight:600;font-size:14px}
+#msg{position:fixed;inset:auto 20px 45%;text-align:center;font-size:18px}
+@media(min-width:900px){.sep{flex-basis:24px}}
+@media(max-width:600px){#tags div{font-size:0}#tags b{font-size:13px}button{padding:0 11px;font-size:14px}header{padding:14px 16px}}
+[hidden]{display:none!important}
+.go,.go:hover{background:var(--brand);color:#fff;border-color:transparent}.go:hover{filter:brightness(.92)}
+#walkbar{justify-content:flex-start}
+#walkbar .zoom{width:44px;padding:0;font-size:22px;line-height:1}
+#walkbar .zoom:disabled{background:var(--raised);color:var(--ink-2);opacity:.6;cursor:default}
+@media(max-width:380px){#walkbar{gap:6px;padding-left:10px;padding-right:10px}#walkbar button:not(.zoom){padding:0 8px}}
+#plan{position:fixed;right:14px;top:14px;width:clamp(120px,24vw,200px);background:var(--paper);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-size:13px;text-align:center;padding:6px}
+#plan canvas{width:100%;display:block}
+#rooms{position:fixed;left:14px;bottom:78px;max-height:min(62vh,520px);width:min(300px,calc(100vw - 28px));overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px 14px 14px}
+#rooms h2{font-size:15px;font-weight:600;margin:12px 0 4px}
+#rooms button{display:block;width:100%;text-align:left;padding:0 10px;background:none;border:0;border-radius:8px}
+#rooms button:hover{background:var(--raised)}
+.open:not(.walk) header{background:var(--paper);border:solid var(--line);border-width:0 1px 1px 0;border-radius:0 0 16px 0;padding:12px 16px;max-width:min(24rem,100vw)}
+.walk header{background:var(--paper);border:solid var(--line);border-width:0 1px 1px 0;border-radius:0 0 16px 0;padding:12px 16px;max-width:min(24rem,calc(100vw - 170px))}
+.walk h1{font-size:clamp(20px,3vw,26px)}
+.walk #view{cursor:default}
+#time{display:flex;gap:6px;margin-top:10px}#time button{padding:0 13px}
+#fade{position:fixed;inset:0;background:#111112;opacity:0;pointer-events:none;transition:opacity .45s}#fade.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#fade{transition:none}}
+@media(max-width:600px){.walk #time{gap:4px}.walk #time button{padding:0 9px}}
+</style></head><body>
+<div id="view" role="img" aria-label="3D model of the house"></div><div id="tags"></div>
+<header><h1>4-storey house, Assam</h1><p id="note">Drag to turn. Pinch or scroll to zoom. Pick a floor to look inside.</p><div id="time" role="group" aria-label="Time of day"><button data-t="day" aria-pressed="true">Day</button><button data-t="sunset" aria-pressed="false">Sunset</button><button data-t="night" aria-pressed="false">Night</button></div></header><div id="fade"></div>
+<p id="msg">Building the house…</p>
+<div id="plan" hidden><canvas width="400" height="500" aria-label="Small plan showing where you are"></canvas><span id="where"></span></div>
+<div id="rooms" hidden></div>
+<nav id="walkbar" aria-label="Walking" hidden><button class="go" id="stop" hidden>Stop the tour</button><button id="list" aria-expanded="false">Rooms</button><button class="zoom" id="zout" aria-label="Zoom out" title="Zoom out">−</button><button class="zoom" id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="leave">Back to outside view</button></nav>
+<nav id="mainbar" aria-label="Choose what to see"><button class="go" id="enter">Walk inside</button><button class="go" id="tour">Take the tour</button><button data-l="4" aria-pressed="true">Whole house</button><button data-l="0">Ground</button><button data-l="1">1st floor</button><button data-l="2">2nd floor</button><button data-l="3">3rd floor</button><span class="sep"></span><button id="top">From above</button><button id="front">From the street</button><button id="back">From the back</button></nav>
+<script>for(const k of['error','unhandledrejection'])addEventListener(k,()=>{const m=document.getElementById('msg');if(m)m.textContent='The model could not load. Please reload the page.'},true)</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PLAN as P } from './plan.js';
+import { shutBoxes } from './house.js';
+import { assemble } from './scene.js';
+import { outdoors } from './outdoors.js';
+import { TIMES, TOUR } from './times.js';
+import { useLight, fetchLight, glow, lit, room, outside, ground, bright } from './light.js';
+import { materials, skyLight, make, cloth } from './materials.js';
+import { furnitureMaterials } from './furniture.js';
+import { World, BODY, place } from './walk.js';
+const $ = s => document.querySelector(s), bar = $('#mainbar'), F = P.ft, CX = 20.5, CY = 25;
+const pos = (x, y, z) => new T.Vector3((x - CX) * F, z * F, (y - CY) * F);
+const view = $('#view'), r = new T.WebGLRenderer({ antialias: true });
+r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
+view.append(r.domElement);
+const scene = new T.Scene(), blue = new T.Color(), dark = () => document.documentElement.classList.contains('dark');
+const cam = new T.PerspectiveCamera(38, 1, 0.08, 1300), ctl = new OrbitControls(cam, r.domElement);
+ctl.minDistance = 4;
+const sun = new T.DirectionalLight(new T.Color(1, 0.92, 0.8), 3); sun.position.set(...TIMES.day.dir).multiplyScalar(47); sun.castShadow = true;
+sun.shadow.mapSize.setScalar(matchMedia('(pointer:coarse)').matches ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 5, far: 90 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; scene.add(sun);
+const M = materials(), open = skyLight(r); scene.environment = open; scene.environmentIntensity = 0.5; r.toneMappingExposure = 0.8;
+r.toneMapping = T.NeutralToneMapping;
+const S = assemble(P), { built, sets } = S, FM = { ...M, ...furnitureMaterials(M, make, cloth()) };
+await useLight(S.corners, 'day');
+const SOFT = {}, soft = m => SOFT[m] ??= /glass/.test(m) ? FM[m] : lit(FM[m]); // small things: light on their corners
+const show3d = (o, shapes, mat) => { for (const m in shapes) { const q = new T.Mesh(shapes[m], mat(m)); q.castShadow = q.receiveShadow = !/glass/.test(m); o.add(q); } return o; };
+const levels = S.levels.map((l, n) => { const o = new T.Group(); show3d(o, l.flat, m => lit(M[m], glow.levels[n])); show3d(o, l.small, soft); show3d(o, l.clear, soft); scene.add(o); return o; });
+// furniture: one set for the ground floor, one set shared by the three upper floors, as on the drawing
+const furniture = [0, 1, 2, 3].map(n => { const o = show3d(new T.Group(), S.furniture[n ? 1 : 0], soft); o.position.copy(pos(0, 0, P.levels.floors[n])); levels[n].add(o); return o; });
+const solids = [0, 1, 2, 3].flatMap(n => sets[n ? 1 : 0].blocks.map(({ b }) => ({ n, b: b.map((v, i) => i % 3 === 2 ? v + P.levels.floors[n] : v) })));
+// doors that move
+const G = outdoors(P, built.flatMap(g => g.items).filter(i => i.b && !i.slope).map(i => i.b), M, glow.ground, r); scene.add(G.site, G.plants, G.far);
+const D = [...S.doors, G.gate], shut = d => d.kind === 'gate' ? [d.box] : shutBoxes(d);
+// how far a door is; a wide gate is as near as its nearest part
+const away = d => Math.hypot(d.kind === 'gate' ? Math.max(d.box[0] + 1 - me.x, me.x - d.box[3] + 1, 0) : d.mid[0] - me.x, d.mid[1] - me.y);
+for (const d of D) {
+  d.at = d.goal = 1; d.hold = null; if (d.kind === 'gate') { d.o.traverse(m => { m.userData.door = d; }); setDoor(d); continue; } const o = new T.Group();
+  if (d.hinge) { o.position.copy(d.hinge); show3d(o, d.moving[0].small, soft); }
+  else for (const q of d.moving) { const g = show3d(show3d(new T.Group(), q.small, soft), q.clear, soft); g.userData.p = q.p; o.add(g); }
+  o.traverse(m => { m.userData.door = d; }); d.o = o; levels[d.level].add(o); setDoor(d);
+}
+function setDoor(d) { const e = d.at * d.at * (3 - 2 * d.at); if (d.kind === 'swing') d.o.rotation.y = d.a0 + d.da * e; else for (const q of d.o.children) { const p = q.userData.p; q.position[p.hor ? 'x' : 'z'] = p.move * e * F; } }
+// soft shadow around the lifted-floor model
+const land = new T.Mesh(new T.PlaneGeometry(400, 400), new T.ShadowMaterial({ color: '#000000', opacity: 0.28 })); land.rotation.x = -Math.PI / 2; land.position.y = -0.02; land.receiveShadow = true; scene.add(land);
+const haze = new T.Fog('#cfdfe9', 70, 900); // far things fade into the air
+let level = 4, dirty = true, fly = null, walking = false, wide = 1; // wide: how much you see while walking, 1 = normal, less = zoomed in
+sun.shadow.autoUpdate = false; sun.shadow.needsUpdate = true;
+const tags = $('#tags');
+let marks = [];
+const go = (p, t) => { const slow = !matchMedia('(prefers-reduced-motion:reduce)').matches; fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, s: performance.now(), d: slow ? 700 : 1 }; dirty = true; };
+const fit = () => { const h = view.clientHeight - bar.offsetHeight - (view.clientWidth < 700 ? $('header').offsetHeight : 0), a = view.clientWidth / h; return view.clientHeight / h * Math.max(1, 0.95 / a); };
+const spot = k => { const h = level === 4 ? 25 : P.levels.floors[level], t = pos(20.5, 22, level === 4 ? 24 : h), f = fit();
+  const D = { angle: [0.75, 0.55, 1], front: [0.1, level === 4 ? 0.5 : 0.12, 1], back: [-0.45, 0.5, -1], top: [0, 1, 0.001], open: [0.25, 1.25, 0.75] }[k], n = new T.Vector3(...D).normalize().multiplyScalar((level === 4 ? 41 : 31) * f); go(t.clone().add(n), t); };
+function show(n) {
+  level = n; sun.shadow.needsUpdate = true; levels.forEach((g, i) => g.visible = i <= n);
+  const all = n === 4; G.far.visible = G.plants.visible = all; land.visible = !all; scene.background = all ? null : blue; scene.fog = all ? haze : null; ctl.maxPolarAngle = Math.PI * (all ? 0.41 : 0.495); ctl.maxDistance = all ? 85 : 110; document.body.classList.toggle('open', all);
+  document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-pressed', +e.dataset.l === n));
+  tags.textContent = ''; marks = [];
+  if (n < 4) for (const q of [...P.rooms.all, ...P.rooms[n ? 'upper' : 'ground']]) { const e = document.createElement('div'), h = document.createElement('b'); h.textContent = q[0]; e.append(h, q[3]); tags.append(e); marks.push([e, pos(q[1], q[2], P.levels.floors[n] + P.levels.clear)]); }
+  $('#note').textContent = n < 4 ? P.names[n] + '. Everything above is lifted off. Ceiling height 10 ft (3.05 m).' : 'Drag to turn. Pinch or scroll to zoom. Pick a floor to look inside.';
+}
+document.querySelectorAll('[data-l]').forEach(e => e.onclick = () => { show(+e.dataset.l); spot(level === 4 ? 'angle' : 'open'); });
+$('#top').onclick = () => spot('top'); $('#front').onclick = () => spot('front'); $('#back').onclick = () => spot('back');
+ctl.addEventListener('change', () => dirty = true); ctl.addEventListener('start', () => fly = null);
+const size = () => { const w = view.clientWidth, h = view.clientHeight; r.setSize(w, h); const up = bar.offsetHeight, hd = $('header').offsetHeight; cam.aspect = w / h; if (walking) { cam.clearViewOffset(); cam.fov = (w > h ? 72 : 86) * wide; } else cam.fov = 38; if (!walking) cam.setViewOffset(w, h, 0, (up - (w < 700 ? hd : 0)) / 2, w, h); cam.updateProjectionMatrix(); dirty = true; };
+new ResizeObserver(size).observe(view); size(); show(4);
+{ const t = pos(20.5, 22, 24); cam.position.copy(t).add(new T.Vector3(0.75, 0.55, 1).normalize().multiplyScalar(41 * fit())); ctl.target.copy(t); ctl.update(); }
+$('#msg').remove();
+// ---- walking ----
+let world = null, me = { x: 16, y: 80, z: 0 }, eye = 0, yaw = 0, pitch = 0, route = null, last = 0, down = null, moved = 0, pc = null, planFor = '';
+const keys = new Set(), ray = new T.Raycaster(), sky = haze.color;
+const spotMark = new T.Mesh(new T.RingGeometry(0.16, 0.24, 32), new T.MeshBasicMaterial({ color: '#d92d20', transparent: true, opacity: 0.9 })); spotMark.rotation.x = -Math.PI / 2; spotMark.visible = false; scene.add(spotMark);
+function enter() {
+  if (!world) { world = new World(P, built.flatMap(g => g.items), D, shut, [...solids, ...G.blocks], G.limit); world.build(16, 85); listRooms(); }
+  walking = true; fly = null; ctl.enabled = false; document.body.classList.add('walk'); show(4);
+  bar.hidden = true; $('#walkbar').hidden = $('#plan').hidden = false;
+  for (const d of D) { d.at = d.goal = 0; d.hold = null; setDoor(d); }
+  $('h1').textContent = 'Front garden'; $('#note').textContent = matchMedia('(pointer:coarse)').matches ? 'Tap the floor to walk there. Swipe to look around, pinch to zoom. Tap a door to open or shut it.' : 'Click the floor to walk there, or use W A S D. Drag to look around, scroll to zoom. Click a door to open or shut it.';
+  me = { x: 23, y: 80, z: 0 }; eye = 0; yaw = 0; pitch = 0.12; route = null; jumped = true; keys.clear(); last = 0; size();
+}
+function leave() {
+  walking = false; ctl.enabled = true; document.body.classList.remove('walk'); bar.hidden = false; $('#walkbar').hidden = $('#plan').hidden = $('#rooms').hidden = true; $('#list').setAttribute('aria-expanded', false);
+  spotMark.visible = false; endTour(); reflect(null); r.toneMappingExposure = 0.8 * T0.out; calm(); $('h1').textContent = '4-storey house, Assam';
+  for (const d of D) { d.at = d.goal = 1; setDoor(d); } for (const o of furniture) o.visible = true; show(4); size();
+  const t = pos(20.5, 22, 24); cam.rotation.order = 'XYZ'; cam.position.copy(t).add(new T.Vector3(0.75, 0.55, 1).normalize().multiplyScalar(41 * fit())); ctl.target.copy(t); ctl.update();
+}
+$('#enter').onclick = enter; $('#leave').onclick = leave;
+$('#list').onclick = () => { const h = $('#rooms').hidden = !$('#rooms').hidden; $('#list').setAttribute('aria-expanded', !h); };
+function jump(x, y, z, to) {
+  const n = world.nearest(x, y, z); if (n < 0) return; const q = world.nodes[n]; me = { x: q.x, y: q.y, z: q.z }; eye = q.z; route = null; pitch = -0.06; jumped = true;
+  if (to) { yaw = Math.atan2(me.x - to[0], me.y - to[1]); pitch = to[2] ?? -0.16; }
+  let best = to ? 1e9 : -1; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; let r = 0; const c = { ...me }; while (r < 26 && !world.blocked(c.x, c.y, me.z, true)) { c.x -= Math.sin(a) * 0.5; c.y -= Math.cos(a) * 0.5; r += 0.5; } if (r > best) { best = r; yaw = a; } }
+  $('#rooms').hidden = true; $('#list').setAttribute('aria-expanded', false); dirty = true;
+}
+const order = ['Verandah', 'Drawing room', 'Dining', 'Kitchen', 'Utility', 'Lobby', 'Bedroom 1', 'Toilet of bedroom 1', 'Balcony of bedroom 1', 'Bedroom 2', 'Toilet of bedroom 2', 'Balcony of bedroom 2', 'Bedroom 3', 'Balcony of bedroom 3', 'Bedroom 4', 'Balcony of bedroom 4', 'Common toilet', 'Balcony of drawing room', 'Store'], rank = t => order.indexOf(t);
+function listRooms() {
+  const box = $('#rooms'), add = (name, spots) => { const h = document.createElement('h2'); h.textContent = name; box.append(h); for (const [t, x, y, z, to] of spots) { const e = document.createElement('button'); e.textContent = t; e.onclick = () => { const w = z < 45 && z > 1 && (P.views[z > 4 ? 'upper' : 'ground'][t] ?? P.views.all[t]); w ? jump(w[0], w[1], z, [w[2], w[3], w[4]]) : jump(x, y, z, to); }; box.append(e); } };
+  add('Outside', [['Front garden', 23, 80, 0, [21, 40, 0.12]], ['Front road', 21, 101, 0, [21.5, 40, 0.16]], ['Side road', 56, 88, 0, [30, 30, 0.2]], ['North side garden', 43, 48, 0, [42, 0, 0.05]], ['Back garden', 42, -3, 0, [0, -4, 0.05]]]);
+  for (let n = 0; n < 4; n++) { const seen = new Set(); add(P.names[n], [...P.areas[n ? 'upper' : 'ground'], ...P.areas.all].filter(a => a[0] !== 'Stairs' && !seen.has(a[0]) && seen.add(a[0])).sort((a, b) => rank(a[0]) - rank(b[0])).map(a => [a[0], (a[1] + a[3]) / 2, (a[2] + a[4]) / 2, P.levels.floors[n]])); }
+  add('Roof', [['Roof terrace', 30, 20, P.levels.roof]]);
+}
+const el = r.domElement;
+function zoom(k) { wide = Math.max(0.4, Math.min(1.5, wide * k)); $('#zout').disabled = wide >= 1.499; $('#zin').disabled = wide <= 0.401; size(); }
+$('#zin').onclick = () => zoom(1 / 1.15); $('#zout').onclick = () => zoom(1.15);
+el.addEventListener('wheel', e => { if (!walking) return; e.preventDefault(); const d = e.deltaY * (e.deltaMode ? 30 : 1); zoom(Math.exp(Math.max(-120, Math.min(120, d)) * 0.001)); }, { passive: false });
+// two fingers: pinch to zoom, without turning or walking
+const fingers = new Map(), gap = () => { const [p, q] = [...fingers.values()]; return Math.max(20, Math.hypot(p[0] - q[0], p[1] - q[1])); };
+el.addEventListener('pointermove', e => { if (!walking || !fingers.has(e.pointerId)) return; const two = fingers.size === 2, was = two ? gap() : 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (two) zoom(was / gap()); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, e => fingers.delete(e.pointerId));
+el.addEventListener('pointerdown', e => { if (!walking || !e.isPrimary) return; down = [e.clientX, e.clientY]; moved = 0; el.setPointerCapture(e.pointerId); });
+el.addEventListener('pointermove', e => { if (!walking || !down || !e.isPrimary) return; const dx = e.clientX - down[0], dy = e.clientY - down[1]; moved += Math.abs(dx) + Math.abs(dy); if (moved < 8) return; down = [e.clientX, e.clientY]; yaw += dx * 0.0042; pitch = Math.max(-1.3, Math.min(1.3, pitch + dy * 0.0042)); dirty = true; });
+el.addEventListener('pointerdown', e => { if (!walking || e.pointerType !== 'touch') return; if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size > 1) down = null; });
+el.addEventListener('pointercancel', () => down = null);
+el.addEventListener('pointerup', e => { if (!walking || !down || !e.isPrimary) return; down = null; if (moved < 8) tap(e.clientX, e.clientY); });
+function tap(px, py) {
+  const b = el.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2), cam);
+  const h = ray.intersectObjects([...levels, G.site, G.field, ...G.far.children.filter(o => o.isGroup)], true)[0]; if (!h) return; const d = h.object.userData.door;
+  if (d && h.distance < 4) { if (away(d) > 1.9) { d.goal = d.goal ? 0 : 1; d.hold = true; } return; }
+  const x = h.point.x / F + CX, y = h.point.z / F + CY, z = h.point.y / F;
+  let t = world.nearest(x, y, z, 2.5); if (t < 0) { const n = h.face ? h.face.normal : { x: 0, z: 0 }; t = world.nearest(x + n.x, y + n.z, Math.abs(z - me.z) < 10 ? me.z : 0, 3); }
+  const s = world.nearest(me.x, me.y, me.z, 3); if (t < 0 || s < 0) return;
+  setRoute(s, t);
+}
+function setRoute(s, t) {
+  route = world.path(s, t); if (route?.length) { const e = route.at(-1); spotMark.position.copy(pos(e.x, e.y, e.z + 0.06)); }
+}
+const KEY = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'run', ShiftRight: 'run' };
+addEventListener('keydown', e => { if (walking && KEY[e.code] && !e.ctrlKey && !e.metaKey) { keys.add(KEY[e.code]); if (e.code.startsWith('Arrow')) e.preventDefault(); } if (walking && !e.ctrlKey && !e.metaKey && /^[-+=_]$/.test(e.key)) zoom(/[-_]/.test(e.key) ? 1.15 : 1 / 1.15); if (walking && e.code === 'Escape') $('#rooms').hidden = true; });
+addEventListener('keyup', e => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
+function drawPlan(name, room) {
+  const n = me.z > 44.5 ? 4 : P.names.indexOf(name), c = $('#plan canvas'), g = c.getContext('2d'), k = 7.4, X = x => (x + 6) * k, Y = y => (y + 6) * k;
+  if (planFor !== n) { pc = document.createElement('canvas'); pc.width = 400; pc.height = 500; const q = pc.getContext('2d'); q.fillStyle = (dark() ? '#d4d4d8' : '#3f3f46'); planFor = n;
+    const L = Math.max(0, n), z = (n === 4 ? P.levels.roof : P.levels.floors[L]) + 1.5; if (n < 0) { q.fillStyle = (dark() ? '#26332a' : '#dfe8dc'); q.fillRect(X(-7), Y(-7), 400, 500); } q.fillStyle = (dark() ? '#d4d4d8' : '#3f3f46'); q.globalAlpha = n < 0 ? 0.5 : 1;
+    for (const { m, b } of built[L].items) if (b[2] <= z && b[5] > z && /wall|glass|stair/.test(m)) { q.fillStyle = m === 'glass' ? '#8b8b93' : m === 'stair' ? (dark() ? '#52525b' : '#d4d4d8') : (dark() ? '#d4d4d8' : '#3f3f46'); q.fillRect(X(b[0]), Y(b[1]), Math.max(2, (b[3] - b[0]) * k), Math.max(2, (b[4] - b[1]) * k)); } }
+  g.clearRect(0, 0, 400, 500); if (n >= 0 && n < 4) { g.fillStyle = (dark() ? '#3f3f46' : '#e4e4e7'); for (const q of solids) if (q.n === n) g.fillRect(X(q.b[0]), Y(q.b[1]), (q.b[3] - q.b[0]) * k, (q.b[4] - q.b[1]) * k); } g.drawImage(pc, 0, 0);
+  const x = Math.max(14, Math.min(386, X(me.x))), y = Math.max(14, Math.min(486, Y(me.y))); g.save(); g.translate(x, y); g.rotate(-yaw); g.fillStyle = '#d92d20'; g.beginPath(); g.moveTo(0, -20); g.lineTo(13, 14); g.lineTo(0, 7); g.lineTo(-13, 14); g.fill(); g.restore();
+  $('#where').textContent = name; if ($('h1').textContent !== room) $('h1').textContent = room;
+}
+function walk(dt) {
+  let f = keys.has('f') - keys.has('b'), s = keys.has('r') - keys.has('l'), t = keys.has('tl') - keys.has('tr'), on = false;
+  if (t) { yaw += t * 1.8 * dt; on = true; }
+  if (f || s) { route = null; const n = Math.hypot(f, s), sp = (keys.has('run') ? 9 : 4.8) * dt / n; on = world.move(me, (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp, (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp) || on; }
+  else if (route?.length) {
+    const q = route[0], dx = q.x - me.x, dy = q.y - me.y, d = Math.hypot(dx, dy), wait = D.some(o => o.at < 0.62 && Math.abs(o.z - me.z) < 3 && away(o) < 2.6);
+    for (const o of D) if (o.hold && Math.abs(o.z - me.z) < 3 && away(o) < 4.5 && ((o.mid[0] - me.x) * dx + (o.mid[1] - me.y) * dy) > 0) { o.goal = 1; }
+    if (d < 0.12) { me.x = q.x; me.y = q.y; me.z = q.z; route.shift(); }
+    else { const sp = Math.min(d, (tour ? 6.6 : 5.6) * dt); if (!wait) { const x = me.x, y = me.y; world.move(me, dx / d * sp, dy / d * sp); if (Math.hypot(me.x - x, me.y - y) < sp * 0.05 && !D.some(o => o.at > 0 && o.at < 1)) route = null; }
+      if (d > 1 && !down) { let a = Math.atan2(-dx, -dy) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); yaw += a * Math.min(1, dt * 2.6); pitch += (-0.05 - pitch) * Math.min(1, dt); } }
+    on = true;
+  }
+  // doors open as you come near and shut behind you
+  for (const d of D) {
+    const near = Math.abs(d.z - me.z) < 3 ? away(d) : 99;
+    if (near > 7) d.hold = null; if (!d.hold) { if (near < (d.kind === 'slide' ? 4 : 4.6)) d.goal = 1; else if (near > 6.5) d.goal = 0; }
+    if (d.at !== d.goal) { d.at = d.goal ? Math.min(1, d.at + dt * 1.9) : Math.max(0, d.at - dt * 1.3); setDoor(d); on = true; sun.shadow.needsUpdate = true; }
+  }
+  for (let n = 0; n < 4; n++) furniture[n].visible = me.z < 3 || Math.abs(me.z - P.levels.floors[n]) < 9; // only what can be seen from here
+  const e = eye; eye += (me.z - eye) * Math.min(1, dt * 11); if (Math.abs(eye - e) > 0.001) on = true;
+  const was = spotMark.visible; spotMark.visible = !!route?.length; if (was !== spotMark.visible) on = true;
+  if (on) dirty = true;
+}
+// brightness adjusts like a camera: darker rooms are opened up a little
+const SHADE = { 'Back garden': 1.5, 'North side garden': 1.4, 'Side road': 1.15 }; // garden sides that lie in the shade of the house
+let jumped = true; const aim = ([floor, name]) => { const b = bright[time][P.names.indexOf(floor) + '|' + name]; return b ? Math.max(0.8, Math.min(6, 1.75 / b)) : T0.out * (time === 'day' ? SHADE[name] ?? 1 : 1); };
+const calm = () => { const k = Math.pow(0.8 * T0.out / r.toneMappingExposure, 0.5); sun.intensity = T0.power * k; outside.value.setRGB(...T0.open).multiplyScalar(k); ground.value.setRGB(...T0.floor ?? [1, 1, 1]).multiplyScalar(k); sky.set(T0.fog).multiplyScalar(k); G.calm(k); }; // the bright outdoors is held back, so that windows do not burn out
+// reflections: a small picture taken all round from the middle of the room you stand in; the last few are kept
+const seen = new Map(), eyeCube = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), eyes = new T.CubeCamera(0.05, 200, eyeCube), pm = new T.PMREMGenerator(r); let here = '';
+function reflect(at) {
+  const key = at ? at.join('|') : ''; if (key === here) return; here = key; room.on.value = 0; scene.environment = open; scene.environmentIntensity = 0.5 * T0.env;
+  const n = at ? P.names.indexOf(at[0]) : -1, a = n >= 0 && [...P.areas[n ? 'upper' : 'ground'], ...P.areas.all].find(a => a[0] === at[1] && me.x >= a[1] && me.x <= a[3] && me.y >= a[2] && me.y <= a[4]); if (!a || a[0] === 'Stairs') return;
+  const z = P.levels.floors[n]; room.lo.value.copy(pos(a[1], a[2], z)); room.hi.value.copy(pos(a[3], a[4], z + P.levels.clear)); room.eye.value.copy(pos((a[1] + a[3]) / 2, (a[2] + a[4]) / 2, z + 5.2));
+  let e = seen.get(key);
+  if (!e) {
+    if (seen.size > 5) { const [k, o] = seen.entries().next().value; o.dispose(); seen.delete(k); }
+    const mark = spotMark.visible; spotMark.visible = false; scene.environmentIntensity = 0.1 * T0.env; eyes.position.copy(room.eye.value); eyes.update(r, scene); spotMark.visible = mark;
+    e = pm.fromCubemap(eyeCube.texture); seen.set(key, e);
+  }
+  scene.environment = e.texture; scene.environmentIntensity = 1; room.on.value = 1;
+}
+// ---- day, sunset, night ----
+let time = 'day', T0 = TIMES.day, asked = 'day';
+const pause = ms => new Promise(f => setTimeout(f, ms)), still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+function apply(t) {
+  time = t; T0 = TIMES[t]; sun.position.set(...T0.dir).normalize().multiplyScalar(47); sun.color.setRGB(...T0.sun); sun.shadow.needsUpdate = true; G.time(T0);
+  for (const [m, n] of [['shade', T0.shade], ['glow', T0.glow]]) if (SOFT[m]) SOFT[m].emissiveIntensity = n;
+  for (const e of seen.values()) e.dispose(); seen.clear(); here = ' '; if (!walking) { reflect(null); r.toneMappingExposure = 0.8 * T0.out; } jumped = true; calm(); dirty = true;
+  document.querySelectorAll('[data-t]').forEach(e => e.setAttribute('aria-pressed', e.dataset.t === t));
+}
+// dark for a moment, change things, light again
+async function fade(change) { $('#fade').classList.add('on'); await pause(still() ? 30 : 480); try { await change(); } finally { await pause(120); $('#fade').classList.remove('on'); } }
+async function setTime(t) {
+  if (t === asked) return; asked = t; const ready = fetchLight(t), from = time;
+  try { await fade(async () => { await ready; if (asked !== t) return; await useLight(S.corners, t); apply(t); }); } catch { if (asked === t) { asked = from; const w = $('#note').textContent; $('#note').textContent = 'This light could not load. Please check your connection and try again.'; setTimeout(() => $('#note').textContent = w, 5000); } }
+}
+document.querySelectorAll('[data-t]').forEach(e => e.onclick = () => { endTour(); setTime(e.dataset.t); });
+G.time(T0); calm();
+// ---- the tour: walks by itself; touch anything to take over ----
+let tour = null, help = '';
+function startTour() { enter(); help = $('#note').textContent; tour = { i: -1, mode: 'cut' }; $('#stop').hidden = false; $('#list').hidden = $('#zout').hidden = $('#zin').hidden = true; wide = 1; size(); for (const t of ['sunset', 'night']) fetchLight(t).catch(() => {}); nextStop(); }
+function endTour() { if (!tour) return; tour = null; route = null; $('#stop').hidden = true; $('#list').hidden = $('#zout').hidden = $('#zin').hidden = false; $('#note').textContent = help; dirty = true; }
+function nextStop() {
+  const s = TOUR[++tour.i]; if (!s) return endTour(); const me0 = tour;
+  const n = s.room?.[0], w = s.at ?? (() => { const v = P.views[n ? 'upper' : 'ground'][s.room[1]] ?? P.views.all[s.room[1]]; return [v[0], v[1], P.levels.floors[n], v[2], v[3], v[4]]; })();
+  tour.look = [Math.atan2(w[0] - w[3], w[1] - w[4]), w[5] ?? -0.16]; tour.t = 0; tour.spot = w;
+  const arrive = () => { jump(w[0], w[1], w[2], [w[3], w[4], tour?.look[1]]); }, tell = () => $('#note').textContent = s.text;
+  if (s.cut || still()) { tour.mode = 'cut'; fade(async () => { if (tour !== me0) return; const t = s.time ?? asked; if (t !== time) { asked = t; await useLight(S.corners, t); if (tour !== me0 && asked !== t) return; apply(t); } if (tour !== me0) return; arrive(); tell(); tour.mode = 'look'; }).catch(() => { if (tour === me0) endTour(); asked = time; }); }
+  else { tell(); tour.mode = 'walk'; setRoute(world.nearest(me.x, me.y, me.z, 3), world.nearest(w[0], w[1], w[2])); if (!route) arrive(); }
+}
+function guide(dt) {
+  if (tour.mode === 'walk') { if (!route?.length) { if (Math.hypot(me.x - tour.spot[0], me.y - tour.spot[1]) > 2.5) jump(tour.spot[0], tour.spot[1], tour.spot[2], [tour.spot[3], tour.spot[4], tour.look[1]]); tour.mode = 'look'; tour.t = 0; } return; }
+  if (tour.mode !== 'look') return;
+  tour.t += dt; const s = still() ? 0 : Math.sin(Math.max(0, tour.t - 1.4) * 0.75) * 0.3, a = tour.look[0] + s - yaw, e = Math.min(1, dt * 2.4); yaw += Math.atan2(Math.sin(a), Math.cos(a)) * e; pitch += (tour.look[1] - pitch) * e; dirty = true;
+  if (tour.t > 6.5) nextStop();
+}
+$('#tour').onclick = startTour; $('#stop').onclick = endTour;
+el.addEventListener('pointerdown', () => endTour(), true); addEventListener('keydown', e => { if (KEY[e.code] || e.code === 'Escape') endTour(); }, true);
+const v = new T.Vector3();
+const look = () => { blue.set(dark() ? '#232326' : '#e9e9ec'); planFor = null; dirty = true; }; look(); addEventListener('look', look);
+r.setAnimationLoop(now => {
+  if (walking) { const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; walk(dt); if (tour) guide(dt); }
+  if (fly) { let k = Math.min(1, (now - fly.s) / fly.d); k = Math.max(0, k); const e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); if (k === 1) fly = null; ctl.update(); dirty = true; }
+  if (!dirty) return; dirty = false;
+  if (walking) { cam.position.copy(pos(me.x, me.y, eye + BODY.eye)); cam.rotation.set(pitch, yaw, 0, 'YXZ'); const at = place(P, me); drawPlan(...at); reflect(at); const want = aim(at); jumped ? r.toneMappingExposure = want : r.toneMappingExposure += (want - r.toneMappingExposure) * 0.07; jumped = false; calm(); if (Math.abs(want - r.toneMappingExposure) > 0.004) dirty = true; }
+  r.render(scene, cam);
+  const w = view.clientWidth, h = view.clientHeight;
+  const used = []; // a name is left out while it would cover another one
+  for (const [e, p] of marks) {
+    v.copy(p).project(cam); const x = (v.x + 1) * w / 2, y = (1 - v.y) * h / 2, a = e.offsetWidth / 2, b = e.offsetHeight / 2;
+    const clash = used.some(q => Math.abs(q[0] - x) < q[2] + a + 2 && Math.abs(q[1] - y) < q[3] + b);
+    e.style.visibility = clash ? 'hidden' : 'visible'; if (!clash) used.push([x, y, a, b]);
+    e.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`;
+  }
+});
+window.__walk = { doors: D, hit(x, y) { ray.setFromCamera(new T.Vector2(x, y), cam); return ray.intersectObjects([...levels, G.site, G.field], true).slice(0, 3).map(h => ({ d: h.distance, p: h.point.toArray().map((v, i) => +(v / F + [CX, 0, CY][i]).toFixed(3)), n: h.face.normal.toArray().map(v => +v.toFixed(2)), color: h.object.material.color.getHexString(), rough: h.object.material.roughness, flat: !!h.object.geometry.attributes.uv1, uv: h.uv1?.toArray().map(v => +(v * 1024).toFixed(1)) })); }, get me() { return { ...me, yaw, route: route?.length ?? 0 }; }, jump, go(x, y, z) { setRoute(world.nearest(me.x, me.y, me.z, 2), world.nearest(x, y, z)); }, get tour() { return tour && { ...tour }; }, tourStep(dt) { walk(dt); if (tour) guide(dt); return world.blocked(me.x, me.y, me.z, true); }, get time() { return time; }, run(sec) { let hit = 0; for (let t = 0; t < sec && route?.length; t += 1 / 60) { walk(1 / 60); if (world.blocked(me.x, me.y, me.z, true)) hit++; } return { left: route?.length ?? -1, hit, ...me }; }, look(a, b) { yaw = a; pitch = b; dirty = true; } };
+</script>
+
+</body></html>
