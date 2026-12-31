@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/nav/site-header"
 import { ProjectWall } from "@/components/projects/project-wall"
 import { projectChat } from "@/lib/project-chat"
 import { getFlags } from "@/lib/flags"
+import { getProjects } from "@/lib/projects-server"
 import { getPublicCourses, groupByCategory } from "@/lib/public-courses"
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export const revalidate = 300
 
 export default async function ProjectsPage() {
-  const [courses, flags] = await Promise.all([getPublicCourses(), getFlags()])
+  const [courses, flags, projects] = await Promise.all([getPublicCourses(), getFlags(), getProjects()])
   return (
     <div className="min-h-screen bg-paper text-ink">
       <SiteHeader groups={groupByCategory(courses)} totalCount={courses.length} demo={flags.demo_class} internship={flags.internship} job={flags.job_help} dark={flags.dark_default} frame={flags.frame_default} />
@@ -41,7 +42,7 @@ export default async function ProjectsPage() {
             </div>
           </div>
           <div>
-            <ProjectWall />
+            <ProjectWall projects={projects} />
           </div>
         </section>
       </main>

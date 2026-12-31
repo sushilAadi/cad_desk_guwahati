@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   BellRing,
+  Box,
   GraduationCap,
   LayoutDashboard,
   LogOut,
@@ -26,6 +27,7 @@ const navItems = [
   { href: "/admin/sources", label: "Sources", icon: PieChart },
   { href: "/admin/reviews", label: "Reviews", icon: MessageSquareQuote },
   { href: "/admin/universities", label: "Universities", icon: GraduationCap },
+  { href: "/admin/projects", label: "Projects", icon: Box },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ]
 

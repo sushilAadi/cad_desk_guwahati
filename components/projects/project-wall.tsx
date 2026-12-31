@@ -4,13 +4,12 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { AnimatePresence, motion } from "motion/react"
 import { Box, Check, Link2, Maximize2, Minimize2, X } from "lucide-react"
-import { PROJECTS, shotSrc, type Project } from "@/lib/projects"
+import { shotSrc, type Project } from "@/lib/projects"
 import { projectChat } from "@/lib/project-chat"
 import { ProjectView } from "./project-view"
 
 const BTN = "h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-ink transition-colors hover:bg-paper-raised"
 const EASE = [0.22, 1, 0.36, 1] as const
-const CATEGORIES = [...new Set(PROJECTS.map((p) => p.category))]
 type Open = { project: Project; live: boolean }
 const WALLS = [
   [2, "flex gap-3 md:gap-4 lg:hidden"],
@@ -31,7 +30,7 @@ function columns(tiles: Project[], count: number) {
 }
 
 /** Pinterest-style wall. A tile opens its project in a side panel; the address becomes the project's own page, so Back closes it and the link can be shared. */
-export function ProjectWall() {
+export function ProjectWall({ projects }: { projects: Project[] }) {
   const [open, setOpen] = useState<Open | null>(null)
   const [cat, setCat] = useState<string | null>(null)
 
@@ -45,13 +44,14 @@ export function ProjectWall() {
     window.history.pushState(null, "", `/projects/${t.project.slug}`)
     setOpen(t)
   }
-  const tiles = PROJECTS.filter((p) => !cat || p.category === cat)
+  const categories = [...new Set(projects.map((p) => p.category))]
+  const tiles = projects.filter((p) => !cat || p.category === cat)
 
   return (
     <>
-      {CATEGORIES.length > 1 ? (
+      {categories.length > 1 ? (
         <div role="group" aria-label="Type of project" className="mb-6 flex flex-wrap gap-2">
-          {[null, ...CATEGORIES].map((c) => (
+          {[null, ...categories].map((c) => (
             <button key={c ?? "all"} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className="h-11 rounded-full border border-line px-5 text-sm font-medium text-ink transition-colors hover:bg-paper-raised aria-pressed:bg-ink aria-pressed:text-paper">
               {c ?? "All"}
             </button>
@@ -97,7 +97,7 @@ function Tile({ p, eager, show }: { p: Project; eager: boolean; show: (t: Open) 
         <span className="block px-1 pt-2 text-sm font-medium text-ink">{s.title}</span>
         <span className="block px-1 text-xs text-ink-3">{p.title}</span>
       </Link>
-      {p.viewer ? (
+      {p.viewer || p.model ? (
         <button type="button" onClick={() => show({ project: p, live: true })} aria-label={`View ${p.title} in 3D`} className="absolute right-2 top-2 inline-flex h-11 items-center gap-1.5 rounded-full bg-brand px-3.5 text-sm md:right-3 md:top-3 font-medium text-white shadow-lg transition-colors hover:bg-[#b42318] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
           <Box className="h-4 w-4" strokeWidth={1.75} /> 3D<span className="hidden md:inline"> view</span>
         </button>

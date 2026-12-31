@@ -1,9 +1,11 @@
 /**
- * Projects shown on /projects. To add one: put its pictures (webp) in public/images/projects/<slug>/ and add an entry here.
+ * Projects shown on /projects. New ones are added in Admin > Projects (see projects-server.ts); the ones below are built into the site.
+ * To build one in: put its pictures (webp) in public/images/projects/<slug>/ and add an entry here.
  * The first picture is the project's tile on the wall; the rest show in its side panel. w and h are the picture's real size in pixels, so nothing jumps while loading.
  * viewer (optional) is a live 3D page in public/3d/<slug>/, loaded only when someone presses the 3D button.
  */
-export interface Shot { file: string; title: string; w: number; h: number }
+/** src is set for uploaded pictures; built-in ones are found by their file name. */
+export interface Shot { file: string; title: string; w: number; h: number; src?: string }
 export interface Project {
   slug: string
   title: string
@@ -14,6 +16,8 @@ export interface Project {
   software?: string[]
   note?: string
   viewer?: string
+  /** Address of an uploaded 3D model (.glb), shown in our own viewer. */
+  model?: string
   shots: Shot[]
 }
 
@@ -45,5 +49,4 @@ export const PROJECTS: Project[] = [
   },
 ]
 
-export const findProject = (slug: string) => PROJECTS.find((p) => p.slug === slug)
-export const shotSrc = (p: Project, s: Shot) => `/images/projects/${p.slug}/${s.file}`
+export const shotSrc = (p: Project, s: Shot) => s.src ?? `/images/projects/${p.slug}/${s.file}`
