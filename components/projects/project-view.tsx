@@ -1,9 +1,13 @@
 "use client"
 
 import { useRef, useState } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { Box, Images } from "lucide-react"
 import { shotSrc, type Project } from "@/lib/projects"
+
+// the 3D code is only downloaded when someone opens a 3D view
+const ModelViewer = dynamic(() => import("./model-viewer"), { ssr: false })
 
 const DISPLAY = "font-[family-name:var(--font-display)] uppercase tracking-[-0.01em]"
 
@@ -19,6 +23,8 @@ export function ProjectView({ project: p, live: startLive = false, wide = false,
         <div ref={stage} className={`relative w-full scroll-mt-32 overflow-hidden bg-paper-raised ${wide ? "h-[68dvh] lg:h-auto lg:min-h-0 lg:flex-1" : live ? "h-[78dvh]" : "h-[52dvh]"}`}>
           {live && p.viewer ? (
             <iframe src={p.viewer} title={`${p.title}, live 3D view`} allow="fullscreen" className="absolute inset-0 h-full w-full border-0" />
+          ) : live && p.model ? (
+            <ModelViewer src={p.model} title={p.title} />
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={shotSrc(p, shot)} alt={`${p.title}: ${shot.title}`} className="absolute inset-0 h-full w-full object-contain" />
@@ -46,12 +52,12 @@ export function ProjectView({ project: p, live: startLive = false, wide = false,
           {p.title}
           <span className="text-brand">.</span>
         </H>
-        <p className="mt-4 max-w-[60ch] text-base leading-7 text-ink-2">{p.summary}</p>
+        {p.summary ? <p className="mt-4 max-w-[60ch] whitespace-pre-line text-base leading-7 text-ink-2">{p.summary}</p> : null}
         <div className="mt-6 flex flex-wrap gap-2">
-          {p.viewer ? (
+          {p.viewer || p.model ? (
             <button type="button" onClick={() => (setLive(!live), stage.current?.scrollIntoView({ block: "nearest" }))} className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-medium text-white transition-colors hover:bg-brand/90">
               {live ? <Images className="h-4 w-4" strokeWidth={1.75} /> : <Box className="h-4 w-4" strokeWidth={1.75} />}
-              {live ? "Back to pictures" : "Walk through in 3D"}
+              {live ? "Back to pictures" : p.viewer ? "Walk through in 3D" : "View in 3D"}
             </button>
           ) : null}
           <Link href="/enquiry" className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-medium text-ink transition-colors hover:bg-paper-raised">
